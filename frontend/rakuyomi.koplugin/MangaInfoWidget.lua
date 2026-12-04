@@ -10,7 +10,6 @@ local HorizontalGroup = require("ui/widget/horizontalgroup")
 local HorizontalSpan = require("ui/widget/horizontalspan")
 local ImageWidget = require("ui/widget/imagewidget")
 local ScrollableContainer = require("ui/widget/container/scrollablecontainer")
-local TextViewer = require("ui/widget/textviewer")
 local LeftContainer = require("ui/widget/container/leftcontainer")
 local LineWidget = require("ui/widget/linewidget")
 local ProgressWidget = require("ui/widget/progresswidget")
@@ -501,11 +500,6 @@ function MangaInfoWidget:onSwipe(__, ges_ev)
   if ges_ev.direction == "south" then
     -- Allow easier closing with swipe down
     self:onClose()
-  elseif ges_ev.direction == "west" or ges_ev.direction == "north" then
-    UIManager:show(TextViewer:new {
-      title = _("Description"),
-      text = self.manga.description or _("N/A")
-    })
   elseif ges_ev.direction == "east" or ges_ev.direction == "west" or ges_ev.direction == "north" then
     -- no use for now
     do end -- luacheck: ignore 541
