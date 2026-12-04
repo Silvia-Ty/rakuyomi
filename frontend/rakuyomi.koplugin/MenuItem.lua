@@ -1,4 +1,5 @@
 local Blitbuffer = require("ffi/blitbuffer")
+local Button = require("ui/widget/button")
 local Device = require("device")
 local InputContainer = require("ui/widget/container/inputcontainer")
 local Size = require("ui/size")
@@ -21,6 +22,22 @@ local MenuItem = InputContainer:extend {
   -- Show a line of dots (also called tab or dot leaders) between text and mandatory
   with_dots = false,
 }
+
+function MenuItem.newActionButton(text, size, show_parent, callback)
+  return Button:new {
+    text = text,
+    text_font_face = "smallinfofont",
+    text_font_size = math.max(1, math.floor(size * 18 / Screen:scaleBySize(40))),
+    text_font_bold = false,
+    avoid_text_truncation = false,
+    padding = 0,
+    bordersize = 0,
+    width = size,
+    height = size,
+    show_parent = show_parent,
+    callback = callback,
+  }
+end
 
 local _dots_cached_info
 function MenuItem:getDotsText(face)

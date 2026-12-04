@@ -1,5 +1,7 @@
 local UIManager = require("ui/uimanager")
+local ButtonDialog = require("ui/widget/buttondialog")
 local ConfirmBox = require("ui/widget/confirmbox")
+local InputDialog = require("ui/widget/inputdialog")
 local Screen = require("device").screen
 local Trapper = require("ui/trapper")
 local _ = require("gettext+")
@@ -7,6 +9,7 @@ local _ = require("gettext+")
 local AvailableSourcesListing = require("AvailableSourcesListing")
 local Backend = require("Backend")
 local Menu = require("widgets/Menu")
+local MangaSearchResults = require("MangaSearchResults")
 local ErrorDialog = require("ErrorDialog")
 local SourceSettings = require("SourceSettings")
 local Testing = require("testing")
@@ -127,7 +130,86 @@ end
 function InstalledSourcesListing:onContextMenuChoice(item)
   --- @type SourceInformation
   local source_information = item.source_information
+  if not source_information then return end
 
+  local dialog
+  dialog = ButtonDialog:new {
+    title = source_information.name,
+    buttons = {
+      {
+        {
+          text = _("Search this source"),
+          callback = function()
+            UIManager:close(dialog)
+            self:showSourceSearch(source_information)
+          end,
+        },
+      },
+      {
+        {
+          text = _("Explore source"),
+          callback = function()
+            UIManager:close(dialog)
+            self:searchSource(source_information, "")
+          end,
+        },
+      },
+      {
+        {
+          text = _("Remove"),
+          callback = function()
+            UIManager:close(dialog)
+            self:confirmRemoveSource(source_information)
+          end,
+        },
+      },
+    },
+  }
+  UIManager:show(dialog)
+end
+
+function InstalledSourcesListing:showSourceSearch(source)
+  local dialog
+  dialog = InputDialog:new {
+    title = source.name,
+    input_hint = _("Manga title"),
+    buttons = {
+      {
+        {
+          text = _("Cancel"),
+          id = "close",
+          callback = function() UIManager:close(dialog) end,
+        },
+        {
+          text = _("Search"),
+          is_enter_default = true,
+          callback = function()
+            local query = dialog:getInputText():match("^%s*(.-)%s*$")
+            UIManager:close(dialog)
+            self:searchSource(source, query)
+          end,
+        },
+      },
+    },
+  }
+  UIManager:show(dialog)
+  dialog:onShowKeyboard()
+end
+
+function InstalledSourcesListing:searchSource(source, query)
+  local exclude = {}
+  for __, installed_source in ipairs(self.installed_sources) do
+    if installed_source.id ~= source.id then
+      exclude[#exclude + 1] = installed_source.id
+    end
+  end
+
+  Trapper:wrap(function()
+    MangaSearchResults:searchAndShow(query, exclude, nil, source.name or source.id)
+  end)
+end
+
+function InstalledSourcesListing:confirmRemoveSource(source_information)
   UIManager:show(ConfirmBox:new {
     text = _("Do you want to remove the") .. " \"" .. source_information.name .. "\" " .. _("source?"),
     ok_text = "Remove",

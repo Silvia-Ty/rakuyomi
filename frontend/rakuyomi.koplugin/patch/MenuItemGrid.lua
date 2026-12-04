@@ -7,9 +7,13 @@ local MenuItemRaw = require("MenuItem")
 local Device = require("device")
 local Font = require("ui/font")
 local FrameContainer = require("ui/widget/container/framecontainer")
+local CenterContainer = require("ui/widget/container/centercontainer")
+local Geom = require("ui/geometry")
 local Blitbuffer = require("ffi/blitbuffer")
 local HorizontalGroup = require("ui/widget/horizontalgroup")
 local HorizontalSpan = require("ui/widget/horizontalspan")
+local TextBoxWidget = require("ui/widget/textboxwidget")
+local Icons = require("Icons")
 
 local MenuItemCover = require("patch/MenuItemCover")
 
@@ -38,6 +42,93 @@ function MenuItemGrid:init()
 
   local show_title = G_reader_settings:readSetting("rakuyomi_grid_show_title", true)
   local show_metadata = G_reader_settings:readSetting("rakuyomi_grid_show_metadata", true)
+  local content
+  if self.entry.info_callback then
+    content = self:searchResultContent(show_title, show_metadata)
+  else
+    content = self:coverContent(show_title, show_metadata)
+  end
+
+  self._underline_container = FrameContainer:new {
+    padding = 0,
+    bordersize = 0,
+    HorizontalGroup:new {
+      HorizontalSpan:new { width = 3 },
+      VerticalGroup:new {
+        VerticalSpan:new { width = 3 },
+        content,
+        VerticalSpan:new { width = 3 },
+      },
+      HorizontalSpan:new { width = 3 },
+    },
+  }
+
+  self[1] = FrameContainer:new {
+    width = self.dimen.w,
+    height = self.dimen.h,
+    padding = 0,
+    margin = 0, -- remove margin to ensure full 1/3 width
+    color = Blitbuffer.TRANSPARENT,
+    bordersize = 0,
+    self._underline_container,
+  }
+end
+
+function MenuItemGrid:searchResultContent(show_title, show_metadata)
+  local width = self.dimen.w - 6
+  local height = self.dimen.h - 6
+  local size = math.max(1, math.min(Screen:scaleBySize(40), math.floor(width / 3), math.floor(height / 3)))
+  local max_font_size = math.max(1, TextBoxWidget:getFontSizeToFitHeight(math.floor(height / 6), 1))
+  local title_face = Font:getFace(self.font, math.min(self.font_size, max_font_size))
+  local info_face = Font:getFace(self.infont, math.min(self.infont_size, max_font_size))
+
+  local metadata_width = width - 2 * size
+  local metadata = HorizontalSpan:new { width = metadata_width }
+  if show_metadata and self.mandatory and self.mandatory ~= "" then
+    metadata = CenterContainer:new {
+      dimen = Geom:new { w = metadata_width, h = size },
+      TextWidget:new {
+        text = self.mandatory,
+        face = info_face,
+        max_width = metadata_width,
+      },
+    }
+  end
+  local actions = HorizontalGroup:new {
+    align = "center",
+    MenuItemRaw.newActionButton(Icons.INFO, size, self.show_parent, self.entry.info_callback),
+    metadata,
+    MenuItemRaw.newActionButton(Icons.FA_ELLIPSIS_VERTICAL, size, self.show_parent, function()
+      self.menu:onContextMenuChoice(self.entry)
+    end),
+  }
+
+  local labels = VerticalGroup:new {
+    align = "center",
+    show_title and TextWidget:new {
+      text = self.text:gsub("\n", " "),
+      face = title_face,
+      max_width = width,
+      bold = self.bold,
+    } or nil,
+  }
+  if self.entry.source_text then
+    table.insert(labels, TextWidget:new {
+      text = self.entry.source_text:gsub("\n", " "),
+      face = info_face,
+      max_width = width,
+    })
+  end
+  table.insert(labels, actions)
+
+  return VerticalGroup:new {
+    align = "center",
+    MenuItemCover.genCover(self, width, math.max(1, height - labels:getSize().h)),
+    labels,
+  }
+end
+
+function MenuItemGrid:coverContent(show_title, show_metadata)
   local text_height
   if show_title then
     text_height = Screen:scaleBySize(44)
@@ -102,39 +193,13 @@ function MenuItemGrid:init()
     }
   }
 
-  local final_content
   if mandatory_widget then
-    final_content = VerticalGroup:new {
+    return VerticalGroup:new {
       main_content,
       mandatory_widget
     }
-  else
-    final_content = main_content
   end
-
-  self._underline_container = FrameContainer:new {
-    padding = 0,
-    bordersize = 0,
-    HorizontalGroup:new {
-      HorizontalSpan:new { width = 3 },
-      VerticalGroup:new {
-        VerticalSpan:new { width = 3 },
-        final_content,
-        VerticalSpan:new { width = 3 },
-      },
-      HorizontalSpan:new { width = 3 },
-    }
-  }
-
-  self[1] = FrameContainer:new {
-    width = self.dimen.w,
-    height = self.dimen.h,
-    padding = 0,
-    margin = 0, -- remove margin to ensure full 1/3 width
-    color = Blitbuffer.TRANSPARENT,
-    bordersize = 0,
-    self._underline_container,
-  }
+  return main_content
 end
 
 return MenuItemGrid

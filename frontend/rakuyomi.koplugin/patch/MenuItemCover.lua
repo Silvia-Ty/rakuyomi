@@ -18,6 +18,7 @@ local LeftContainer = require("ui/widget/container/leftcontainer")
 local UnderlineContainer = require("ui/widget/container/underlinecontainer")
 local OverlapGroup = require("ui/widget/overlapgroup")
 local Math = require("optmath")
+local Icons = require("Icons")
 local ImageWidget = require("ui/widget/imagewidget")
 local CenterContainer = require("ui/widget/container/centercontainer")
 
@@ -70,8 +71,24 @@ function MenuItemCover:init()
 
   self.content_width = self.dimen.w - 2 * Size.padding.fullscreen
 
+  local info_button
+  local info_width = 0
+  local search_result = self.entry.info_callback ~= nil
+  local cover_gap = 12
+  if search_result then
+    cover_gap = Size.span.horizontal_small
+    img_width = math.min(img_width, math.floor(self.content_width / 3))
+    local size = math.max(1, math.min(Screen:scaleBySize(40), max_item_height, math.floor(self.content_width / 6)))
+    info_button = MenuItemRaw.newActionButton(Icons.INFO, size, self.show_parent, self.entry.info_callback)
+    info_width = info_button:getSize().w
+  end
+
   -- We want to show at least one line, so cap the provided font sizes
-  local max_font_size = TextBoxWidget:getFontSizeToFitHeight(max_item_height, 1)
+  local lines = 1
+  if search_result then
+    lines = lines + (self.entry.source_text and 1 or 0) + (self.post_text ~= "" and 1 or 0)
+  end
+  local max_font_size = math.max(1, TextBoxWidget:getFontSizeToFitHeight(max_item_height, lines))
   if self.font_size > max_font_size then
     self.font_size = max_font_size
   end
@@ -138,7 +155,8 @@ function MenuItemCover:init()
   }
   local mandatory_w = mandatory_widget:getWidth()
 
-  local available_width = self.content_width - state_width - text_mandatory_padding - mandatory_w - img_width - 12
+  local available_width = math.max(1,
+    self.content_width - state_width - text_mandatory_padding - mandatory_w - img_width - cover_gap - info_width)
   local text_fgcolor = self.dim and Blitbuffer.COLOR_DARK_GRAY or nil
   local text_bgcolor = self.text_bgcolor
   local item_name
@@ -163,13 +181,14 @@ function MenuItemCover:init()
 
   if self.single_line then
     -- Items only in single line
-    if self.post_text then
+    if self.post_text and (not search_result or self.post_text ~= "") then
       post_text_widget = TextWidget:new {
         text = self.post_text,
         face = self.post_text_face,
         bold = self.bold,
         fgcolor = text_fgcolor,
         padding = 0,
+        max_width = search_result and available_width or nil,
       }
     end
     -- No font size change: text will be truncated if it overflows
@@ -185,7 +204,7 @@ function MenuItemCover:init()
       local text_max_width_if_ellipsis = available_width
       -- We give it a little more room if truncated at the right for better visual
       -- feeling (which might make it no more truncated, but well...)
-      if not self.truncate_left then
+      if not self.truncate_left and not search_result then
         text_max_width_if_ellipsis = text_max_width_if_ellipsis + text_mandatory_padding -
             text_ellipsis_mandatory_padding
       end
@@ -207,12 +226,23 @@ function MenuItemCover:init()
         end
       end
     end
-    item_name = VerticalGroup:new {
+    local item_info = VerticalGroup:new {
       item_name,
-      post_text_widget,
       align = "left",
     }
-    if self.align_baselines then -- Align baselines of text and mandatory
+    if search_result and self.entry.source_text then
+      table.insert(item_info, TextWidget:new {
+        text = self.entry.source_text:gsub("\n", " "),
+        face = self.info_face,
+        max_width = available_width,
+        fgcolor = text_fgcolor,
+      })
+    end
+    if post_text_widget then
+      table.insert(item_info, post_text_widget)
+    end
+    item_name = item_info
+    if self.align_baselines and not search_result then -- Align baselines of text and mandatory
       -- The container widgets would additionally center these widgets,
       -- so make sure they all get a height=self.dimen.h so they don't
       -- risk being shifted later and becoming misaligned
@@ -348,9 +378,10 @@ function MenuItemCover:init()
         VerticalSpan:new { width = 2 },
       },
       HorizontalSpan:new {
-        width = 12,
+        width = cover_gap,
       },
       --- @end patch
+      info_button or HorizontalSpan:new { width = 0 },
       item_name,
     }
   }
@@ -438,7 +469,12 @@ function MenuItemCover:genCover(wleft_width, wleft_height)
     }
     wimage:_loadfile()
     local image_size = wimage:getSize() -- get final widget size
-    local _, _, scale_factor = getCachedCoverSize(image_size.w, image_size.h, wleft_width, wleft_height)
+    local max_w, max_h = wleft_width, wleft_height
+    if self.entry.info_callback then
+      max_w = math.max(1, max_w - 2 * border_size)
+      max_h = math.max(1, max_h - 2 * border_size)
+    end
+    local _, _, scale_factor = getCachedCoverSize(image_size.w, image_size.h, max_w, max_h)
 
     wimage = ImageWidget:new {
       file = cover_path,
@@ -495,6 +531,11 @@ function MenuItemCover:genCover(wleft_width, wleft_height)
       fake_cover_w = max_w
       fake_cover_h = h_by_width
     end
+    local placeholder_size = _fontSize(20)
+    if self.entry.info_callback then
+      local cap = TextBoxWidget:getFontSizeToFitHeight(math.min(fake_cover_w, fake_cover_h), 1)
+      placeholder_size = math.max(1, math.min(placeholder_size, cap))
+    end
     wleft = CenterContainer:new {
       dimen = Geom:new { w = wleft_width, h = wleft_height },
       FrameContainer:new {
@@ -509,7 +550,7 @@ function MenuItemCover:genCover(wleft_width, wleft_height)
           dimen = Geom:new { w = fake_cover_w, h = fake_cover_h },
           TextWidget:new {
             text = "⛶", -- U+26F6 Square four corners
-            face = Font:getFace("cfont", _fontSize(20)),
+            face = Font:getFace("cfont", placeholder_size),
           },
         },
       },
