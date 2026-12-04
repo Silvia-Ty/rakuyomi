@@ -103,7 +103,7 @@ describe('findNextChapter', function()
     local current_chapter = chapters[1]
     local expected_next_chapter = chapters[2]
 
-    local next_chapter = findNextChapter(chapters, current_chapter)
+    local next_chapter = findNextChapter(chapters, current_chapter, false)
 
     assert.equal(expected_next_chapter, next_chapter)
   end)
