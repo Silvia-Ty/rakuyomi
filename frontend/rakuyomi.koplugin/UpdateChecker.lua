@@ -46,7 +46,7 @@ function UpdateChecker:_checkForUpdates()
   local buttons
   if update_info.auto_installable then
     dialog_title = string.format(
-      _("Version") .. "%s" .. _("is available") .. ". " .. _("You're currently running version ") .. "%s." .. "\n\n" .. _("Would you like to update now?"),
+      _("Version") .. " %s " .. _("is available") .. ". " .. _("You're currently running version ") .. "%s." .. "\n\n" .. _("Would you like to update now?"),
       update_info.latest_version,
       update_info.current_version or "unknown"
     )
@@ -70,7 +70,7 @@ function UpdateChecker:_checkForUpdates()
     }
   else
     dialog_title = string.format(
-      _("Version") .. "%s" .. _("is available. You're currently running version ") .. "%s." .. "\n\n" ..
+      _("Version") .. " %s " .. _("is available. You're currently running version ") .. "%s." .. "\n\n" ..
       _("This update cannot be installed automatically") .. ", " .. _("please visit the user guide for instructions."),
       update_info.latest_version,
       update_info.current_version or "unknown"

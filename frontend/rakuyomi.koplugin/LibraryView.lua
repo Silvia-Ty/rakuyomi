@@ -803,7 +803,7 @@ end
 --- @private
 function LibraryView:_handleRemoveFromLibrary(manga)
   UIManager:show(ConfirmBox:new {
-    text = _("Do you want to remove") .. "\" " .. manga.title .. "\" " .. _("from your library?"),
+    text = _("Do you want to remove") .. " \"" .. manga.title .. "\" " .. _("from your library?"),
     ok_text = _("Remove"),
     ok_callback = function()
       local response = Backend.removeMangaFromLibrary(manga.source.id, manga.id)
@@ -823,7 +823,7 @@ end
 ---@param manga Manga
 function LibraryView:_handleRemoveFromPlaylist(manga)
   UIManager:show(ConfirmBox:new {
-    text = _("Do you want to remove") .. "\" " .. manga.title .. "\" " .. _("from your playlist?"),
+    text = _("Do you want to remove") .. " \"" .. manga.title .. "\" " .. _("from your playlist?"),
     ok_text = _("Remove"),
     ok_callback = function()
       local response = Backend.removeMangaFromPlaylist(self.current_playlist.id, manga.source.id, manga.id)
@@ -1308,10 +1308,17 @@ end
 
 function LibraryView:startCleaner(modeInvalid)
   Trapper:wrap(function()
-    local response = LoadingDialog:showAndRun(
-      _("Scaning files..."),
-      function() return Backend.findOrphanOrReadFiles(modeInvalid) end
+    -- Passing an `onCancel` callback makes the dialog dismissable. The scan only
+    -- reads files, so abandoning it is harmless.
+    local response, cancelled = LoadingDialog:showAndRun(
+      _("Scanning files..."),
+      function() return Backend.findOrphanOrReadFiles(modeInvalid) end,
+      function() end
     )
+
+    if cancelled or response == nil then
+      return
+    end
 
     if response.type == 'ERROR' then
       ErrorDialog:show(response.message)
@@ -1326,7 +1333,7 @@ function LibraryView:startCleaner(modeInvalid)
       text = string.format(
         _("Found %d files.") .. "\n\n" ..
         _("Total size %s.") .. "\n\n" ..
-        _("RendOnly file .cbz and .epub scan."),
+        _("Only .cbz and .epub files are scanned."),
         #filenames,
         total_size
       ),
@@ -1450,7 +1457,7 @@ function LibraryView:openCleanerDialog()
     text = _("Cleaner") .. "\n\n" ..
         _("Normal") .. ": " .. _("Find and delete invalid files including files from deleted sources") .. "\n\n" ..
         _("Chapter read done") .. ": " .. _("Find and delete chapters that have been read") .. "\n\n" ..
-        _("IMPORTANT: Meta files (bookmark, history) not keep!"),
+        _("IMPORTANT: Meta files (bookmarks, reading history) are deleted too!"),
     ok_text = _("Normal"),
     ok_callback = function()
       self:startCleaner(true)

@@ -456,7 +456,10 @@ end
 function Backend.findOrphanOrReadFiles(modeInvalid)
   return Backend.requestJson({
     path = "/find-orphan-or-read-files",
-    query_params = { invalid = modeInvalid and "true" or "false" }
+    query_params = { invalid = modeInvalid and "true" or "false" },
+    -- The backend only answers once the whole scan is done, which can take a
+    -- while on large libraries and slow storage.
+    timeout = 300,
   })
 end
 
