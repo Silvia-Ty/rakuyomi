@@ -1,3 +1,10 @@
+## [1.44.1](https://github.com/Silvia-Ty/rakuyomi/compare/v1.44.0...v1.44.1) (2026-12-04)
+
+
+### Bug Fixes
+
+* **details:** fill the screen with the description and make it scroll ([4eb8bc7](https://github.com/Silvia-Ty/rakuyomi/commit/4eb8bc7dcd20d0715700b8fd09ae11ecb1408617))
+
 # [1.44.0](https://github.com/Silvia-Ty/rakuyomi/compare/v1.43.9...v1.44.0) (2026-12-04)
 
 
