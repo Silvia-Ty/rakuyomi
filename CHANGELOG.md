@@ -1,3 +1,20 @@
+# [1.45.0](https://github.com/Silvia-Ty/rakuyomi/compare/v1.44.1...v1.45.0) (2026-12-04)
+
+
+### Bug Fixes
+
+* **android:** stop KOReader from crashing when Rakuyomi is opened again ([93e9650](https://github.com/Silvia-Ty/rakuyomi/commit/93e9650dad0f72cfc489daa4aa83ed87be2e81ac))
+* **details:** remove the redundant description text box ([de8be44](https://github.com/Silvia-Ty/rakuyomi/commit/de8be44f140f39b10cc48fbca53619a5ab055e71))
+* **details:** stop closing the details window on swipe ([c298de8](https://github.com/Silvia-Ty/rakuyomi/commit/c298de890daa0ee67ac42d8e742296be1a90f1a6))
+* **settings:** fix inverted switches, overlapping rows and untranslated texts ([92fc481](https://github.com/Silvia-Ty/rakuyomi/commit/92fc4815a4c252cb3403b41e99d23adf108f46c3))
+* **ui:** replace swipe-down refresh with a refresh button, drop popup swipe paging ([2f9adb3](https://github.com/Silvia-Ty/rakuyomi/commit/2f9adb39de3828a6ff7e9cb36806ccad09f15482))
+
+
+### Features
+
+* **download:** retry rate-limited pages and offer to retry a chapter with failed pages ([9774283](https://github.com/Silvia-Ty/rakuyomi/commit/9774283e3031af7b7877c15d80a02f2b2e1df7a4))
+* **logging:** always keep errors in a log file, optionally save all logs ([a28902a](https://github.com/Silvia-Ty/rakuyomi/commit/a28902af2f8eaf477b5c69656e0533c9a87bf729))
+
 ## [1.44.1](https://github.com/Silvia-Ty/rakuyomi/compare/v1.44.0...v1.44.1) (2026-12-04)
 
 
