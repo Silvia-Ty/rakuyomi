@@ -1330,7 +1330,7 @@ function LibraryView:startCleaner(mode)
     local filenames = response.body.filenames or {}
     local total_size = response.body.total_text
 
-    local function deleteFiles()
+    local function deleteFilesNow()
       local ProgressbarDialog = require("ui/widget/progressbardialog")
 
       local progressbar_dialog = ProgressbarDialog:new {
@@ -1338,6 +1338,9 @@ function LibraryView:startCleaner(mode)
         progress_max = #filenames
       }
       UIManager:show(progressbar_dialog)
+      -- Paint the dialog now: the deletion below blocks the UI, and the
+      -- confirmation dialog must be gone before that.
+      UIManager:forceRePaint()
 
       -- Delete in batches: a library can hold thousands of cached covers and one
       -- request per file would take very long.
@@ -1368,9 +1371,39 @@ function LibraryView:startCleaner(mode)
 
       progressbar_dialog:close()
 
+      if mode == "all" then
+        -- "All" also empties the library (downloads, covers and the library
+        -- entries); bookmarks and reading progress stay.
+        local response_l = Backend.getMangasInLibrary()
+        if response_l.type == 'ERROR' then
+          ErrorDialog:show(response_l.message)
+          return
+        end
+
+        for __, manga in ipairs(response_l.body) do
+          local response_c = Backend.removeMangaFromLibrary(manga.source.id, manga.id)
+          if response_c.type == 'ERROR' then
+            ErrorDialog:show(response_c.message)
+            return
+          end
+        end
+
+        -- Reload the library so the removed mangas disappear from the list.
+        Trapper:wrap(function()
+          self:fetchAndShow(self.current_playlist, nil, { hideTopClose = self.hide_top_close })
+          UIManager:close(self)
+        end)
+      end
+
       UIManager:show(InfoMessage:new {
         text = string.format(_("Cleaned free %s storage"), total_size)
       })
+    end
+
+    -- Let the confirmation dialog close and repaint first, so the progress bar
+    -- is not hidden behind it.
+    local function deleteFiles()
+      UIManager:nextTick(deleteFilesNow)
     end
 
     local summary = string.format(
@@ -1383,6 +1416,7 @@ function LibraryView:startCleaner(mode)
       self:showHoldToConfirm(
         summary .. "\n\n" ..
         _("WARNING: This deletes EVERYTHING that was downloaded, including chapters you have not read yet.") .. "\n\n" ..
+        _("Your library will be emptied too.") .. "\n\n" ..
         _("Bookmarks and reading progress are kept."),
         deleteFiles
       )

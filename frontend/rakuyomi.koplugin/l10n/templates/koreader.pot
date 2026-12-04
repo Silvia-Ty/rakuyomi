@@ -1896,6 +1896,10 @@ msgid "WARNING: This deletes EVERYTHING that was downloaded, including chapters 
 msgstr ""
 
 #: ../LibraryView.lua
+msgid "Your library will be emptied too."
+msgstr ""
+
+#: ../LibraryView.lua
 msgid "Bookmarks and reading progress are kept."
 msgstr ""
 

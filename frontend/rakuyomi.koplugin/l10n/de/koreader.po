@@ -1918,6 +1918,10 @@ msgid "WARNING: This deletes EVERYTHING that was downloaded, including chapters 
 msgstr "WARNUNG: Dies löscht ALLES, was heruntergeladen wurde, auch Kapitel, die noch nicht gelesen wurden."
 
 #: ../LibraryView.lua
+msgid "Your library will be emptied too."
+msgstr "Deine Bibliothek wird ebenfalls geleert."
+
+#: ../LibraryView.lua
 msgid "Bookmarks and reading progress are kept."
 msgstr "Lesezeichen und Lesefortschritt bleiben erhalten."
 
