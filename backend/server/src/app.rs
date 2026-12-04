@@ -42,6 +42,7 @@ pub fn init_logging() {
     }
 
     let max_level = parse_log_level(&std::env::var("RUST_LOG").unwrap_or_else(|_| "info".into()));
+    crate::file_log::set_base_level(max_level);
 
     #[cfg(not(feature = "ffi"))]
     {
@@ -112,6 +113,13 @@ impl Log for ChannelLogger {
             return;
         }
 
+        // Errors (and, if asked for, everything) go to the log files; stderr only
+        // gets what RUST_LOG asks for.
+        crate::file_log::write(record);
+        if record.level() > crate::file_log::base_level() {
+            return;
+        }
+
         // Compact format: [LEVEL target] message
         // No timestamps — the Lua log capturer adds its own context.
         let msg = format!("[{}] {}\n", record.level(), record.args(),);
@@ -136,6 +144,13 @@ impl Log for StderrLogger {
 
     fn log(&self, record: &Record) {
         if !self.enabled(record.metadata()) {
+            return;
+        }
+
+        // Errors (and, if asked for, everything) go to the log files; stderr only
+        // gets what RUST_LOG asks for.
+        crate::file_log::write(record);
+        if record.level() > crate::file_log::base_level() {
             return;
         }
         let mut stderr = std::io::stderr();
@@ -200,6 +215,8 @@ pub async fn build_state(home_path: PathBuf) -> Result<State> {
     fs::create_dir_all(&home_path)
         .context("while trying to ensure rakuyomi's home folder exists")?;
 
+    crate::file_log::set_directory(home_path.join("logs"));
+
     let sources_path = home_path.join("sources");
     let database_path = home_path.join("database.db");
     let default_downloads_folder_path = home_path.join("downloads");
@@ -226,6 +243,7 @@ pub async fn build_state(home_path: PathBuf) -> Result<State> {
     let settings = Settings::from_file(&settings_path)
         .with_context(|| format!("couldn't read settings file at {}", settings_path.display()))?;
 
+    crate::file_log::set_save_all(settings.save_all_logs);
     shared::tls::set_proxy_url(settings.proxy_url.clone());
 
     let source_manager = SourceManager::from_folder(sources_path, settings.clone())

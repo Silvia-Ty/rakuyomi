@@ -15,6 +15,7 @@
 pub mod build_info;
 pub mod cookie;
 pub mod error;
+pub mod file_log;
 pub mod job;
 pub mod listener;
 pub mod manga;

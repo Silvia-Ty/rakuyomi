@@ -307,6 +307,11 @@ pub struct Settings {
     /// marked as read. Disabled by default.
     #[serde(default)]
     pub delete_downloaded_after_read: bool,
+
+    /// Whether info and debug messages are saved to a log file as well. Errors are
+    /// always saved. Disabled by default.
+    #[serde(default)]
+    pub save_all_logs: bool,
 }
 
 fn default_ram_storage_size_mb() -> usize {

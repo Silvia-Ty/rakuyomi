@@ -98,6 +98,8 @@ pub struct UpdateableSettings {
     chapter_title_format: ChapterTitleFormat,
     delete_downloaded_on_remove: bool,
     delete_downloaded_after_read: bool,
+    #[serde(default)]
+    save_all_logs: bool,
     /// The languages selected in the available sources listing, used to
     /// filter which sources are shown. Reuses the settings field that is
     /// also exposed to sources as the `languages` global.
@@ -165,6 +167,7 @@ impl UpdateableSettings {
         settings.chapter_title_format = self.chapter_title_format;
         settings.delete_downloaded_on_remove = self.delete_downloaded_on_remove;
         settings.delete_downloaded_after_read = self.delete_downloaded_after_read;
+        settings.save_all_logs = self.save_all_logs;
         settings.languages = self.languages;
         settings.source_lists = self.source_lists;
     }
@@ -206,6 +209,7 @@ impl From<&Settings> for UpdateableSettings {
             chapter_title_format: value.chapter_title_format,
             delete_downloaded_on_remove: value.delete_downloaded_on_remove,
             delete_downloaded_after_read: value.delete_downloaded_after_read,
+            save_all_logs: value.save_all_logs,
             languages: value.languages.clone(),
             source_lists: value.source_lists.clone(),
         }

@@ -567,6 +567,14 @@ Settings.setting_value_definitions = {
       is_local = true,
     }
   },
+  {
+    'save_all_logs',
+    {
+      type = 'boolean',
+      title = _("Save all logs to a file"),
+      default = false,
+    }
+  },
 }
 
 

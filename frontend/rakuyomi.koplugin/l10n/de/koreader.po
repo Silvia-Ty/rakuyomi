@@ -1471,6 +1471,10 @@ msgstr "Protokollierung"
 msgid "Disable logging"
 msgstr "Protokollierung deaktivieren"
 
+#: ../Settings.lua
+msgid "Save all logs to a file"
+msgstr "Alle Logs in einer Datei speichern"
+
 #: ../Settings.lua:733
 msgid "Failed to test proxy"
 msgstr "Proxy konnte nicht getestet werden"

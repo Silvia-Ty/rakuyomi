@@ -1476,6 +1476,10 @@ msgstr ""
 msgid "Disable logging"
 msgstr ""
 
+#: ../Settings.lua
+msgid "Save all logs to a file"
+msgstr ""
+
 #: ../Settings.lua:733
 msgid "Failed to test proxy"
 msgstr ""
