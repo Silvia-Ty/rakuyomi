@@ -25,8 +25,6 @@ jobs:
         target: ["aarch64", "desktop", "kindle", "kindlehf", "kindlea9"]
         os: [ubuntu-latest]
         include:
-          - target: "macos"
-            os: macos-latest
           # Android is split into parallel jobs, one per ABI: armv7 targets
           # API 18, aarch64/x86_64 target API 21.
           - target: "android-armv7"
