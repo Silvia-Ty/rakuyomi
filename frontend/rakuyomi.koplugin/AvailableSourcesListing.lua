@@ -2,8 +2,12 @@ local UIManager = require("ui/uimanager")
 local Screen = require("device").screen
 local Trapper = require("ui/trapper")
 local Icons = require("Icons")
+local BaseMenu = require("ui/widget/menu")
 local Button = require("ui/widget/button")
 local HorizontalGroup = require("ui/widget/horizontalgroup")
+local InputDialog = require("ui/widget/inputdialog")
+local TextViewer = require("ui/widget/textviewer")
+local Utf8Proc = require("ffi/utf8proc")
 local VerticalGroup = require("ui/widget/verticalgroup")
 local VerticalSpan = require("ui/widget/verticalspan")
 
@@ -15,7 +19,6 @@ local NetworkMgr = require("ui/network/manager")
 local _ = require("gettext+")
 local Testing = require("testing")
 local CheckboxDialog = require("CheckboxDialog")
-local format_languages = require("utils/formatLanguages")
 local langNames = require("utils/languageNames")
 ---@diagnostic disable-next-line: different-requires
 local util = require("util")
@@ -126,8 +129,7 @@ local AvailableSourcesListing = Menu:extend {
   repos = {},
   -- repositories selected by the user; empty means no repository filter
   repos_selected = {},
-  -- the filter button group inserted in the title bar, replaced on refresh
-  filter_group = nil,
+  search_query = "",
   -- callback to be called when pressing the back button
   on_return_callback = nil,
 }
@@ -136,22 +138,14 @@ function AvailableSourcesListing:init()
   self.available_sources = self.available_sources or {}
   self.installed_sources = self.installed_sources or {}
 
-  self.width = Screen:getWidth()
-  self.height = Screen:getHeight()
-  Menu.init(self)
-
-  -- see `ChapterListing` for an explanation on this
-  -- FIXME we could refactor this into a single class
-  self.paths = { 0 }
-  self.on_return_callback = nil
-
   self:extractAvailableLangs()
   self:extractAvailableRepos()
   self.langs_selected = sanitize_selection(self.langs_selected, self.langs, langNames.normalize)
   self.repos_selected = sanitize_selection(self.repos_selected, self.repos, function(id) return id end)
-  self:patchTitleBar()
 
-  -- self:updateItems()
+  self.width = Screen:getWidth()
+  self.height = Screen:getHeight()
+  Menu.init(self)
 end
 
 function AvailableSourcesListing:onClose()
@@ -163,22 +157,35 @@ end
 
 --- Updates the menu item contents with the sources information.
 --- @private
-function AvailableSourcesListing:updateItems()
-  local available_sources = self:filterAvailableSources()
-  if #available_sources > 0 then
-    self.item_table = self:generateItemTableFromInstalledAndAvailableSources(self.installed_sources,
-      available_sources)
-    self.multilines_show_more_text = false
-    self.items_per_page = nil
-    self.single_line = true
-  else
-    self.item_table = self:generateEmptyViewItemTable()
-    self.multilines_show_more_text = true
-    self.items_per_page = 1
-    self.single_line = false
+function AvailableSourcesListing:updateItems(select_number, no_recalculate_dimen)
+  -- Menu:init resets the path stack. Keep the footer's back arrow enabled.
+  if #self.paths == 0 then
+    self.paths = { 0 }
+  end
+  if not no_recalculate_dimen or self.item_table ~= self.source_items then
+    local available_sources = self:filterAvailableSources()
+    if #available_sources > 0 then
+      self.item_table = self:generateItemTableFromInstalledAndAvailableSources(self.installed_sources, available_sources)
+      self.items_max_lines = 3
+      self.items_per_page = nil
+      self.multilines_show_more_text = false
+    else
+      self.item_table = self:generateEmptyViewItemTable()
+      self.items_max_lines = nil
+      self.items_per_page = 1
+      self.multilines_show_more_text = true
+    end
+    self.source_items = self.item_table
+    no_recalculate_dimen = false
   end
 
-  Menu.updateItems(self)
+  if not self.filter_group or self.title_bar[2] ~= self.filter_group then
+    self:patchTitleBar()
+  end
+
+  -- Honor KOReader's page-turn flag so row heights are measured only after
+  -- the results or geometry change. The plugin Menu wrapper drops that flag.
+  BaseMenu.updateItems(self, select_number, no_recalculate_dimen)
 end
 
 --- Builds the list of selectable languages from the user-configured
@@ -251,13 +258,38 @@ function AvailableSourcesListing:extractAvailableRepos()
   end
 end
 
---- Filters the available sources by the selected languages and repositories.
+local function fold_search_text(value)
+  return Utf8Proc.lowercase(util.fixUtf8(value, "?"))
+end
+
+--- Searches the full catalog while a query is active. Otherwise, filters by
+--- the selected languages and repositories.
 --- When no language is selected, all sources are shown; sources without any
 --- language information are always shown. Repositories work the same way:
 --- an empty selection keeps every source.
 --- @private
 --- @return SourceInformation[]
 function AvailableSourcesListing:filterAvailableSources()
+  local query = fold_search_text(self.search_query)
+  if query ~= "" then
+    local results = {}
+    for __, source in ipairs(self.available_sources) do
+      local fields = {
+        source.name,
+        tostring(source.version),
+        source.source_of_source or _("Unknown"),
+        table.concat(source.languages, ", "),
+      }
+      for __, language in ipairs(source.languages) do
+        fields[#fields + 1] = langNames.nameFor(language)
+      end
+      if fold_search_text(table.concat(fields, "\n")):find(query, 1, true) then
+        results[#results + 1] = source
+      end
+    end
+    return results
+  end
+
   local langs_set = {}
   for __, lang in ipairs(self.langs_selected) do
     langs_set[lang] = true
@@ -299,9 +331,8 @@ function AvailableSourcesListing:showSelectLanguage()
     update_callback = function(value)
       self.langs_selected = value
       G_reader_settings:saveSetting("rakuyomi_langs_selected", value)
-      self:updateItems()
       self:patchTitleBar()
-      UIManager:setDirty(self.show_parent, "ui", self.dimen)
+      self:updateItems()
     end,
   }
 
@@ -321,122 +352,176 @@ function AvailableSourcesListing:showSelectRepos()
     update_callback = function(value)
       self.repos_selected = value
       G_reader_settings:saveSetting("rakuyomi_repos_selected", value)
-      self:updateItems()
       self:patchTitleBar()
-      UIManager:setDirty(self.show_parent, "ui", self.dimen)
+      self:updateItems()
     end,
   }
 
   UIManager:show(dialog)
 end
 
---- Adds the language and repository filter buttons to the title bar.
+function AvailableSourcesListing:onLeftButtonTap()
+  local dialog
+  local function apply(query)
+    UIManager:close(dialog)
+    self.search_query = util.trim(query)
+    self.page = 1
+    self:patchTitleBar()
+    self:updateItems()
+  end
+
+  dialog = InputDialog:new {
+    title = _("Search available sources"),
+    input = self.search_query,
+    input_hint = _("Name, version, language or repository"),
+    buttons = {
+      {
+        { text = _("Cancel"), id = "close", callback = function() UIManager:close(dialog) end },
+        { text = _("Reset"), callback = function() apply("") end },
+        {
+          text = _("Search"),
+          is_enter_default = true,
+          callback = function() apply(dialog:getInputText()) end,
+        },
+      },
+    },
+  }
+  UIManager:show(dialog)
+  dialog:onShowKeyboard()
+end
+
+--- Adds search and the available filters to the title bar.
 --- @private
 function AvailableSourcesListing:patchTitleBar()
-  if #self.langs == 0 and #self.repos == 0 then
-    return
-  end
-
-  local left_icon_size_ratio = self.title_bar.left_icon_size_ratio
-  local left_icon_size = Screen:scaleBySize(DGENERIC_ICON_SIZE * left_icon_size_ratio)
-
+  local title_bar = self.title_bar
+  local left_icon_size = Screen:scaleBySize(DGENERIC_ICON_SIZE * title_bar.left_icon_size_ratio)
   local buttons = {}
-
-  if #self.langs > 0 then
-    local count = #self.langs_selected
-    buttons[#buttons + 1] = VerticalGroup:new {
-      Button:new {
-        text = Icons.LANG .. (count > 0 and " " .. count or ""),
-        face = SMALL_FONT_FACE,
-        bordersize = 0,
-        enabled = true,
-        width = left_icon_size,
-        height = left_icon_size,
-        text_font_size = 16,
-        text_font_bold = false,
-        callback = function()
-          self:showSelectLanguage()
-        end,
-      },
-      VerticalSpan:new {
-        width = left_icon_size / 2,
-      },
+  local function add_button(text, callback)
+    local button = Button:new {
+      text = text,
+      face = SMALL_FONT_FACE,
+      bordersize = 0,
+      width = left_icon_size,
+      height = left_icon_size,
+      text_font_size = 16,
+      text_font_bold = false,
+      callback = callback,
     }
+    buttons[#buttons + 1] = VerticalGroup:new {
+      button,
+      VerticalSpan:new { width = left_icon_size / 2 },
+    }
+    return button
   end
 
-  if #self.repos > 0 then
-    local repo_count = #self.repos_selected
-    buttons[#buttons + 1] = VerticalGroup:new {
-      Button:new {
-        text = Icons.REPO .. (repo_count > 0 and " " .. repo_count or ""),
-        face = SMALL_FONT_FACE,
-        bordersize = 0,
-        enabled = true,
-        width = left_icon_size,
-        height = left_icon_size,
-        text_font_size = 16,
-        text_font_bold = false,
-        callback = function()
-          self:showSelectRepos()
-        end,
-      },
-      VerticalSpan:new {
-        width = left_icon_size / 2,
-      },
-    }
+  local search_button = add_button(Icons.FA_MAGNIFYING_GLASS, function() self:onLeftButtonTap() end)
+  local searching = self.search_query ~= ""
+  if not searching then
+    if #self.langs > 0 then
+      local count = #self.langs_selected
+      add_button(Icons.LANG .. (count > 0 and " " .. count or ""), function() self:showSelectLanguage() end)
+    end
+    if #self.repos > 0 then
+      local count = #self.repos_selected
+      add_button(Icons.REPO .. (count > 0 and " " .. count or ""), function() self:showSelectRepos() end)
+    end
   end
 
-  -- Insert the filter buttons on the left side of the title bar. When the
-  -- menu has no left icon, the close button lives at [2], so we must insert
-  -- instead of replacing it. The buttons must be grouped in a single widget:
-  -- the title bar is an OverlapGroup, where separate children would all be
-  -- painted at the same position and overlap each other. The group is only
-  -- inserted once; later calls replace it in place, otherwise the stale
-  -- copies would be painted on top of the fresh one.
+  -- TitleBar overlays its children, so keep the left-side buttons together.
   local filter_group = HorizontalGroup:new(buttons)
-  self.title_bar.left_button = filter_group
-  if self.filter_group and self.title_bar[2] == self.filter_group then
-    self.title_bar[2] = filter_group
+  title_bar.left_button = search_button
+  if self.filter_group and title_bar[2] == self.filter_group then
+    self.filter_group:free()
+    title_bar[2] = filter_group
   else
-    table.insert(self.title_bar, 2, filter_group)
+    self.title_max_width = title_bar.title_widget.max_width
+    table.insert(title_bar, 2, filter_group)
   end
   self.filter_group = filter_group
+
+  local width = title_bar.width - 2 * (filter_group:getSize().w + title_bar.title_h_padding)
+  title_bar.title_widget:setMaxWidth(math.max(1, math.min(self.title_max_width, width)))
+  title_bar:setTitle(searching and _("Search results") or self.title, true)
+end
+
+function AvailableSourcesListing:onPrimaryMenuChoice(item)
+  if item.callback then
+    return Menu.onPrimaryMenuChoice(self, item)
+  end
+  self:onContextMenuChoice(item)
+  return true
+end
+
+function AvailableSourcesListing:onContextMenuChoice(item)
+  local source = item.source_information
+  if not source then return end
+
+  local detail
+  local buttons = {
+    { text = _("Close"), callback = function() detail:onClose() end },
+  }
+  if item.callback then
+    buttons[#buttons + 1] = {
+      text = item.action_text,
+      callback = function()
+        detail:onClose()
+        item.callback()
+      end,
+    }
+  end
+  local languages = #source.languages > 0 and table.concat(source.languages, ", ") or _("Unknown")
+  detail = TextViewer:new {
+    title = _("Source details"),
+    text = table.concat({
+      source.name,
+      _("version") .. " " .. tostring(source.version),
+      _("Languages") .. ": " .. languages,
+      _("Repository") .. ": " .. (source.source_of_source or _("Unknown")),
+      item.status,
+    }, "\n\n"),
+    buttons_table = { buttons },
+  }
+  UIManager:show(detail)
 end
 
 ---@private
 ---@param source_information SourceInformation
 ---@param installed_info SourceInformation
 function AvailableSourcesListing:makeItem(source_information, installed_info)
-  local mandatory
-  local callback = nil
+  local icon, status, action_text, callback
 
   if installed_info then
-    -- Installed
     if version_less(installed_info.version, source_information.version) then
-      mandatory = Icons.FA_ARROW_UP .. " " .. _("Update available!")
-      callback = function() self:installSource(source_information) end
+      icon = Icons.FA_ARROW_UP
+      status = _("Update available!")
+      action_text = _("Update")
     else
-      mandatory = Icons.FA_CHECK .. " " .. _("Latest version installed")
+      icon = Icons.FA_CHECK
+      status = _("Latest version installed")
     end
   else
-    -- Not installed
-    mandatory = Icons.FA_DOWNLOAD .. " " .. _("Installable")
+    icon = Icons.FA_DOWNLOAD
+    status = _("Installable")
+    action_text = _("Install")
+  end
+  if action_text then
     callback = function() self:installSource(source_information) end
   end
 
-  local languages_text = format_languages(source_information.languages)
-  local post_text = source_information.source_of_source
-      and string.sub(source_information.source_of_source, 1, 6) .. "..." or
-      _("Unknown")
-  if languages_text then
-    post_text = languages_text .. " · " .. post_text
+  local fields = {
+    icon .. "  " .. source_information.name .. " (" .. _("version") .. " " .. tostring(source_information.version) .. ")",
+  }
+  if #source_information.languages > 0 then
+    fields[#fields + 1] = table.concat(source_information.languages, ", ")
   end
+  fields[#fields + 1] = source_information.source_of_source or _("Unknown")
 
   return {
     source_information = source_information,
-    text = source_information.name .. " (" .. _("version") .. " " .. tostring(source_information.version) .. ")",
-    mandatory = mandatory,
-    post_text = post_text,
+    text = table.concat(fields, " · "),
+    mandatory = Icons.INFO,
+    status = status,
+    action_text = action_text,
     callback = callback,
   }
 end
@@ -483,7 +568,8 @@ end
 function AvailableSourcesListing:generateEmptyViewItemTable()
   return {
     {
-      text = _("No available sources found.") .. " " .. _("Try adding some source lists by looking at our README!"),
+      text = self.search_query ~= "" and _("No matching sources found.")
+        or _("No available sources found.") .. " " .. _("Try adding some source lists by looking at our README!"),
       dim = true,
       select_enabled = false,
     }
