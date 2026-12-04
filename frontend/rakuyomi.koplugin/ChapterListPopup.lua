@@ -315,7 +315,7 @@ function ChapterListPopup:onTapClose(__, ges)
 end
 
 -- Swipes are swallowed so they do not reach the list behind the popup.
-function ChapterListPopup:onSwipe(__, ges)
+function ChapterListPopup:onSwipe()
   return true
 end
 
