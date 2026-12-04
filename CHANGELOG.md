@@ -1,3 +1,23 @@
+# [1.44.0](https://github.com/Silvia-Ty/rakuyomi/compare/v1.43.9...v1.44.0) (2026-12-04)
+
+
+### Bug Fixes
+
+* **android:** honour per-request timeouts ([3cb324e](https://github.com/Silvia-Ty/rakuyomi/commit/3cb324e726712f32499351a558c39e624071ca65))
+* **cleaner:** scan without per-chapter file lookups and keep legacy files ([cdb0cf5](https://github.com/Silvia-Ty/rakuyomi/commit/cdb0cf5b27baaa2ef39ff17babf65d7e851077d1))
+* **cleaner:** show the progress bar above the dialog and empty the library in "All" mode ([62f7815](https://github.com/Silvia-Ty/rakuyomi/commit/62f7815c5e986ced420fff0f22aca6c1d007627b))
+* **l10n:** correct the German translation ([c0216c6](https://github.com/Silvia-Ty/rakuyomi/commit/c0216c647b164cb7298b723fe8ed03aa2246a588))
+* **ui:** cleaner timeout and cancel, broken dialog texts ([63cb195](https://github.com/Silvia-Ty/rakuyomi/commit/63cb195afed895191fba432ecade07a3af528b92))
+* **update:** check for and install updates from the Silvia-Ty fork ([8611a83](https://github.com/Silvia-Ty/rakuyomi/commit/8611a836c697ae3ff8ebd275812ccbd05a630c57))
+
+
+### Features
+
+* **cleaner:** redesign the cleaner modes ([1ee1534](https://github.com/Silvia-Ty/rakuyomi/commit/1ee153433bbdebdcb17c9c61382cecf369a757db))
+* **details:** fit manga details to the screen and show source info ([5c418a7](https://github.com/Silvia-Ty/rakuyomi/commit/5c418a74f3809e9a319279356d1cd1006ef34a94))
+* **search:** per-source search and an info button on results ([0a0aacc](https://github.com/Silvia-Ty/rakuyomi/commit/0a0aaccac9cd911dea27c77c9bb4298ccd3159b0))
+* **sources:** search the available sources catalog ([cf34939](https://github.com/Silvia-Ty/rakuyomi/commit/cf34939ea07062e3aae1d0f4771ae3f5c611d1f9))
+
 ## [1.43.9](https://github.com/yuuki-kagura/rakuyomi/compare/v1.43.8...v1.43.9) (2026-11-24)
 
 
