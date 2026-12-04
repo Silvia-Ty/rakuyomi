@@ -63,6 +63,20 @@ function AndroidServer:getLogBuffer()
   return self.logBuffer
 end
 
+--- Whether the bridge server still answers. `Backend.running()` asks this every time
+--- Rakuyomi is opened again; without it that call failed and took KOReader down.
+---@return boolean
+function AndroidServer:isAlive()
+  local ok, resp = pcall(function()
+    return self:request({
+      path = "/health-check",
+      timeout_seconds = 2,
+    })
+  end)
+
+  return ok and resp ~= nil and resp.type == "RESPONSE"
+end
+
 function AndroidServer:stop()
   local android = require("android")
   android.openLink("rakuyomi_bridge://stop")
