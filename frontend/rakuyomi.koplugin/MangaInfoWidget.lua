@@ -497,10 +497,7 @@ function MangaInfoWidget:genSummaryGroup(width, manga, max_height)
 end
 
 function MangaInfoWidget:onSwipe(__, ges_ev)
-  if ges_ev.direction == "south" then
-    -- Allow easier closing with swipe down
-    self:onClose()
-  elseif ges_ev.direction == "east" or ges_ev.direction == "west" or ges_ev.direction == "north" then
+  if ges_ev.direction == "south" or ges_ev.direction == "east" or ges_ev.direction == "west" or ges_ev.direction == "north" then
     -- no use for now
     do end -- luacheck: ignore 541
   else     -- diagonal swipe
@@ -510,14 +507,6 @@ function MangaInfoWidget:onSwipe(__, ges_ev)
     -- so let it propagate
     return false
   end
-end
-
-function MangaInfoWidget:onMultiSwipe(__, _)
-  -- For consistency with other fullscreen widgets where swipe south can't be
-  -- used to close and where we then allow any multiswipe to close, allow any
-  -- multiswipe to close this widget too.
-  self:onClose()
-  return true
 end
 
 function MangaInfoWidget:onClose(run_return_callback)
