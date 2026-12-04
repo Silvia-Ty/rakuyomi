@@ -12,6 +12,19 @@
 >
 > It also supports extensions from **LNReader**, **Mangayomi** (JavaScript and Dart), and **Tachiyomi/Mihon (Keiyoushi)**.
 
+## About this fork
+
+Fork of [yuuki-kagura/rakuyomi](https://github.com/yuuki-kagura/rakuyomi) (based on `1.43.9`) with changes to the KOReader plugin only. The backend and the [Rakuyomi Bridge](https://github.com/yuuki-kagura/rakuyomi_bridge/) app are unchanged, so use the upstream releases for those.
+
+Changes:
+- Search or explore a single source
+- Searchable catalog of available sources
+- Info button on search results
+- Manga details view fits the screen and shows the source
+- Small fixes
+
+Licensed under the [AGPL-3.0](LICENSE), like upstream.
+
 ## Android Support
 
 rakuyomi runs on Android via the **Rakuyomi Bridge** companion app ([Rakuyomi Bridge](https://github.com/yuuki-kagura/rakuyomi_bridge/)), which loads the Rust server via JNI and runs it as a foreground service.
