@@ -1,3 +1,4 @@
+local Blitbuffer = require("ffi/blitbuffer")
 local CheckMark = require("ui/widget/checkmark")
 local GestureRange = require("ui/gesturerange")
 local Font = require("ui/font")
@@ -64,6 +65,11 @@ function SettingItemValue:init()
   }
 
   self[1] = self:createValueWidget()
+  -- TextWidget paints with `fgcolor`, so a disabled value can simply be grayed out.
+  -- (type() instead of ~= nil: colors are cdata whose __eq cannot compare with nil)
+  if self.disabled and type(self[1].fgcolor) ~= "nil" then
+    self[1].fgcolor = Blitbuffer.COLOR_DARK_GRAY
+  end
 end
 
 --- @private
@@ -136,7 +142,7 @@ function SettingItemValue:createValueWidget()
       value = _("Not set")
     end
     return TextWidget:new {
-      text = value,
+      text = value .. " " .. Icons.UNICODE_ARROW_RIGHT,
       editable = true,
       face = Font:getFace("cfont", SETTING_ITEM_FONT_SIZE),
       max_width = self.max_width,
@@ -148,7 +154,7 @@ function SettingItemValue:createValueWidget()
       value = _("Not set")
     end
     return TextWidget:new {
-      text = value,
+      text = value .. " " .. Icons.UNICODE_ARROW_RIGHT,
       editable = true,
       face = Font:getFace("cfont", SETTING_ITEM_FONT_SIZE),
       max_width = self.max_width,
@@ -157,7 +163,10 @@ function SettingItemValue:createValueWidget()
     return TextBoxWidget:new {
       text = self.value_definition.text,
       face = Font:getFace("cfont", SETTING_ITEM_FONT_SIZE),
-      max_width = self.max_width,
+      -- TextBoxWidget has no max_width: without a width it takes a fixed default
+      -- width and pushes into the label next to it.
+      width = self.max_width,
+      alignment = "right",
     }
   elseif self.value_definition.type == "path" then
     return TextWidget:new {
@@ -252,6 +261,10 @@ end
 
 --- @private
 function SettingItemValue:onTap()
+  if self.disabled then
+    return true
+  end
+
   if self.value_definition.type == "label" then
     if self.value_definition.callback then
       self.value_definition.callback()

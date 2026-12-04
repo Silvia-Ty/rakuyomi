@@ -10,6 +10,7 @@ local Size = require("ui/size")
 local TitleBar = require("ui/widget/titlebar")
 local UIManager = require("ui/uimanager")
 local VerticalGroup = require("ui/widget/verticalgroup")
+local VerticalSpan = require("ui/widget/verticalspan")
 local InfoMessage = require("ui/widget/infomessage")
 local _ = require("gettext+")
 local Paths = require("Paths")
@@ -143,7 +144,7 @@ Settings.setting_value_definitions = {
     'rakuyomi_grid_rows',
     {
       type = 'integer',
-      title = _("Grid rows"),
+      title = _("Grid rows (0 = auto)"),
       min_value = 0,
       max_value = 6,
       is_local = true,
@@ -242,7 +243,7 @@ Settings.setting_value_definitions = {
       title = _("Preload chapters on reader open"),
       min_value = 0,
       max_value = 10,
-      unit = 'chapters',
+      unit = _("chapters"),
       default = 0
     }
   },
@@ -261,7 +262,7 @@ Settings.setting_value_definitions = {
       title = _("Concurrent page requests"),
       min_value = 1,
       max_value = 20,
-      unit = 'pages',
+      unit = _("pages"),
       default = Device.isKindle() and 4 or 5
     }
   },
@@ -301,7 +302,7 @@ Settings.setting_value_definitions = {
     }
   },
   {
-    'rakuyomi_hide_btn_prev',
+    'rakuyomi_show_btn_prev',
     {
       type = 'boolean',
       title = _('Show button previous chapter in toolbar reader'),
@@ -355,38 +356,38 @@ Settings.setting_value_definitions = {
     }
   },
   {
-    'rakuyomi_page_margin',
+    'rakuyomi_rec_no_margin',
     {
       type = 'boolean',
       title = _('Turn off all margins'),
-      default = false,
+      default = true,
       is_local = true,
     }
   },
   {
-    'rakuyomi_trim_page',
+    'rakuyomi_rec_trim_page',
     {
       type = 'boolean',
       title = _('Automatically crop excess edges from photos (a little slow)'),
-      default = false,
+      default = true,
       is_local = true,
     }
   },
   {
-    'rakuyomi_zoom_mode_type',
+    'rakuyomi_rec_zoom_full',
     {
       type = 'boolean',
       title = _('Zoom to full screen'),
-      default = false,
+      default = true,
       is_local = true,
     }
   },
   {
-    'rakuyomi_zoom_mode_genus',
+    'rakuyomi_rec_zoom_content',
     {
       type = 'boolean',
       title = _('Zoom to fit image size'),
-      default = false,
+      default = true,
       is_local = true,
     }
   },
@@ -462,11 +463,12 @@ Settings.setting_value_definitions = {
     'ram_storage_size_mb',
     {
       type = 'integer',
-      title = _("RAM storage size. Your RAM is: " .. (ram_info and ram_info.total_mb or 0) .. " MB"),
+      title = _("RAM storage size. Your RAM is: ") .. (ram_info and ram_info.total_mb or 0) .. " MB",
       min_value = 8,
       max_value = ram_info and math.max(8, math.floor(ram_info.total_mb / 2)) or 32,
       unit = 'MB',
       default = 32,
+      depends_on = 'ram_storage_enabled',
     }
   },
   {
@@ -500,7 +502,7 @@ Settings.setting_value_definitions = {
     {
       type = 'boolean',
       title = _("Enabled cron check for manga updates"),
-      -- default = true,
+      default = false,
     }
   },
   {
@@ -562,7 +564,7 @@ Settings.setting_value_definitions = {
     'rakuyomi_disable_logging',
     {
       type = 'boolean',
-      title = _("Disable logging"),
+      title = _("Limit KOReader logging to errors"),
       default = false,
       is_local = true,
     }
@@ -605,17 +607,44 @@ function Settings:init()
     align = "left",
   }
 
-  for __, tuple in ipairs(Settings.setting_value_definitions) do
+  -- Items that only matter while another (boolean) setting is on, by that setting.
+  local dependents = {}
+
+  local function currentValue(key)
+    local definition
+    for __, tuple in ipairs(Settings.setting_value_definitions) do
+      if tuple[1] == key then
+        definition = tuple[2]
+        break
+      end
+    end
+    if definition and definition.is_local then
+      return G_reader_settings:readSetting(key, definition.default)
+    end
+    return self.settings[key]
+  end
+
+  local function updateDependents(key)
+    for __, item in ipairs(dependents[key] or {}) do
+      item:setEnabled(currentValue(key) == true)
+    end
+  end
+
+  for index, tuple in ipairs(Settings.setting_value_definitions) do
     local key = tuple[1]
     local definition = tuple[2]
+    local item
     if definition.type == 'divider' then
+      if index > 1 then
+        table.insert(vertical_group, VerticalSpan:new { width = Size.padding.large * 2 })
+      end
       table.insert(vertical_group, TextWidget:new {
         text = definition.title,
         face = Font:getFace("cfont"),
         bold = true,
       })
     elseif definition.type == 'label' then
-      table.insert(vertical_group, SettingItem:new {
+      item = SettingItem:new {
         show_parent = self,
         width = self.item_width,
         label = definition.title,
@@ -626,18 +655,20 @@ function Settings:init()
           callback = definition.callback,
         },
         value = nil,
-      })
+      }
     elseif definition.is_local then
-      table.insert(vertical_group, SettingItem:new {
+      item = SettingItem:new {
         show_parent = self,
         width = self.item_width,
         label = definition.title,
         value_definition = definition,
         value = G_reader_settings:readSetting(key, definition.default),
+        enabled = definition.depends_on == nil or currentValue(definition.depends_on) == true,
         on_value_changed_callback = function(new_value)
           G_reader_settings:saveSetting(key, new_value)
+          updateDependents(key)
         end
-      })
+      }
     else
       -- FIXME shouldn't the backend return the default value when unset?
       local value = self.settings[key]
@@ -645,16 +676,27 @@ function Settings:init()
         value = Paths.getHomeDirectory() .. '/downloads'
       end
 
-      table.insert(vertical_group, SettingItem:new {
+      item = SettingItem:new {
         show_parent = self,
         width = self.item_width,
         label = definition.title,
         value_definition = definition,
         value = value,
+        enabled = definition.depends_on == nil or currentValue(definition.depends_on) == true,
         on_value_changed_callback = function(new_value)
-          return self:updateSetting(key, new_value)
+          local result = self:updateSetting(key, new_value)
+          updateDependents(key)
+          return result
         end
-      })
+      }
+    end
+
+    if item then
+      table.insert(vertical_group, item)
+      if definition.depends_on then
+        dependents[definition.depends_on] = dependents[definition.depends_on] or {}
+        table.insert(dependents[definition.depends_on], item)
+      end
     end
   end
 
@@ -780,7 +822,7 @@ function Settings:updateSetting(key, value)
 
   if key == "enabled_cron_check_mangas_update" or key == "source_skip_cron" then
     UIManager:show(InfoMessage:new {
-      text = "You'll need to restart the app for this change to take effect"
+      text = _("You'll need to restart the app for this change to take effect")
     })
   end
 end

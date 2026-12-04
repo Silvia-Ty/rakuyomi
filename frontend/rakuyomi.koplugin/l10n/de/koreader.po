@@ -1015,7 +1015,7 @@ msgstr "Aus"
 
 #: ../MangaReader.lua:378
 msgid "Global Viewer Override"
-msgstr "Globale Viewer-Überschreibung"
+msgstr "Ansichtsmodus für alle Mangas festlegen"
 
 #: ../MangaReader.lua:571
 msgid "Set default %1 to %2?"
@@ -1269,7 +1269,7 @@ msgstr "Suchansichtsmodus"
 
 #: ../Settings.lua:211
 msgid "Reader"
-msgstr "Leser"
+msgstr "Lesen"
 
 #: ../Settings.lua:217
 msgid "Chapter sorting mode"
@@ -1301,7 +1301,7 @@ msgstr "Serie + Kapitelnummer"
 
 #: ../Settings.lua:241
 msgid "Preload chapters on reader open"
-msgstr "Kapitel beim Öffnen des Readers vorladen"
+msgstr "Nachfolgende Kapitel vorladen"
 
 #: ../Settings.lua:252
 msgid "Optimize page images (experimental)"
@@ -1317,11 +1317,11 @@ msgstr "RTL nie aktivieren, auch nicht für japanische Mangas"
 
 #: ../Settings.lua:280
 msgid "Automatically set the viewer to manga mode"
-msgstr "Viewer automatisch auf Manga-Modus stellen"
+msgstr "Ansichtsmodus automatisch passend zum Manga einstellen"
 
 #: ../Settings.lua:289
 msgid "Global viewer override"
-msgstr "Globale Viewer-Überschreibung"
+msgstr "Ansichtsmodus für alle Mangas festlegen"
 
 #: ../Settings.lua:306
 msgid "Show button previous chapter in toolbar reader"
@@ -1333,7 +1333,7 @@ msgstr "Schaltfläche „Nächstes Kapitel“ in der Leseleiste anzeigen"
 
 #: ../Settings.lua:324
 msgid "Display the expanded rakuyomi bottom toolbar in the reader"
-msgstr "Erweiterte Rakuyomi-Symbolleiste im Reader anzeigen"
+msgstr "Erweiterte Rakuyomi-Symbolleiste beim Lesen anzeigen"
 
 #: ../Settings.lua:327
 msgid "On bottom toolbar"
@@ -1345,7 +1345,7 @@ msgstr "In der oberen Symbolleiste"
 
 #: ../Settings.lua:336
 msgid "Recommended reader settings"
-msgstr "Empfohlene Reader-Einstellungen"
+msgstr "Empfohlene Leseeinstellungen"
 
 #: ../Settings.lua:342
 msgid "Turn off all margins"
@@ -1413,7 +1413,7 @@ msgstr "WebDAV-Synchronisierung"
 
 #: ../Settings.lua:483
 msgid "Enabled cron check for manga updates"
-msgstr "Geplante Prüfung auf Manga-Updates (Cron)"
+msgstr "Automatisch nach Manga-Updates suchen"
 
 #: ../Settings.lua:491
 msgid "Source IDs skip check update"
@@ -1473,7 +1473,7 @@ msgstr "Protokollierung deaktivieren"
 
 #: ../Settings.lua
 msgid "Save all logs to a file"
-msgstr "Alle Logs in einer Datei speichern"
+msgstr "Alle Protokolle in einer Datei speichern"
 
 #: ../Settings.lua:733
 msgid "Failed to test proxy"
@@ -1953,3 +1953,47 @@ msgstr "7 Sekunden gedrückt halten zum Löschen"
 #: ../LibraryView.lua
 msgid "Cancelled: the button must be held until the countdown ends."
 msgstr "Abgebrochen: Der Knopf muss bis zum Ende des Countdowns gedrückt bleiben."
+
+#: ../ChapterListing.lua
+msgid "Some pages could not be loaded."
+msgstr "Einige Seiten konnten nicht geladen werden."
+
+#: ../ChapterListing.lua
+msgid "Retrying deletes the downloaded chapter and downloads it again."
+msgstr "Beim erneuten Versuch wird das heruntergeladene Kapitel gelöscht und erneut geladen."
+
+#: ../ChapterListing.lua
+msgid "Try again"
+msgstr "Erneut versuchen"
+
+#: ../ChapterListing.lua
+msgid "Open now"
+msgstr "Jetzt öffnen"
+
+#: ../Settings.lua
+msgid "chapters"
+msgstr "Kapitel"
+
+#: ../Settings.lua
+msgid "pages"
+msgstr "Seiten"
+
+#: ../Settings.lua
+msgid "Grid rows (0 = auto)"
+msgstr "Rasterzeilen (0 = automatisch)"
+
+#: ../Settings.lua
+msgid "Limit KOReader logging to errors"
+msgstr "KOReader-Protokoll auf Fehler beschränken"
+
+#: ../Settings.lua
+msgid "Use black background while reading manga"
+msgstr "Beim Lesen schwarzen Hintergrund verwenden"
+
+#: ../Settings.lua
+msgid "Don't add chapters to KOReader's reading history"
+msgstr "Kapitel nicht in den KOReader-Verlauf aufnehmen"
+
+#: ../Settings.lua
+msgid "You'll need to restart the app for this change to take effect"
+msgstr "Die Änderung wird erst nach einem Neustart wirksam."

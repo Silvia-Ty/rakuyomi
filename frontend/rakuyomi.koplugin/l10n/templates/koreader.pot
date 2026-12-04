@@ -1931,3 +1931,47 @@ msgstr ""
 #: ../LibraryView.lua
 msgid "Cancelled: the button must be held until the countdown ends."
 msgstr ""
+
+#: ../ChapterListing.lua
+msgid "Some pages could not be loaded."
+msgstr ""
+
+#: ../ChapterListing.lua
+msgid "Retrying deletes the downloaded chapter and downloads it again."
+msgstr ""
+
+#: ../ChapterListing.lua
+msgid "Try again"
+msgstr ""
+
+#: ../ChapterListing.lua
+msgid "Open now"
+msgstr ""
+
+#: ../Settings.lua
+msgid "chapters"
+msgstr ""
+
+#: ../Settings.lua
+msgid "pages"
+msgstr ""
+
+#: ../Settings.lua
+msgid "Grid rows (0 = auto)"
+msgstr ""
+
+#: ../Settings.lua
+msgid "Limit KOReader logging to errors"
+msgstr ""
+
+#: ../Settings.lua
+msgid "Use black background while reading manga"
+msgstr ""
+
+#: ../Settings.lua
+msgid "Don't add chapters to KOReader's reading history"
+msgstr ""
+
+#: ../Settings.lua
+msgid "You'll need to restart the app for this change to take effect"
+msgstr ""

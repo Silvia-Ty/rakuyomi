@@ -573,20 +573,20 @@ function MangaReader:applyViewMode(ui)
   end
 
   if self.viewer ~= MangaViewer.DefaultViewer then
-    if G_reader_settings:nilOrFalse('rakuyomi_page_margin') and doc.configurable.page_margin ~= nil and doc.configurable.page_margin > 0 then
+    if G_reader_settings:nilOrTrue('rakuyomi_rec_no_margin') and doc.configurable.page_margin ~= nil and doc.configurable.page_margin > 0 then
       -- -- recommend option
       ui:handleEvent(Event:new("ConfigChange", "page_margin", 0))
       ui:handleEvent(Event:new("MarginUpdate", 0))
     end
-    if G_reader_settings:nilOrFalse('rakuyomi_trim_page') and doc.configurable.trim_page ~= 1 then
+    if G_reader_settings:nilOrTrue('rakuyomi_rec_trim_page') and doc.configurable.trim_page ~= 1 then
       ui:handleEvent(Event:new("ConfigChange", "trim_page", 1))
       ui:handleEvent(Event:new("PageCrop", "auto"))
     end
-    if G_reader_settings:nilOrFalse('rakuyomi_zoom_mode_type') and doc.configurable.zoom_mode_type ~= 2 then
+    if G_reader_settings:nilOrTrue('rakuyomi_rec_zoom_full') and doc.configurable.zoom_mode_type ~= 2 then
       ui:handleEvent(Event:new("ConfigChange", "zoom_mode_type", 2))
       ui:handleEvent(Event:new("DefineZoom", "full"))
     end
-    if G_reader_settings:nilOrFalse('rakuyomi_zoom_mode_genus') and doc.configurable.zoom_mode_genus ~= 3 then
+    if G_reader_settings:nilOrTrue('rakuyomi_rec_zoom_content') and doc.configurable.zoom_mode_genus ~= 3 then
       ui:handleEvent(Event:new("ConfigChange", "zoom_mode_genus", 3))
       ui:handleEvent(Event:new("DefineZoom", "content"))
     end
@@ -606,7 +606,7 @@ function MangaReader:patchPressAsDefaultAndAddBtnNext(ui)
 
     local show_toolbar_extend = G_reader_settings:readSetting('rakuyomi_reader_extend') or 'bottom'
 
-    local show_btn_prev = show_toolbar_extend == 'off' and G_reader_settings:nilOrTrue('rakuyomi_hide_btn_prev')
+    local show_btn_prev = show_toolbar_extend == 'off' and G_reader_settings:nilOrTrue('rakuyomi_show_btn_prev')
     local show_btn_next = show_toolbar_extend == 'off' and G_reader_settings:nilOrTrue('rakuyomi_show_btn_next')
     if show_btn_prev then
       table.insert(options, 1, {

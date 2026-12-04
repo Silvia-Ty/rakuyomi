@@ -1,15 +1,21 @@
---- Formats a byte count into a human-readable string (e.g. "1.5 KiB").
+--- Formats a byte count into a human-readable string (e.g. "1.5 KB").
+--- Uses decimal units (1 MB = 1000 * 1000 bytes), the same as the storage size
+--- limit, so the two numbers in the settings can be compared directly.
 --- @param bytes number|nil
 --- @return string
 local function formatBytes(bytes)
-  if not bytes or bytes < 1024 then
+  local KB = 1000
+  local MB = KB * 1000
+  local GB = MB * 1000
+
+  if not bytes or bytes < KB then
     return (bytes or 0) .. " B"
-  elseif bytes < 1024 * 1024 then
-    return string.format("%.1f KiB", bytes / 1024)
-  elseif bytes < 1024 * 1024 * 1024 then
-    return string.format("%.1f MiB", bytes / (1024 * 1024))
+  elseif bytes < MB then
+    return string.format("%.1f KB", bytes / KB)
+  elseif bytes < GB then
+    return string.format("%.1f MB", bytes / MB)
   else
-    return string.format("%.1f GiB", bytes / (1024 * 1024 * 1024))
+    return string.format("%.1f GB", bytes / GB)
   end
 end
 
