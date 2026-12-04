@@ -547,6 +547,23 @@ impl ChapterStorage {
         candidates.into_iter().any(|path| index.contains(&path))
     }
 
+    /// Removes every path a chapter can be stored at (current and legacy
+    /// naming, `.cbz` and `.epub`) from `index`. Does not touch the file system.
+    pub fn remove_chapter_paths_from_index(
+        &self,
+        id: &ChapterId,
+        index: &mut std::collections::HashSet<PathBuf>,
+    ) {
+        for path in [
+            self.path_for_chapter(id, false, false),
+            self.path_for_chapter(id, true, false),
+            self.path_for_chapter_legacy(id, false),
+            self.path_for_chapter_legacy(id, true),
+        ] {
+            index.remove(&path);
+        }
+    }
+
     pub fn get_path_to_store_chapter(
         &self,
         id: &ChapterId,
@@ -805,6 +822,32 @@ mod tests {
             .decode()
             .unwrap();
         (img.width(), img.height())
+    }
+
+    #[test]
+    fn cleaner_keeps_current_and_legacy_chapter_files() {
+        let storage = make_storage();
+        let id = ChapterId::from_strings("src".to_string(), "manga".to_string(), "ch1".to_string());
+        let other =
+            ChapterId::from_strings("src".to_string(), "manga".to_string(), "ch2".to_string());
+
+        let current = storage.path_for_chapter(&id, false, false);
+        let current_novel = storage.path_for_chapter(&id, true, false);
+        let legacy = storage.path_for_chapter_legacy(&id, false);
+        let legacy_novel = storage.path_for_chapter_legacy(&id, true);
+        let unrelated = storage.path_for_chapter(&other, false, false);
+
+        let mut index: std::collections::HashSet<PathBuf> =
+            [&current, &current_novel, &legacy, &legacy_novel, &unrelated]
+                .into_iter()
+                .cloned()
+                .collect();
+
+        storage.remove_chapter_paths_from_index(&id, &mut index);
+
+        // Only the file of the unrelated chapter is left, i.e. the only orphan.
+        assert_eq!(index.len(), 1);
+        assert!(index.contains(&unrelated));
     }
 
     #[test]
