@@ -1,3 +1,10 @@
+## [1.45.1](https://github.com/Silvia-Ty/rakuyomi/compare/v1.45.0...v1.45.1) (2026-12-04)
+
+
+### Bug Fixes
+
+* **lint:** drop the unused swipe argument in the chapter popup ([9d50347](https://github.com/Silvia-Ty/rakuyomi/commit/9d50347f999a870597f5ce0ed00bdfe8f6ed4b4a))
+
 # [1.45.0](https://github.com/Silvia-Ty/rakuyomi/compare/v1.44.1...v1.45.0) (2026-12-04)
 
 
