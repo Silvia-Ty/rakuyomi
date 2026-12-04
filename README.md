@@ -17,16 +17,19 @@ Changes:
 - Searchable catalog of available sources
 - Info button on search results
 - Manga details view fits the screen and shows the source
+- Pages that fail to load are retried, with a dialog to try again
+- Refresh buttons instead of swipe gestures
+- Settings reorganised and easier to read
+- Android: fixed crash when reopening rakuyomi
 - Small fixes
 
 Licensed under the [AGPL-3.0](LICENSE), like upstream.
 
+---
 
+# Upstream README
 
-
-
-
-
+*Everything below is the README of [yuuki-kagura/rakuyomi](https://github.com/yuuki-kagura/rakuyomi), unchanged. "This fork" there means the upstream project, not this one.*
 
 > [!NOTE]
 >
