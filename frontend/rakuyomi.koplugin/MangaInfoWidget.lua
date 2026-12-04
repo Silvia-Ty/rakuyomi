@@ -10,7 +10,6 @@ local HorizontalGroup = require("ui/widget/horizontalgroup")
 local HorizontalSpan = require("ui/widget/horizontalspan")
 local ImageWidget = require("ui/widget/imagewidget")
 local ScrollableContainer = require("ui/widget/container/scrollablecontainer")
-local ScrollTextWidget = require("ui/widget/scrolltextwidget")
 local TextViewer = require("ui/widget/textviewer")
 local LeftContainer = require("ui/widget/container/leftcontainer")
 local LineWidget = require("ui/widget/linewidget")
@@ -346,6 +345,7 @@ function MangaInfoWidget:genBookInfoGroup(manga, max_height)
   if book_meta_info_group:getSize().h > height then
     table.insert(book_info_group, ScrollableContainer:new {
       dimen = Geom:new { w = column_width, h = height },
+      show_parent = self,
       book_meta_info_group,
     })
   else
@@ -469,32 +469,24 @@ end
 
 --- @param manga MManga
 function MangaInfoWidget:genSummaryGroup(width, manga, max_height)
-  local height
-  if Screen:getScreenMode() == "landscape" then
-    height = Screen:scaleBySize(80)
-  else
-    height = Screen:scaleBySize(160)
-  end
-  height = math.min(height, max_height)
+  -- Use all the space left on the screen, so the description is not cut short
+  -- while the lower half of the screen stays empty.
+  local height = math.max(1, max_height - Screen:scaleBySize(10))
 
-  local text_padding = Size.padding.default
   local description = manga.description or _("N/A")
-  self.input_note = ScrollTextWidget:new {
-    text = description,
-    face = self.medium_font_face,
-    width = width - self.padding * 3,
-    height = math.floor(height),
-    dialog = TextViewer:new {
-      title = _("Description"),
+  local container_width = width - self.padding * 2
+  -- Same kind of container as the info block above: the text follows the
+  -- finger while dragging and a swipe scrolls by its length, instead of
+  -- jumping by whole pages.
+  self.input_note = ScrollableContainer:new {
+    dimen = Geom:new { w = container_width, h = math.floor(height) },
+    show_parent = self,
+    TextBoxWidget:new {
       text = description,
+      face = self.medium_font_face,
+      width = container_width - ScrollableContainer:getScrollbarWidth(),
     },
-    scroll = true,
-    bordersize = Size.border.default,
-    focused = false,
-    padding = text_padding,
-    parent = self,
   }
-  table.insert(self.layout, { self.input_note })
 
   return VerticalGroup:new {
     VerticalSpan:new { width = Size.span.vertical_large },
