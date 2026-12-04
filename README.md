@@ -23,6 +23,18 @@ Changes:
 - Android: fixed crash when reopening rakuyomi
 - Small fixes
 
+## Building
+
+I only build and test the Android version. Other platforms are untested in this fork; the upstream build scripts are still there (`scripts/build-all.sh`).
+
+Android plugin (Linux, needs `bun` and `gettext`):
+
+```sh
+bash scripts/build-all.sh android
+```
+
+The plugin ends up in `build/rakuyomi.koplugin`. On Android the backend is not part of the plugin, it comes with the [Rakuyomi Bridge fork](https://github.com/Silvia-Ty/rakuyomi_bridge).
+
 Licensed under the [AGPL-3.0](LICENSE), like upstream.
 
 ---
