@@ -630,7 +630,9 @@ impl ChapterStorage {
         &self,
         mangas: impl Iterator<Item = &'a MangaId>,
     ) -> std::collections::HashSet<PathBuf> {
-        mangas.map(|manga_id| self.path_for_poster(manga_id)).collect()
+        mangas
+            .map(|manga_id| self.path_for_poster(manga_id))
+            .collect()
     }
 
     /// `path` relative to the downloads folder, with `/` as separator. This is the
@@ -975,14 +977,19 @@ mod tests {
             Some(".posters/cover.jpg")
         );
         assert_eq!(
-            storage.relative_to_downloads(&root.join("abc.cbz")).as_deref(),
+            storage
+                .relative_to_downloads(&root.join("abc.cbz"))
+                .as_deref(),
             Some("abc.cbz")
         );
 
         let manga = MangaId::from_strings("src".to_string(), "manga".to_string());
         let kept = storage.poster_paths_for([&manga].into_iter());
         assert_eq!(kept.len(), 1);
-        assert_eq!(kept.iter().next().unwrap().parent(), Some(poster_dir.as_path()));
+        assert_eq!(
+            kept.iter().next().unwrap().parent(),
+            Some(poster_dir.as_path())
+        );
     }
 
     #[test]

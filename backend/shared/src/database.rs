@@ -3720,4 +3720,172 @@ mod tests {
         .unwrap();
         assert_eq!(lang, None);
     }
+    #[tokio::test]
+    async fn cleaner_modes_pick_the_right_files() {
+        use crate::chapter_storage::ChapterStorage;
+        use crate::usecases::find_orphan_or_read_files::CleanerMode;
+
+        let directory = tempdir().unwrap();
+        let database = Database::new(&directory.path().join("database.sqlite"))
+            .await
+            .unwrap();
+        let storage = ChapterStorage::new(
+            directory.path().join("downloads"),
+            size::Size::from_mebibytes(100.0),
+            false,
+        )
+        .unwrap();
+        let root = storage.downloads_path().clone();
+
+        // `library` is in the library, `playlisted` only in a playlist, `other` in neither.
+        let library = MangaId::from_strings("src".to_string(), "library".to_string());
+        let playlisted = MangaId::from_strings("src".to_string(), "playlisted".to_string());
+        let other = MangaId::from_strings("src".to_string(), "other".to_string());
+
+        database
+            .add_manga_to_library(library.clone())
+            .await
+            .unwrap();
+        let playlist = database
+            .create_playlist("playlist".to_string())
+            .await
+            .unwrap();
+        database
+            .add_manga_to_playlist(playlist.id, playlisted.clone())
+            .await
+            .unwrap();
+
+        // (manga, chapter, read)
+        let chapters = [
+            (&library, "read", true),
+            (&library, "unread", false),
+            (&playlisted, "read", true),
+            (&other, "read", true),
+            (&other, "unread", false),
+        ];
+
+        // Saving a chapter list replaces the previous one of that manga, so save
+        // each manga's chapters in one go.
+        for manga in [&library, &playlisted, &other] {
+            let infos: Vec<_> = chapters
+                .iter()
+                .filter(|(candidate, _, _)| *candidate == manga)
+                .map(|(_, chapter, _)| chapter_information(manga, chapter, "en"))
+                .collect();
+            database
+                .upsert_cached_chapter_informations(manga, &infos)
+                .await
+                .unwrap();
+        }
+
+        let mut paths = std::collections::HashMap::new();
+        for (manga, chapter, read) in chapters {
+            let id = ChapterId::new(manga.clone(), chapter.to_string());
+            if read {
+                database
+                    .mark_chapter_as_read(&id, Some(true))
+                    .await
+                    .unwrap();
+            }
+
+            let path = storage.get_path_to_store_chapter(&id, false, false);
+            std::fs::write(&path, b"cbz").unwrap();
+            paths.insert((manga.value().clone(), chapter), path);
+        }
+
+        let name = |manga: &MangaId, chapter: &str| {
+            storage
+                .relative_to_downloads(&paths[&(manga.value().clone(), chapter)])
+                .unwrap()
+        };
+        let errors_name = |manga: &MangaId, chapter: &str| {
+            let path = &paths[&(manga.value().clone(), chapter)];
+            storage
+                .relative_to_downloads(&storage.errors_source_path(path).unwrap())
+                .unwrap()
+        };
+
+        // `.errors` files of one kept and one unused chapter, and a `.sdr` folder.
+        for (manga, chapter) in [(&library, "read"), (&other, "unread")] {
+            let path = &paths[&(manga.value().clone(), chapter)];
+            std::fs::write(storage.errors_source_path(path).unwrap(), b"[]").unwrap();
+        }
+        let sdr = paths[&(other.value().clone(), "unread")].with_extension("sdr");
+        std::fs::create_dir_all(&sdr).unwrap();
+        std::fs::write(sdr.join("metadata.cbz.lua"), b"bookmarks").unwrap();
+
+        // A chapter file the database does not know about.
+        std::fs::write(root.join("orphan.cbz"), b"cbz").unwrap();
+
+        // Covers of all three mangas.
+        std::fs::create_dir_all(root.join(".posters")).unwrap();
+        let posters = |mangas: &[&MangaId]| {
+            let mut names: Vec<String> = storage
+                .poster_paths_for(mangas.iter().copied())
+                .iter()
+                .map(|path| storage.relative_to_downloads(path).unwrap())
+                .collect();
+            names.sort();
+            names
+        };
+        for manga in [&library, &playlisted, &other] {
+            for poster in storage.poster_paths_for([manga].into_iter()) {
+                std::fs::write(poster, b"jpg").unwrap();
+            }
+        }
+
+        let found = |mode| {
+            let database = &database;
+            let storage = &storage;
+            async move {
+                let mut names: Vec<String> = database
+                    .find_orphan_or_read_files(storage, mode)
+                    .await
+                    .unwrap()
+                    .iter()
+                    .map(|path| storage.relative_to_downloads(path).unwrap())
+                    .collect();
+                names.sort();
+                names
+            }
+        };
+        let sorted = |mut names: Vec<String>| {
+            names.sort();
+            names
+        };
+
+        // Normal: everything outside the library and playlists, but not `.sdr` folders.
+        let mut expected = vec![
+            name(&other, "read"),
+            name(&other, "unread"),
+            errors_name(&other, "unread"),
+            "orphan.cbz".to_string(),
+        ];
+        expected.extend(posters(&[&other]));
+        assert_eq!(found(CleanerMode::Normal).await, sorted(expected));
+
+        // Library: read chapters of the library and playlists only.
+        assert_eq!(
+            found(CleanerMode::Library).await,
+            sorted(vec![
+                name(&library, "read"),
+                errors_name(&library, "read"),
+                name(&playlisted, "read"),
+            ])
+        );
+
+        // All: every chapter, `.errors` file and cover.
+        let mut expected = vec![
+            name(&library, "read"),
+            name(&library, "unread"),
+            name(&playlisted, "read"),
+            name(&other, "read"),
+            name(&other, "unread"),
+            errors_name(&library, "read"),
+            errors_name(&other, "unread"),
+            "orphan.cbz".to_string(),
+        ];
+        expected.extend(posters(&[&library, &playlisted, &other]));
+        assert_eq!(found(CleanerMode::All).await, sorted(expected));
+    }
 }
