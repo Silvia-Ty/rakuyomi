@@ -798,6 +798,77 @@ local function formatDownloadErrors(errors)
   return table.concat(lines, "\n")
 end
 
+--- Tells the user that some pages could not be loaded and lets them either open
+--- the chapter as it is or download it again.
+---@private
+---@param chapter Chapter
+---@param errors DownloadError[]
+---@param manga_path string
+---@param callback fun(manga_path)
+function ChapterListing:showDownloadErrorsDialog(chapter, errors, manga_path, callback)
+  local dialog
+  local handled = false
+
+  local function openNow()
+    if handled then
+      return
+    end
+    handled = true
+
+    UIManager:close(dialog)
+    callback(manga_path)
+  end
+
+  local function retry()
+    if handled then
+      return
+    end
+    handled = true
+
+    UIManager:close(dialog)
+
+    -- The chapter has been stored together with its error pages, so it has to be
+    -- removed before it can be downloaded again.
+    Trapper:wrap(function()
+      local revoke_response = Backend.revokeChapter(
+        self.manga.source.id, self.manga.id, chapter.id, chapter.on_tmpfs
+      )
+      if revoke_response.type == 'ERROR' then
+        ErrorDialog:show(revoke_response.message)
+
+        return
+      end
+
+      chapter.downloaded = false
+      chapter.on_tmpfs = nil
+      self:updateItems()
+
+      self:downloadChapter(chapter, nil, callback)
+    end)
+  end
+
+  dialog = ButtonDialog:new {
+    title = _("Some pages could not be loaded.") .. "\n\n" ..
+        formatDownloadErrors(errors) .. "\n\n" ..
+        _("Retrying deletes the downloaded chapter and downloads it again."),
+    buttons = {
+      {
+        {
+          text = _("Try again"),
+          callback = retry,
+        },
+        {
+          text = _("Open now"),
+          callback = openNow,
+        },
+      },
+    },
+    tap_close_callback = openNow,
+  }
+
+  UIManager:show(dialog)
+end
+
 ---@private
 ---@param chapter Chapter
 ---@param download_job DownloadChapter|nil
@@ -907,17 +978,17 @@ function ChapterListing:downloadChapter(chapter, download_job, callback, retried
     chapter.downloaded = true
     chapter.on_tmpfs = response.body[3]
 
-    if #response.body[2] > 0 then
-      logger.err("Download job errors: ", response.body[1])
-
-      UIManager:show(InfoMessage:new {
-        text = formatDownloadErrors(response.body[2])
-      })
-    end
-
     local manga_path = ffiutil.realpath(response.body[1])
 
     logger.info("Waited ", time.to_ms(time.since(start_time)), "ms for download job to finish.")
+
+    if #response.body[2] > 0 then
+      logger.err("Download job errors: ", response.body[1])
+
+      self:showDownloadErrorsDialog(chapter, response.body[2], manga_path, callback)
+
+      return
+    end
 
     callback(manga_path)
   end)

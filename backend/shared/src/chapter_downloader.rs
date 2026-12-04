@@ -38,6 +38,28 @@ pub struct DownloadError {
     pub attempts: usize,
 }
 
+/// How many times a page is requested before it is given up on.
+const MAX_PAGE_ATTEMPTS: usize = 3;
+const PAGE_RETRY_DELAY: Duration = Duration::from_secs(1);
+const PAGE_RETRY_MAX_DELAY: Duration = Duration::from_secs(10);
+
+/// Statuses that usually mean "try again in a moment": request timeout, too
+/// many requests, bad gateway, service unavailable and gateway timeout.
+fn is_retryable_status(status: reqwest::StatusCode) -> bool {
+    matches!(status.as_u16(), 408 | 429 | 502 | 503 | 504)
+}
+
+/// Waits as long as the server asks for via `Retry-After` (in seconds), but at
+/// least `PAGE_RETRY_DELAY` and at most `PAGE_RETRY_MAX_DELAY`.
+fn retry_delay(headers: &reqwest::header::HeaderMap) -> Duration {
+    headers
+        .get(reqwest::header::RETRY_AFTER)
+        .and_then(|value| value.to_str().ok())
+        .and_then(|value| value.trim().parse::<u64>().ok())
+        .map(Duration::from_secs)
+        .unwrap_or(PAGE_RETRY_DELAY)
+        .clamp(PAGE_RETRY_DELAY, PAGE_RETRY_MAX_DELAY)
+}
 #[allow(clippy::too_many_arguments)]
 pub async fn ensure_chapter_is_in_storage(
     token: &CancellationToken,
@@ -303,28 +325,54 @@ where
 
                                 Bytes::from(bytes)
                             } else {
-                                let request = source
-                                    .get_image_request(image_url, page.ctx.clone())
-                                    .await
-                                    .map_err(|err| {
-                                        eprintln!("Failed WASM modify request {err}");
-                                        err
-                                    })?;
-                                let req_url = request.url().clone();
-                                let req_headers = request.headers().clone();
-                                let response =
-                                    request_with_forced_referer_from_request(&client, request, 10)
+                                let mut attempt = 0usize;
+                                let (response, req_url, req_headers) = loop {
+                                    attempt += 1;
+                                    let request = source
+                                        .get_image_request(image_url.clone(), page.ctx.clone())
                                         .await
-                                        .inspect_err(|err| {
-                                            eprintln!("Request error: {err}");
+                                        .map_err(|err| {
+                                            eprintln!("Failed WASM modify request {err}");
+                                            err
                                         })?;
+                                    let req_url = request.url().clone();
+                                    let req_headers = request.headers().clone();
+                                    let response =
+                                        request_with_forced_referer_from_request(&client, request, 10)
+                                            .await
+                                            .inspect_err(|err| {
+                                                eprintln!("Request error: {err}");
+                                            })?;
+
+                                    // Rate limiting and short outages are usually gone a moment
+                                    // later, so ask again before giving up on the page.
+                                    if attempt < MAX_PAGE_ATTEMPTS
+                                        && is_retryable_status(response.status())
+                                    {
+                                        let delay = retry_delay(response.headers());
+                                        eprintln!(
+                                            "Page {page_index}: HTTP {}, retrying in {delay:?} \
+                                             (attempt {attempt}/{MAX_PAGE_ATTEMPTS})",
+                                            response.status()
+                                        );
+                                        tokio::select! {
+                                            _ = cancel_token.cancelled() => {}
+                                            _ = tokio::time::sleep(delay) => {}
+                                        }
+                                        if !cancel_token.is_cancelled() {
+                                            continue;
+                                        }
+                                    }
+
+                                    break (response, req_url, req_headers);
+                                };
 
                                 if !response.status().is_success() {
                                     let err = DownloadError {
                                         page_index: page.index,
                                         url: req_url.to_string(),
                                         reason: format!("HTTP {}", response.status()),
-                                        attempts: 1,
+                                        attempts: attempt,
                                     };
 
                                     eprintln!("{:?}", err);
@@ -714,4 +762,42 @@ where
     .await??;
 
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use reqwest::header::{HeaderMap, HeaderValue, RETRY_AFTER};
+    use reqwest::StatusCode;
+
+    #[test]
+    fn retries_only_temporary_statuses() {
+        for code in [408, 429, 502, 503, 504] {
+            assert!(is_retryable_status(StatusCode::from_u16(code).unwrap()));
+        }
+        for code in [200, 301, 401, 403, 404, 410, 500] {
+            assert!(!is_retryable_status(StatusCode::from_u16(code).unwrap()));
+        }
+    }
+
+    #[test]
+    fn retry_delay_follows_retry_after_within_limits() {
+        let mut headers = HeaderMap::new();
+        assert_eq!(retry_delay(&headers), PAGE_RETRY_DELAY);
+
+        headers.insert(RETRY_AFTER, HeaderValue::from_static("4"));
+        assert_eq!(retry_delay(&headers), Duration::from_secs(4));
+
+        headers.insert(RETRY_AFTER, HeaderValue::from_static("0"));
+        assert_eq!(retry_delay(&headers), PAGE_RETRY_DELAY);
+
+        headers.insert(RETRY_AFTER, HeaderValue::from_static("600"));
+        assert_eq!(retry_delay(&headers), PAGE_RETRY_MAX_DELAY);
+
+        headers.insert(
+            RETRY_AFTER,
+            HeaderValue::from_static("Wed, 21 Oct 2026 07:28:00 GMT"),
+        );
+        assert_eq!(retry_delay(&headers), PAGE_RETRY_DELAY);
+    }
 }
