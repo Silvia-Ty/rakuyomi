@@ -9,6 +9,7 @@ local GestureRange = require("ui/gesturerange")
 local HorizontalGroup = require("ui/widget/horizontalgroup")
 local HorizontalSpan = require("ui/widget/horizontalspan")
 local ImageWidget = require("ui/widget/imagewidget")
+local ScrollableContainer = require("ui/widget/container/scrollablecontainer")
 local ScrollTextWidget = require("ui/widget/scrolltextwidget")
 local TextViewer = require("ui/widget/textviewer")
 local LeftContainer = require("ui/widget/container/leftcontainer")
@@ -128,7 +129,7 @@ function MangaInfoWidget:getStatusContent(width, manga)
       Trapper:wrap(function()
         local onReturnCallback = function()
           Trapper:wrap(function()
-            self:fetchAndShow(raw_manga, on_return_callback)
+            self:fetchAndShow(raw_manga, on_return_callback, self.allow_partial_details)
           end)
         end
         if ChapterListing:fetchAndShow(raw_manga, onReturnCallback, true) then
@@ -138,17 +139,22 @@ function MangaInfoWidget:getStatusContent(width, manga)
     end,
     show_parent = self,
   }
-  local content = VerticalGroup:new {
+  local statistics_header = self:genHeader(_("Statistics"))
+  local statistics = self:genStatisticsGroup(width, manga)
+  local description_header = self:genHeader(_("Description"))
+  local available_height = Screen:getHeight() - title_bar:getHeight()
+    - statistics_header:getSize().h - statistics:getSize().h - description_header:getSize().h
+    - Size.span.vertical_large
+  local book_info = self:genBookInfoGroup(manga, math.max(1, math.floor(available_height * 2 / 3)))
+  return VerticalGroup:new {
     align = "left",
     title_bar,
-    self:genBookInfoGroup(manga),
-    self:genHeader(_("Statistics")),
-    self:genStatisticsGroup(width, manga),
-    self:genHeader(_("Description")),
-    self:genSummaryGroup(width, manga),
-    -- self:genHeader(_("Book")),
+    book_info,
+    statistics_header,
+    statistics,
+    description_header,
+    self:genSummaryGroup(width, manga, math.max(1, available_height - book_info:getSize().h)),
   }
-  return content
 end
 
 function MangaInfoWidget:genHeader(title)
@@ -198,36 +204,48 @@ function MangaInfoWidget:genHeader(title)
 end
 
 --- @param manga MManga
-function MangaInfoWidget:genBookInfoGroup(manga)
+function MangaInfoWidget:genBookInfoGroup(manga, max_height)
   local screen_width = Screen:getWidth()
   local split_span_width = math.floor(screen_width * 0.05)
-
-  local img_width, img_height
-  if Screen:getScreenMode() == "landscape" then
-    img_width = Screen:scaleBySize(132)
-    img_height = Screen:scaleBySize(184)
-  else
-    img_width = Screen:scaleBySize(132 * 1.5)
-    img_height = Screen:scaleBySize(184 * 1.5)
+  local height = math.min(max_height, Screen:scaleBySize(Screen:getScreenMode() == "landscape" and 184 or 276))
+  local img_width = math.min(math.floor(screen_width / 3), math.max(1, math.floor(height * 132 / 184)))
+  local function local_cover(uri)
+    return uri and uri:match("^file://(.+)$")
   end
+  local thumbnail = local_cover(manga.cover_url) or local_cover(self.raw_manga.manga_cover) or local_cover(manga.url)
 
-  local height = img_height
-  local width = screen_width - split_span_width - img_width
+  local column_width = screen_width - 2 * split_span_width - (thumbnail and img_width + split_span_width or 0)
+  local width = column_width - ScrollableContainer:getScrollbarWidth()
 
-  -- Get a chance to have title and authors rendered with alternate
-  -- title
   local book_meta_info_group = VerticalGroup:new {
     align = "center",
-    VerticalSpan:new { width = height * 0.2 },
     TextBoxWidget:new {
-      text = manga.title,
-      -- lang = lang,
+      text = manga.title or self.raw_manga.title,
       width = width,
       face = self.medium_font_face,
       alignment = "center",
     },
-
   }
+  local source = self.raw_manga.source
+  local origin = {}
+  local source_name = source.name or source.id
+  if source_name then
+    origin[#origin + 1] = T(_("Source: %1"), source_name)
+  end
+  if source.languages and #source.languages > 0 then
+    origin[#origin + 1] = _("Languages") .. ": " .. table.concat(source.languages, ", ")
+  end
+  if source.source_of_source then
+    origin[#origin + 1] = _("Repository") .. ": " .. source.source_of_source
+  end
+  if #origin > 0 then
+    table.insert(book_meta_info_group, TextBoxWidget:new {
+      text = table.concat(origin, "\n"),
+      width = width,
+      face = self.small_font_face,
+      alignment = "center",
+    })
+  end
   -- author
   if manga.author ~= nil then
     local text_author = TextBoxWidget:new {
@@ -262,30 +280,18 @@ function MangaInfoWidget:genBookInfoGroup(manga)
   end
   -- progress bar
   local read_percentage = self.per_read
-  local progress_bar = ProgressWidget:new {
-    width = math.floor(width * 0.7),
-    height = Screen:scaleBySize(10),
-    percentage = read_percentage,
-    ticks = nil,
-    last = nil,
-  }
-  table.insert(book_meta_info_group,
-    CenterContainer:new {
-      dimen = Geom:new { w = width, h = progress_bar:getSize().h },
-      progress_bar
-    }
-  )
-  -- complete text
-  local text_complete = TextWidget:new {
-    text = T(_("%1\xE2\x80\xAF% Completed"), string.format("%1.f", read_percentage * 100)),
-    face = self.small_font_face,
-  }
-  table.insert(book_meta_info_group,
-    CenterContainer:new {
-      dimen = Geom:new { w = width, h = text_complete:getSize().h },
-      text_complete
-    }
-  )
+  if type(read_percentage) == "number" then
+    table.insert(book_meta_info_group, ProgressWidget:new {
+      width = math.floor(width * 0.7),
+      height = Screen:scaleBySize(10),
+      percentage = read_percentage,
+    })
+    table.insert(book_meta_info_group, TextWidget:new {
+      text = T(_("%1\xE2\x80\xAF% Completed"), string.format("%1.f", read_percentage * 100)),
+      face = self.small_font_face,
+      max_width = width,
+    })
+  end
 
   -- tags text
   if manga.tags ~= nil and #manga.tags > 0 then
@@ -312,7 +318,7 @@ function MangaInfoWidget:genBookInfoGroup(manga)
     local text_last_read = TextWidget:new {
       text = T(_("Last read: %1"), last_read_str),
       face = self.small_font_face,
-      width = width,
+      max_width = width,
       alignment = "right",
     }
     table.insert(book_meta_info_group,
@@ -328,39 +334,29 @@ function MangaInfoWidget:genBookInfoGroup(manga)
     align = "top",
     HorizontalSpan:new { width = split_span_width }
   }
-  -- thumbnail
-  local thumbnail = manga.url
-  -- local cc = ImageLoader:new {
-  --   callback = function(content)
-  --     thumbnail = RenderImage:fromData(content)
-  --     UIManager:setDirty(nil, "ui", nil, true)
-  --   end
-  -- }
-  -- cc.loadImage(manga.cover_url)
-
-  if thumbnail and thumbnail:sub(1, #"file://") == "file://" then
-    -- Much like BookInfoManager, honor AR here
-    -- local cbb_w, cbb_h = thumbnail:getWidth(), thumbnail:getHeight()
-    -- if cbb_w > img_width or cbb_h > img_height then
-    --   local scale_factor = math.min(img_width / cbb_w, img_height / cbb_h)
-    --   cbb_w = math.min(math.floor(cbb_w * scale_factor) + 1, img_width)
-    --   cbb_h = math.min(math.floor(cbb_h * scale_factor) + 1, img_height)
-    --   thumbnail = RenderImage:scaleBlitBuffer(thumbnail, cbb_w, cbb_h, true)
-    -- end
+  if thumbnail then
     table.insert(book_info_group, ImageWidget:new {
-      file = thumbnail:gsub("^file://", ""),
+      file = thumbnail:gsub("%%(%x%x)", function(hex) return string.char(tonumber(hex, 16)) end),
       width = img_width,
-      height = img_height,
+      height = height,
+    })
+    table.insert(book_info_group, HorizontalSpan:new { width = split_span_width })
+  end
+
+  if book_meta_info_group:getSize().h > height then
+    table.insert(book_info_group, ScrollableContainer:new {
+      dimen = Geom:new { w = column_width, h = height },
+      book_meta_info_group,
+    })
+  else
+    table.insert(book_info_group, CenterContainer:new {
+      dimen = Geom:new { w = column_width, h = height },
+      book_meta_info_group,
     })
   end
 
-  table.insert(book_info_group, CenterContainer:new {
-    dimen = Geom:new { w = width, h = height },
-    book_meta_info_group,
-  })
-
   return CenterContainer:new {
-    dimen = Geom:new { w = screen_width, h = img_height },
+    dimen = Geom:new { w = screen_width, h = height },
     book_info_group,
   }
 end
@@ -472,23 +468,25 @@ function MangaInfoWidget:getNSFW(manga)
 end
 
 --- @param manga MManga
-function MangaInfoWidget:genSummaryGroup(width, manga)
+function MangaInfoWidget:genSummaryGroup(width, manga, max_height)
   local height
   if Screen:getScreenMode() == "landscape" then
     height = Screen:scaleBySize(80)
   else
     height = Screen:scaleBySize(160)
   end
+  height = math.min(height, max_height)
 
   local text_padding = Size.padding.default
+  local description = manga.description or _("N/A")
   self.input_note = ScrollTextWidget:new {
-    text = manga.description or "N/A",
+    text = description,
     face = self.medium_font_face,
     width = width - self.padding * 3,
     height = math.floor(height),
     dialog = TextViewer:new {
       title = _("Description"),
-      text = manga.description
+      text = description,
     },
     scroll = true,
     bordersize = Size.border.default,
@@ -514,7 +512,7 @@ function MangaInfoWidget:onSwipe(__, ges_ev)
   elseif ges_ev.direction == "west" or ges_ev.direction == "north" then
     UIManager:show(TextViewer:new {
       title = _("Description"),
-      text = self.manga.description
+      text = self.manga.description or _("N/A")
     })
   elseif ges_ev.direction == "east" or ges_ev.direction == "west" or ges_ev.direction == "north" then
     -- no use for now
@@ -550,19 +548,12 @@ end
 
 --- @param source_id string
 --- @param manga_id string
+--- @param allow_partial boolean|nil
 --- @return SuccessfulResponse<[MManga, number]>|ErrorResponse|nil
-function MangaInfoWidget:refreshDetails(source_id, manga_id)
+function MangaInfoWidget:refreshDetails(source_id, manga_id, allow_partial)
   if not NetworkMgr:isConnected() then
     local cancel_id = Backend.createCancelId()
-    local response = Backend.cachedMangaDetails(cancel_id, source_id, manga_id)
-
-    if response.type == 'ERROR' then
-      ErrorDialog:show(response.message)
-
-      return
-    end
-
-    return { type = 'SUCCESS', body = response.body }
+    return Backend.cachedMangaDetails(cancel_id, source_id, manga_id)
   end
 
   local cancel_id_1 = Backend.createCancelId()
@@ -591,15 +582,8 @@ function MangaInfoWidget:refreshDetails(source_id, manga_id)
     return
   end
 
-  if responses[1].type == 'ERROR' then
-    ErrorDialog:show(responses[1].message)
-
-    return
-  end
-  if responses[2].type == 'ERROR' then
-    ErrorDialog:show(responses[2].message)
-
-    return
+  if responses[1].type == 'ERROR' and not (allow_partial and responses[2].type ~= 'ERROR') then
+    return responses[1]
   end
 
   return responses[2]
@@ -607,20 +591,31 @@ end
 
 --- @param raw_manga Manga
 --- @param on_return_callback fun()|nil
-function MangaInfoWidget:fetchAndShow(raw_manga, on_return_callback)
-  local response = self:refreshDetails(raw_manga.source.id, raw_manga.id)
+--- @param allow_partial boolean|nil Show the search result's own metadata if details are unavailable.
+function MangaInfoWidget:fetchAndShow(raw_manga, on_return_callback, allow_partial)
+  local response = self:refreshDetails(raw_manga.source.id, raw_manga.id, allow_partial)
   if response == nil then
+    return
+  end
+
+  local failed = response.type == 'ERROR'
+  if failed and not allow_partial then
+    ErrorDialog:show(response.message)
     return
   end
 
   ---@diagnostic disable-next-line: redundant-parameter
   local widget = MangaInfoWidget:new {
     raw_manga = raw_manga,
-    manga = response.body[1],
-    per_read = response.body[2],
+    manga = failed and {} or response.body[1],
+    per_read = not failed and response.body[2] or nil,
     on_return_callback = on_return_callback,
+    allow_partial_details = allow_partial,
   }
   UIManager:show(widget)
+  if failed then
+    ErrorDialog:show(response.message)
+  end
 end
 
 return MangaInfoWidget
