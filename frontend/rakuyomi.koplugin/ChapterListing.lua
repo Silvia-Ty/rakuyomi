@@ -1,4 +1,3 @@
-local BD = require("ui/bidi")
 local ButtonDialog = require("ui/widget/buttondialog")
 local InfoMessage = require("ui/widget/infomessage")
 local InputDialog = require("ui/widget/inputdialog")
@@ -206,7 +205,7 @@ function ChapterListing:patchTitleBar(count_lang)
       padding = button_padding,
       padding_bottom = left_icon_size,
       callback = function()
-        self:openTrackingMenu()
+        self:refreshChapters()
       end,
       allow_flash = self.title_bar.left_icon_allow_flash,
       show_parent = self.title_bar.show_parent,
@@ -676,18 +675,6 @@ function ChapterListing:markChapterAs(chapter, value)
     end
     self:updateItems()
   end)
-end
-
---- @private
-function ChapterListing:onSwipe(arg, ges_ev)
-  local direction = BD.flipDirectionIfMirroredUILayout(ges_ev.direction)
-  if direction == "south" then
-    self:refreshChapters()
-
-    return
-  end
-
-  Menu.onSwipe(self, arg, ges_ev)
 end
 
 --- @private

@@ -234,6 +234,18 @@ function LibraryView:patchTitleBar(count_notify)
       show_parent = self.title_bar.show_parent,
     },
     IconButton:new {
+      icon = "cre.render.reload",
+      width = left_icon_size,
+      height = left_icon_size,
+      padding = button_padding,
+      padding_bottom = right_icon_size,
+      callback = function()
+        self:refreshAllChapters()
+      end,
+      allow_flash = self.title_bar.left_icon_allow_flash,
+      show_parent = self.title_bar.show_parent,
+    },
+    IconButton:new {
       icon = "align.center",
       width = left_icon_size,
       height = left_icon_size,
@@ -686,18 +698,6 @@ function LibraryView:onContextMenuChoice(item)
     buttons = context_menu_buttons,
   }
   UIManager:show(dialog_context_menu)
-end
-
---- @private
-function LibraryView:onSwipe(arg, ges_ev)
-  local BD = require("ui/bidi")
-  local direction = BD.flipDirectionIfMirroredUILayout(ges_ev.direction)
-  if direction == "south" then
-    self:refreshAllChapters()
-    return
-  end
-
-  Menu.onSwipe(self, arg, ges_ev)
 end
 
 --- Handles "Continue Reading" action

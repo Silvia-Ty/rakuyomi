@@ -314,12 +314,8 @@ function ChapterListPopup:onTapClose(__, ges)
   return true
 end
 
+-- Swipes are swallowed so they do not reach the list behind the popup.
 function ChapterListPopup:onSwipe(__, ges)
-  if ges.direction == "west" or ges.direction == "north" then
-    self:nextPage()
-  elseif ges.direction == "east" or ges.direction == "south" then
-    self:prevPage()
-  end
   return true
 end
 
