@@ -5,6 +5,29 @@
 > [!WARNING]
 > **This is a personal, unofficial fork** of [yuuki-kagura/rakuyomi](https://github.com/yuuki-kagura/rakuyomi), maintained by [@Silvia-Ty](https://github.com/Silvia-Ty). It is **not** the official version. For the official version, use the [upstream project](https://github.com/yuuki-kagura/rakuyomi).
 
+## About this fork
+
+Fork of [yuuki-kagura/rakuyomi](https://github.com/yuuki-kagura/rakuyomi). It is meant to be used together with the matching [Rakuyomi Bridge fork](https://github.com/Silvia-Ty/rakuyomi_bridge) on Android.
+
+Changes:
+- Storage cleaner redesigned with three modes: **Normal**, **Library** and **All**
+- Android: per-request timeouts are now honoured
+- German translations for the new texts
+- Search or explore a single source
+- Searchable catalog of available sources
+- Info button on search results
+- Manga details view fits the screen and shows the source
+- Small fixes
+
+Licensed under the [AGPL-3.0](LICENSE), like upstream.
+
+
+
+
+
+
+
+
 > [!NOTE]
 >
 > Note from the upstream project: the original author of the [@hanatsumi](https://github.com/hanatsumi) project no longer uses the e-link reader, so I am authorized to maintain this branch as the official branch.
@@ -14,22 +37,6 @@
 > `rakuyomi` currently supports all [Aidoku](https://github.com/Aidoku) sources including sources written with legacy SDK or next SDK ([Aidoku Community Sources](https://github.com/Aidoku-Community/sources), [Tachibana Shin Sources](https://github.com/tachibana-shin/aidoku-community-sources)...)
 >
 > It also supports extensions from **LNReader**, **Mangayomi** (JavaScript and Dart), and **Tachiyomi/Mihon (Keiyoushi)**.
-
-## About this fork
-
-Fork of [yuuki-kagura/rakuyomi](https://github.com/yuuki-kagura/rakuyomi) (based on `1.43.9`). It is meant to be used together with the matching [Rakuyomi Bridge fork](https://github.com/Silvia-Ty/rakuyomi_bridge) on Android. "Check for updates" in this fork looks at the releases of this repository, not at the upstream ones.
-
-Changes:
-- Storage cleaner redesigned with three modes: **Normal** (everything outside your library and playlists, including unused covers), **Library** (fully read chapters of your library) and **All** (everything downloaded, plus the library entries; needs a 7-second press-and-hold to confirm). Bookmarks and reading progress (`.sdr` folders) are never deleted
-- Android: per-request timeouts are now honoured (the cleaner scan no longer runs into the 60 s limit)
-- German translations for the new texts
-- Search or explore a single source
-- Searchable catalog of available sources
-- Info button on search results
-- Manga details view fits the screen and shows the source
-- Small fixes
-
-Licensed under the [AGPL-3.0](LICENSE), like upstream.
 
 ## Android Support
 
