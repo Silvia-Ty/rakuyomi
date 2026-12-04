@@ -823,7 +823,7 @@ msgid "Tonikaku Kawaii"
 msgstr "可愛卡哇伊"
 
 #: ../LibraryView.lua:1268
-msgid "Scaning files..."
+msgid "Scanning files..."
 msgstr "正在掃描文件..."
 
 #: ../LibraryView.lua:1283
@@ -838,7 +838,7 @@ msgstr "總大小%s。"
 
 #: ../LibraryView.lua:1285
 #, lua-format
-msgid "RendOnly file .cbz and .epub scan."
+msgid "Only .cbz and .epub files are scanned."
 msgstr "RendOnly 文件 .cbz 和 .epub 掃描。"
 
 #: ../LibraryView.lua:1289
@@ -907,7 +907,7 @@ msgid "Find and delete chapters that have been read"
 msgstr "尋找並刪除已閱讀的章節"
 
 #: ../LibraryView.lua:1409
-msgid "IMPORTANT: Meta files (bookmark, history) not keep!"
+msgid "IMPORTANT: Meta files (bookmarks, reading history) are deleted too!"
 msgstr "重要提示：元文件（書籤、歷史記錄）不保留！"
 
 #: ../MangaInfoWidget.lua:145

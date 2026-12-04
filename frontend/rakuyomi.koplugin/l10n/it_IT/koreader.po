@@ -830,7 +830,7 @@ msgid "Tonikaku Kawaii"
 msgstr "Tonikaku Kawaii"
 
 #: ../LibraryView.lua:1268
-msgid "Scaning files..."
+msgid "Scanning files..."
 msgstr "Scansione file..."
 
 #: ../LibraryView.lua:1283
@@ -845,7 +845,7 @@ msgstr "Dimensione totale %s."
 
 #: ../LibraryView.lua:1285
 #, lua-format
-msgid "RendOnly file .cbz and .epub scan."
+msgid "Only .cbz and .epub files are scanned."
 msgstr "Scansione RendOnly dei file .cbz e .epub."
 
 #: ../LibraryView.lua:1289
@@ -914,7 +914,7 @@ msgid "Find and delete chapters that have been read"
 msgstr "Trova ed elimina i capitoli che sono stati letti"
 
 #: ../LibraryView.lua:1409
-msgid "IMPORTANT: Meta files (bookmark, history) not keep!"
+msgid "IMPORTANT: Meta files (bookmarks, reading history) are deleted too!"
 msgstr "IMPORTANTE: i meta file (segnalibri, cronologia) non vengono conservati!"
 
 #: ../MangaInfoWidget.lua:145

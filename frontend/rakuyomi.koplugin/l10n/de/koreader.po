@@ -52,15 +52,15 @@ msgstr "Quelle wird installiert..."
 
 #: ../BasicJobDialog.lua:75 ../BasicJobDialog.lua:244
 msgid "Cancelled!"
-msgstr "Abgesagt!"
+msgstr "Abgebrochen!"
 
 #: ../BasicJobDialog.lua:75 ../BasicJobDialog.lua:240
 msgid "Complete!"
-msgstr "Vollständig!"
+msgstr "Fertig!"
 
 #: ../BasicJobDialog.lua:78 ../BasicJobDialog.lua:188
 msgid "Waiting until cancelled…"
-msgstr "Warten bis zur Absage…"
+msgstr "Warte auf den Abbruch…"
 
 #: ../BasicJobDialog.lua:84 ../BasicJobDialog.lua:87 ../BasicJobDialog.lua:153
 #: ../BasicJobDialog.lua:163
@@ -96,7 +96,7 @@ msgstr "Kapitel durchsuchen"
 #: ../TrackingMenu.lua:374 ../widgets/SettingItemValue.lua:207
 #: ../widgets/SettingItemValue.lua:299
 msgid "Cancel"
-msgstr "Stornieren"
+msgstr "Abbrechen"
 
 #: ../ChapterListPopup.lua:361
 msgid "Apply"
@@ -108,11 +108,11 @@ msgstr "Gehe zur Seite"
 
 #: ../ChapterListPopup.lua:391
 msgid "Go"
-msgstr "Gehen"
+msgstr "Los"
 
 #: ../ChapterListing.lua:59
 msgid "Chapter listing"
-msgstr "Kapitelauflistung"
+msgstr "Kapitelliste"
 
 #: ../ChapterListing.lua:256 ../ChapterListing.lua:1184
 msgid "Languages"
@@ -128,7 +128,7 @@ msgstr "Wischen Sie nach unten, um die Kapitelliste zu aktualisieren."
 
 #: ../ChapterListing.lua:406
 msgid "Volume"
-msgstr "Volumen"
+msgstr "Band"
 
 #: ../ChapterListing.lua:410 ../utils/getChapterDisplayName.lua:15
 msgid "Chapter"
@@ -140,12 +140,12 @@ msgstr "Gesperrt"
 
 #: ../ChapterListing.lua:471 ../ChapterListing.lua:690
 msgid "Refreshing chapters..."
-msgstr "Erfrischende Kapitel..."
+msgstr "Kapitel werden aktualisiert..."
 
 #: ../ChapterListing.lua:479 ../ChapterListing.lua:697
 #: ../ChapterListing.lua:1450
 msgid "Cancelled."
-msgstr "Abgesagt."
+msgstr "Abgebrochen."
 
 #: ../ChapterListing.lua:491
 msgid "Refresh chapter error"
@@ -157,7 +157,7 @@ msgstr "Das Kapitel ist gesperrt"
 
 #: ../ChapterListing.lua:558 ../PlaylistDialog.lua:218
 msgid "Open"
-msgstr "Offen"
+msgstr "Öffnen"
 
 #: ../ChapterListing.lua:568 ../ChapterListing.lua:1094 ../LibraryView.lua:559
 msgid "Refresh"
@@ -186,7 +186,7 @@ msgstr "Kapitel heruntergeladen"
 
 #: ../ChapterListing.lua:619
 msgid "Revoke chapter..."
-msgstr "Kapitel widerrufen..."
+msgstr "Download wird entfernt..."
 
 #: ../ChapterListing.lua:637
 msgid "Removed chapter"
@@ -194,11 +194,11 @@ msgstr "Kapitel entfernt"
 
 #: ../ChapterListing.lua:648
 msgid "Marking"
-msgstr "Markierung"
+msgstr "Markiere"
 
 #: ../ChapterListing.lua:648
 msgid "Un-marking"
-msgstr "Markierung aufheben"
+msgstr "Entmarkiere"
 
 #: ../ChapterListing.lua:648
 msgid "chapter..."
@@ -210,19 +210,19 @@ msgstr "Kapitel können offline nicht aktualisiert werden"
 
 #: ../ChapterListing.lua:723 ../ChapterListing.lua:1130 ../LibraryView.lua:595
 msgid "Mark read"
-msgstr "Mark hat gelesen"
+msgstr "Als gelesen markieren"
 
 #: ../ChapterListing.lua:724
 msgid "1 - 10.5, 20 - 100"
-msgstr "1 - 10,5, 20 - 100"
+msgstr "1 - 10.5, 20 - 100"
 
 #: ../ChapterListing.lua:725
 msgid "Leaving blank will select all"
-msgstr "Wenn Sie das Feld leer lassen, werden alle ausgewählt"
+msgstr "Bleibt das Feld leer, werden alle ausgewählt"
 
 #: ../ChapterListing.lua:725
 msgid "Mark chapters as read or unread"
-msgstr "Markieren Sie Kapitel als gelesen oder ungelesen"
+msgstr "Kapitel als gelesen oder ungelesen markieren"
 
 #: ../ChapterListing.lua:736
 msgid "Mark"
@@ -230,7 +230,7 @@ msgstr "Markieren"
 
 #: ../ChapterListing.lua:746
 msgid "Marking..."
-msgstr "Markierung..."
+msgstr "Wird markiert..."
 
 #: ../ChapterListing.lua:756
 msgid "Marked"
@@ -287,11 +287,11 @@ msgstr "Details"
 #: ../ChapterListing.lua:1120 ../LibraryView.lua:628 ../LibraryView.lua:924
 #: ../TrackingSettings.lua:416
 msgid "Tracking"
-msgstr "Verfolgung"
+msgstr "Tracking"
 
 #: ../ChapterListing.lua:1152
 msgid "Resume"
-msgstr "Wieder aufnehmen"
+msgstr "Fortsetzen"
 
 #: ../ChapterListing.lua:1160
 msgid "Next Chapter"
@@ -323,7 +323,7 @@ msgstr "Zur Bibliothek hinzugefügt."
 
 #: ../ChapterListing.lua:1251 ../LibraryView.lua:753
 msgid "Sadly, no next chapter available! :c"
-msgstr "Leider ist kein nächstes Kapitel verfügbar! "
+msgstr "Leider ist kein nächstes Kapitel verfügbar! :c"
 
 #: ../ChapterListing.lua:1260
 msgid "Next"
@@ -359,7 +359,7 @@ msgstr "Anzahl ungelesener Kapitel (Standard: alle)"
 
 #: ../ChapterListing.lua:1334
 msgid "Specify amount or leave empty for all."
-msgstr "Geben Sie den Betrag an oder lassen Sie das Feld für alle leer."
+msgstr "Geben Sie die Anzahl an oder lassen Sie das Feld für alle leer."
 
 #: ../ChapterListing.lua:1334
 msgid "Will download from"
@@ -379,7 +379,7 @@ msgstr "Ungültige Anzahl an Kapiteln!"
 
 #: ../ChapterListing.lua:1377
 msgid "No unread chapters found for"
-msgstr "Es wurden keine ungelesenen Kapitel gefunden"
+msgstr "Keine ungelesenen Kapitel gefunden für"
 
 #: ../ChapterListing.lua:1402 ../ChapterListing.lua:1477
 msgid "Downloading all chapters, this will take a while…"
@@ -419,7 +419,7 @@ msgstr "Zwischengespeicherte Domänen:"
 
 #: ../CookieSyncView.lua:190
 msgid "Not paired. Use 'Pair Device' to link this device to your Telegram bot."
-msgstr "Nicht gepaart. "
+msgstr "Nicht gekoppelt. Verwenden Sie „Gerät koppeln“, um dieses Gerät mit Ihrem Telegram-Bot zu verbinden."
 
 #: ../CookieSyncView.lua:214
 msgid "Sync Cookies Now"
@@ -443,7 +443,7 @@ msgstr "Geben Sie die URL des Telegram-Bot-Servers ein"
 
 #: ../CookieSyncView.lua:271
 msgid "Enter the URL of your Telegram Bot server. You will get a pairing code to send to the bot."
-msgstr ""
+msgstr "Geben Sie die URL Ihres Telegram-Bot-Servers ein. Sie erhalten einen Kopplungscode, den Sie an den Bot senden."
 
 #: ../CookieSyncView.lua:274
 msgid "https://your-bot.deno.dev"
@@ -463,7 +463,7 @@ msgstr "Kopplungscode konnte nicht generiert werden:"
 
 #: ../CookieSyncView.lua:325
 msgid "Pairing Code: "
-msgstr "Pairing-Code:"
+msgstr "Kopplungscode: "
 
 #: ../CookieSyncView.lua:326
 msgid "1. Open Telegram on your Android phone"
@@ -479,15 +479,15 @@ msgstr "GERÄTENAME"
 
 #: ../CookieSyncView.lua:329
 msgid "(Replace DEVICE_NAME with a name for this device, e.g. kindle_bedroom)"
-msgstr "(Ersetzen Sie DEVICE_NAME durch einen Namen für dieses Gerät, z. B. kindle_schlafzimmer)"
+msgstr "(Ersetzen Sie GERÄTENAME durch einen Namen für dieses Gerät, z. B. kindle_schlafzimmer)"
 
 #: ../CookieSyncView.lua:330
 msgid "3. Come back here and tap 'Check Pairing'"
-msgstr "3. Kehren Sie hierher zurück und tippen Sie auf „Kopplung prüfen“."
+msgstr "3. Kehren Sie hierher zurück und tippen Sie auf „Kopplung prüfen“"
 
 #: ../CookieSyncView.lua:334
 msgid "Check Pairing"
-msgstr "Überprüfen Sie die Kopplung"
+msgstr "Kopplung prüfen"
 
 #: ../CookieSyncView.lua:338 ../CookieSyncView.lua:375
 #: ../OfflineAlertDialog.lua:54
@@ -508,11 +508,11 @@ msgstr "Gerät erfolgreich gekoppelt als:"
 
 #: ../CookieSyncView.lua:368
 msgid "Not paired yet. Make sure you sent the /link command to the Telegram bot. Try again?"
-msgstr ""
+msgstr "Noch nicht gekoppelt. Haben Sie den Befehl /link an den Telegram-Bot gesendet? Erneut versuchen?"
 
 #: ../CookieSyncView.lua:371
 msgid "Check Again"
-msgstr "Überprüfen Sie es erneut"
+msgstr "Erneut prüfen"
 
 #: ../CookieSyncView.lua:382 ../LibraryView.lua:1040
 msgid "Syncing cookies..."
@@ -532,7 +532,7 @@ msgstr "Synchronisierte Cookies für"
 
 #: ../CookieSyncView.lua:408
 msgid "Unpair this device? This will clear all synced cookies."
-msgstr "Dieses Gerät entkoppeln? "
+msgstr "Dieses Gerät entkoppeln? Dadurch werden alle synchronisierten Cookies gelöscht."
 
 #: ../CookieSyncView.lua:409
 msgid "Unpair"
@@ -544,7 +544,7 @@ msgstr "Entkoppeln fehlgeschlagen:"
 
 #: ../CookieSyncView.lua:419
 msgid "Device unpaired."
-msgstr "Gerät nicht gekoppelt."
+msgstr "Kopplung aufgehoben."
 
 #: ../CookieSyncView.lua:432
 msgid "Failed to list cookies: "
@@ -584,19 +584,19 @@ msgstr "Keine installierten Quellen gefunden"
 
 #: ../InstalledSourcesListing.lua:95
 msgid "Try installing some by tapping"
-msgstr "Versuchen Sie, einige zu installieren, indem Sie auf tippen"
+msgstr "Versuchen Sie, welche zu installieren, indem Sie auf"
 
 #: ../InstalledSourcesListing.lua:96
 msgid "the top-left button to list the available sources."
-msgstr "Klicken Sie auf die Schaltfläche oben links, um die verfügbaren Quellen aufzulisten."
+msgstr "die Schaltfläche oben links tippen, um die verfügbaren Quellen aufzulisten."
 
 #: ../InstalledSourcesListing.lua:123
 msgid "Do you want to remove the"
-msgstr "Möchten Sie das entfernen?"
+msgstr "Möchten Sie die"
 
 #: ../InstalledSourcesListing.lua:123
 msgid "source?"
-msgstr "Quelle?"
+msgstr "Quelle entfernen?"
 
 #: ../LibraryView.lua:76 ../Settings.lua:85
 msgid "Library"
@@ -608,7 +608,7 @@ msgstr "Keine Mangas in der Bibliothek gefunden"
 
 #: ../LibraryView.lua:462
 msgid "Try adding some by holding their name on the search results!"
-msgstr "Versuchen Sie, einige hinzuzufügen, indem Sie deren Namen in den Suchergebnissen gedrückt halten!"
+msgstr "Fügen Sie welche hinzu, indem Sie in den Suchergebnissen den Namen gedrückt halten!"
 
 #: ../LibraryView.lua:570
 msgid "Refreshed manga"
@@ -616,7 +616,7 @@ msgstr "Aktualisierter Manga"
 
 #: ../LibraryView.lua:619
 msgid "Continue Reading"
-msgstr "Lesen Sie weiter"
+msgstr "Weiterlesen"
 
 #: ../LibraryView.lua:637 ../MangaSearchResults.lua:424
 msgid "Add to Playlist"
@@ -644,19 +644,19 @@ msgstr "Für diesen Manga wurden keine Kapitel gefunden."
 
 #: ../LibraryView.lua:789
 msgid "Resume reading with:"
-msgstr "Lesen Sie weiter mit:"
+msgstr "Weiterlesen mit:"
 
 #: ../LibraryView.lua:808 ../LibraryView.lua:828
 msgid "Do you want to remove"
-msgstr "Möchten Sie entfernen?"
+msgstr "Möchten Sie"
 
 #: ../LibraryView.lua:808
 msgid "from your library?"
-msgstr "aus Ihrer Bibliothek?"
+msgstr "aus Ihrer Bibliothek entfernen?"
 
 #: ../LibraryView.lua:828
 msgid "from your playlist?"
-msgstr "aus deiner Playlist?"
+msgstr "aus Ihrer Playlist entfernen?"
 
 #: ../LibraryView.lua:851
 msgid "Search for mangas"
@@ -664,15 +664,15 @@ msgstr "Suche nach Mangas"
 
 #: ../LibraryView.lua:861
 msgid "Search favorites"
-msgstr "Favoriten suchen"
+msgstr "Favoriten durchsuchen"
 
 #: ../LibraryView.lua:871 ../PlaylistDialog.lua:304
 msgid "Playlists"
-msgstr "Wiedergabelisten"
+msgstr "Playlists"
 
 #: ../LibraryView.lua:880
 msgid "Refresh mangas"
-msgstr "Mangas auffrischen"
+msgstr "Mangas aktualisieren"
 
 #: ../LibraryView.lua:888
 msgid "Refresh details"
@@ -680,7 +680,7 @@ msgstr "Details aktualisieren"
 
 #: ../LibraryView.lua:898
 msgid "Cleaner chapters"
-msgstr "Sauberere Kapitel"
+msgstr "Speicher aufräumen"
 
 #: ../LibraryView.lua:906
 msgid "Manage sources"
@@ -704,7 +704,7 @@ msgstr "Möchten Sie Ihre lokale Datenbank vom Server migrieren?"
 
 #: ../LibraryView.lua:949
 msgid "The remote database is newer than the local one."
-msgstr "Die entfernte Datenbank ist neuer als die lokale."
+msgstr "Die Datenbank auf dem Server ist neuer als die lokale."
 
 #: ../LibraryView.lua:949
 msgid "This action cannot be undone."
@@ -712,7 +712,7 @@ msgstr "Diese Aktion kann nicht rückgängig gemacht werden."
 
 #: ../LibraryView.lua:950
 msgid "Migrate"
-msgstr "Wandern"
+msgstr "Migrieren"
 
 #: ../LibraryView.lua:954
 msgid "Migrating database..."
@@ -732,7 +732,7 @@ msgstr "Cloud wird ersetzt..."
 
 #: ../LibraryView.lua:990
 msgid "Cloud database has been forcedly replaced with local one!"
-msgstr "Die Cloud-Datenbank wurde zwangsweise durch eine lokale ersetzt!"
+msgstr "Die Cloud-Datenbank wurde durch die lokale ersetzt!"
 
 #: ../LibraryView.lua:1008
 msgid "Database is already up to date!"
@@ -764,15 +764,15 @@ msgstr "Kerne"
 
 #: ../LibraryView.lua:1079
 msgid "Usage"
-msgstr "Verwendung"
+msgstr "Auslastung"
 
 #: ../LibraryView.lua:1080
 msgid "Memory"
-msgstr "Erinnerung"
+msgstr "Arbeitsspeicher"
 
 #: ../LibraryView.lua:1083 ../Settings.lua:376
 msgid "Storage"
-msgstr "Lagerung"
+msgstr "Speicher"
 
 #: ../LibraryView.lua:1087 ../LibraryView.lua:1091
 msgid "Tmpfs"
@@ -784,7 +784,7 @@ msgstr "nicht verfügbar"
 
 #: ../LibraryView.lua:1094
 msgid "Process RSS"
-msgstr "RSS verarbeiten"
+msgstr "Prozess-RSS"
 
 #: ../LibraryView.lua:1095
 msgid "Virtual"
@@ -792,7 +792,7 @@ msgstr "Virtuell"
 
 #: ../LibraryView.lua:1104
 msgid "Check for updates"
-msgstr "Suchen Sie nach Updates"
+msgstr "Nach Updates suchen"
 
 #: ../LibraryView.lua:1139
 msgid "Manga search..."
@@ -817,14 +817,14 @@ msgstr "Quellensuche ausschließen für"
 
 #: ../LibraryView.lua:1214
 msgid "Favorite search..."
-msgstr "Lieblingssuche..."
+msgstr "Favoritensuche..."
 
 #: ../LibraryView.lua:1216
 msgid "Tonikaku Kawaii"
 msgstr "Tonikaku Kawaii"
 
 #: ../LibraryView.lua:1268
-msgid "Scaning files..."
+msgid "Scanning files..."
 msgstr "Dateien werden gescannt..."
 
 #: ../LibraryView.lua:1283
@@ -839,21 +839,21 @@ msgstr "Gesamtgröße %s."
 
 #: ../LibraryView.lua:1285
 #, lua-format
-msgid "RendOnly file .cbz and .epub scan."
-msgstr "RendOnly-Datei .cbz und .epub scannen."
+msgid "Only .cbz and .epub files are scanned."
+msgstr "Es werden nur .cbz- und .epub-Dateien geprüft."
 
 #: ../LibraryView.lua:1289
 msgid "Clean"
-msgstr "Sauber"
+msgstr "Löschen"
 
 #: ../LibraryView.lua:1294
 msgid "Deleting..."
-msgstr "Löschen..."
+msgstr "Wird gelöscht..."
 
 #: ../LibraryView.lua:1312
 #, lua-format
 msgid "Cleaned free %s storage"
-msgstr "%s Speicherplatz wurde freigeräumt"
+msgstr "%s Speicherplatz freigegeben"
 
 #: ../LibraryView.lua:1327 ../LibraryView.lua:1339 ../LibraryView.lua:1360
 msgid "Cannot refresh while offline"
@@ -889,11 +889,11 @@ msgstr "Fortschritt"
 
 #: ../LibraryView.lua:1406
 msgid "Cleaner"
-msgstr "Reiniger"
+msgstr "Aufräumen"
 
 #: ../LibraryView.lua:1407
 msgid "Find and delete invalid files including files from deleted sources"
-msgstr "Suchen und löschen Sie ungültige Dateien, einschließlich Dateien aus gelöschten Quellen"
+msgstr "Ungültige Dateien finden und löschen, auch Dateien gelöschter Quellen"
 
 #: ../LibraryView.lua:1407 ../LibraryView.lua:1410
 msgid "Normal"
@@ -901,15 +901,15 @@ msgstr "Normal"
 
 #: ../LibraryView.lua:1408 ../LibraryView.lua:1416
 msgid "Chapter read done"
-msgstr "Kapitel fertig gelesen"
+msgstr "Gelesene Kapitel"
 
 #: ../LibraryView.lua:1408
 msgid "Find and delete chapters that have been read"
-msgstr "Suchen und löschen Sie gelesene Kapitel"
+msgstr "Gelesene Kapitel finden und löschen"
 
 #: ../LibraryView.lua:1409
-msgid "IMPORTANT: Meta files (bookmark, history) not keep!"
-msgstr "WICHTIG: Metadateien (Lesezeichen, Verlauf) nicht behalten!"
+msgid "IMPORTANT: Meta files (bookmarks, reading history) are deleted too!"
+msgstr "WICHTIG: Metadateien (Lesezeichen, Leseverlauf) werden ebenfalls gelöscht!"
 
 #: ../MangaInfoWidget.lua:145
 msgid "Statistics"
@@ -926,7 +926,7 @@ msgstr "%1% abgeschlossen"
 
 #: ../MangaInfoWidget.lua:311 ../MangaInfoWidget.lua:405
 msgid "N/A"
-msgstr "N / A"
+msgstr "k. A."
 
 #: ../MangaInfoWidget.lua:313
 msgid "Last read: %1"
@@ -950,15 +950,15 @@ msgstr "Laufend"
 
 #: ../MangaInfoWidget.lua:450
 msgid "Completed"
-msgstr "Vollendet"
+msgstr "Abgeschlossen"
 
 #: ../MangaInfoWidget.lua:452
 msgid "Cancelled"
-msgstr "Abgesagt"
+msgstr "Eingestellt"
 
 #: ../MangaInfoWidget.lua:454
 msgid "Hiatus"
-msgstr "Hiatus"
+msgstr "Pausiert"
 
 #: ../MangaInfoWidget.lua:456
 msgid "Not published"
@@ -974,23 +974,23 @@ msgstr "Suggestiv"
 
 #: ../MangaInfoWidget.lua:572 ../MangaSearchResults.lua:388
 msgid "Refreshing details..."
-msgstr "Erfrischende Details..."
+msgstr "Details werden aktualisiert..."
 
 #: ../MangaInfoWidget.lua:584 ../MangaSearchResults.lua:394
 msgid "Refresh details cancelled."
-msgstr "Aktualisierungsdetails abgebrochen."
+msgstr "Aktualisierung der Details abgebrochen."
 
 #: ../MangaReader.lua:178
 msgid "Go back to Rakuyomi..."
-msgstr "Geh zurück zu Rakuyomi..."
+msgstr "Zurück zu Rakuyomi..."
 
 #: ../MangaReader.lua:274
 msgid "Do you want Rakuyomi to commandeer this button when you open it?"
-msgstr "Möchten Sie, dass Rakuyomi diesen Knopf übernimmt, wenn Sie ihn öffnen?"
+msgstr "Soll Rakuyomi diese Schaltfläche übernehmen, wenn Sie es öffnen?"
 
 #: ../MangaReader.lua:274
 msgid "This setting only affects when you open it with Rakuyomi."
-msgstr "Diese Einstellung wirkt sich nur aus, wenn Sie es mit Rakuyomi öffnen."
+msgstr "Diese Einstellung gilt nur, wenn Sie es mit Rakuyomi öffnen."
 
 #: ../MangaReader.lua:276
 msgid "Yes"
@@ -998,7 +998,7 @@ msgstr "Ja"
 
 #: ../MangaReader.lua:277
 msgid "No"
-msgstr "NEIN"
+msgstr "Nein"
 
 #: ../MangaReader.lua:332
 msgid "View Mode"
@@ -1028,7 +1028,7 @@ msgstr "Vertikal"
 msgid ""
 "Choose how pages are displayed and navigated.\n"
 "Options: Default (follow source), RTL (right-to-left for Japanese manga), LTR (left-to-right for Western comics), Vertical (long-strip webtoons), and Scroll (continuous scroll)."
-msgstr ""
+msgstr "Legt fest, wie Seiten angezeigt und durchblättert werden.\nOptionen: Standard (der Quelle folgen), RTL (rechts nach links, für japanische Mangas), LTR (links nach rechts, für westliche Comics), Vertikal (Webtoons mit langen Streifen) und Scrollen (fortlaufendes Scrollen)."
 
 #: ../MangaReader.lua:347 ../Settings.lua:291 ../Settings.lua:326
 msgid "Off"
@@ -1097,23 +1097,23 @@ msgstr "Fehler: Keine Bridge-URL verfügbar."
 
 #: ../OAuthFlowView.lua:114
 msgid "Scan the QR code, then check sign-in status."
-msgstr "Scannen Sie den QR-Code und überprüfen Sie dann den Anmeldestatus."
+msgstr "Scannen Sie den QR-Code und prüfen Sie dann den Anmeldestatus."
 
 #: ../OAuthFlowView.lua:125
 msgid "Check sign-in status"
-msgstr "Überprüfen Sie den Anmeldestatus"
+msgstr "Anmeldestatus prüfen"
 
 #: ../OAuthFlowView.lua:209
 msgid "Checking..."
-msgstr "Überprüfung..."
+msgstr "Wird geprüft..."
 
 #: ../OAuthFlowView.lua:215
 msgid "Network error. Please try again."
-msgstr "Netzwerkfehler. "
+msgstr "Netzwerkfehler. Bitte versuchen Sie es erneut."
 
 #: ../OAuthFlowView.lua:222
 msgid "Waiting for sign-in. Scan the QR code, then tap Check."
-msgstr "Warten auf die Anmeldung. "
+msgstr "Warte auf die Anmeldung. Scannen Sie den QR-Code und tippen Sie dann auf „Anmeldestatus prüfen“."
 
 #: ../OAuthFlowView.lua:225
 msgid "Sign-in successful!"
@@ -1178,7 +1178,7 @@ msgstr "Neue Playlist"
 
 #: ../PlaylistDialog.lua:249
 msgid "Playlist name"
-msgstr "Name der Wiedergabeliste"
+msgstr "Name der Playlist"
 
 #: ../PlaylistDialog.lua:262
 msgid "Create"
@@ -1194,15 +1194,15 @@ msgstr "Bibliotheksansichtsmodus"
 
 #: ../Settings.lua:93 ../Settings.lua:202
 msgid "Base"
-msgstr "Base"
+msgstr "Liste"
 
 #: ../Settings.lua:94 ../Settings.lua:203
 msgid "Cover"
-msgstr "Abdeckung"
+msgstr "Cover"
 
 #: ../Settings.lua:95 ../Settings.lua:204
 msgid "Grid"
-msgstr "Netz"
+msgstr "Raster"
 
 #: ../Settings.lua:104
 msgid "Library sorting mode"
@@ -1210,49 +1210,47 @@ msgstr "Sortiermodus der Bibliothek"
 
 #: ../Settings.lua:106
 msgid "Date added (oldest)"
-msgstr ""
+msgstr "Hinzugefügt am (älteste zuerst)"
 
 #: ../Settings.lua:107
 msgid "Date added (newest)"
-msgstr ""
+msgstr "Hinzugefügt am (neueste zuerst)"
 
 #: ../Settings.lua:108
 msgid "Title (A-Z)"
-msgstr ""
+msgstr "Titel (A-Z)"
 
 #: ../Settings.lua:109
 msgid "Title (Z-A)"
-msgstr ""
+msgstr "Titel (Z-A)"
 
 #: ../Settings.lua:110
 msgid "Unread (fewest)"
-msgstr ""
+msgstr "Ungelesen (wenigste zuerst)"
 
 #: ../Settings.lua:111
 msgid "Unread (most)"
-msgstr ""
+msgstr "Ungelesen (meiste zuerst)"
 
 #: ../Settings.lua:112
-#, fuzzy
 msgid "Last read (oldest)"
-msgstr "Zuletzt gelesen absteigend"
+msgstr "Zuletzt gelesen (älteste zuerst)"
 
 #: ../Settings.lua:113
-#, fuzzy
 msgid "Last read (newest)"
-msgstr "Zuletzt gelesen: %1"
+msgstr "Zuletzt gelesen (neueste zuerst)"
 
 #: ../Settings.lua:114
 msgid "Source (A-Z)"
-msgstr ""
+msgstr "Quelle (A-Z)"
 
 #: ../Settings.lua:115
 msgid "Source (Z-A)"
-msgstr ""
+msgstr "Quelle (Z-A)"
 
 #: ../Settings.lua:123
 msgid "Items per page (0 = auto)"
-msgstr "Artikel pro Seite (0 = automatisch)"
+msgstr "Einträge pro Seite (0 = automatisch)"
 
 #: ../Settings.lua:134
 msgid "Grid columns"
@@ -1260,7 +1258,7 @@ msgstr "Rasterspalten"
 
 #: ../Settings.lua:145
 msgid "Grid rows"
-msgstr "Rasterreihen"
+msgstr "Rasterzeilen"
 
 #: ../Settings.lua:156
 msgid "Show title in grid mode"
@@ -1272,7 +1270,7 @@ msgstr "Metadaten im Rastermodus anzeigen"
 
 #: ../Settings.lua:174
 msgid "Tap manga action"
-msgstr "Tippen Sie auf Manga-Aktion"
+msgstr "Aktion beim Tippen auf einen Manga"
 
 #: ../Settings.lua:176
 msgid "Open chapter list"
@@ -1280,11 +1278,11 @@ msgstr "Kapitelliste öffnen"
 
 #: ../Settings.lua:177
 msgid "Continue reading"
-msgstr "Lesen Sie weiter"
+msgstr "Weiterlesen"
 
 #: ../Settings.lua:187
 msgid "Skip resume reading confirmation"
-msgstr "Bestätigung zum Lesen des Lebenslaufs überspringen"
+msgstr "Bestätigung beim Weiterlesen überspringen"
 
 #: ../Settings.lua:200
 msgid "Search view mode"
@@ -1300,11 +1298,11 @@ msgstr "Kapitelsortiermodus"
 
 #: ../Settings.lua:219
 msgid "By chapter ascending"
-msgstr "Kapitelweise aufsteigend"
+msgstr "Nach Kapitel aufsteigend"
 
 #: ../Settings.lua:220
 msgid "By chapter descending"
-msgstr "Kapitelweise absteigend"
+msgstr "Nach Kapitel absteigend"
 
 #: ../Settings.lua:228
 msgid "Chapter title in statistics (ComicInfo)"
@@ -1324,7 +1322,7 @@ msgstr "Serie + Kapitelnummer"
 
 #: ../Settings.lua:241
 msgid "Preload chapters on reader open"
-msgstr "Laden Sie die Kapitel im geöffneten Reader vor"
+msgstr "Kapitel beim Öffnen des Readers vorladen"
 
 #: ../Settings.lua:252
 msgid "Optimize page images (experimental)"
@@ -1336,11 +1334,11 @@ msgstr "Gleichzeitige Seitenanfragen"
 
 #: ../Settings.lua:271
 msgid "Never turn on RTL, even for Japanese manga"
-msgstr "Schalten Sie niemals RTL ein, auch nicht für japanische Mangas"
+msgstr "RTL nie aktivieren, auch nicht für japanische Mangas"
 
 #: ../Settings.lua:280
 msgid "Automatically set the viewer to manga mode"
-msgstr "Stellen Sie den Viewer automatisch auf den Manga-Modus ein"
+msgstr "Viewer automatisch auf Manga-Modus stellen"
 
 #: ../Settings.lua:289
 msgid "Global viewer override"
@@ -1348,15 +1346,15 @@ msgstr "Globale Viewer-Überschreibung"
 
 #: ../Settings.lua:306
 msgid "Show button previous chapter in toolbar reader"
-msgstr "Schaltfläche „Vorheriges Kapitel anzeigen“ im Toolbar-Reader"
+msgstr "Schaltfläche „Vorheriges Kapitel“ in der Leseleiste anzeigen"
 
 #: ../Settings.lua:315
 msgid "Show button next chapter in toolbar reader"
-msgstr "Schaltfläche „Nächstes Kapitel anzeigen“ im Toolbar-Reader"
+msgstr "Schaltfläche „Nächstes Kapitel“ in der Leseleiste anzeigen"
 
 #: ../Settings.lua:324
 msgid "Display the expanded rakuyomi bottom toolbar in the reader"
-msgstr "Zeigen Sie die erweiterte untere Rakuyomi-Symbolleiste im Reader an"
+msgstr "Erweiterte Rakuyomi-Symbolleiste im Reader anzeigen"
 
 #: ../Settings.lua:327
 msgid "On bottom toolbar"
@@ -1364,7 +1362,7 @@ msgstr "In der unteren Symbolleiste"
 
 #: ../Settings.lua:328
 msgid "On top toolbar"
-msgstr "Oben in der Symbolleiste"
+msgstr "In der oberen Symbolleiste"
 
 #: ../Settings.lua:336
 msgid "Recommended reader settings"
@@ -1372,19 +1370,19 @@ msgstr "Empfohlene Reader-Einstellungen"
 
 #: ../Settings.lua:342
 msgid "Turn off all margins"
-msgstr "Schalten Sie alle Ränder aus"
+msgstr "Alle Ränder ausschalten"
 
 #: ../Settings.lua:351
 msgid "Automatically crop excess edges from photos (a little slow)"
-msgstr "Überschüssige Kanten von Fotos automatisch zuschneiden (etwas langsam)"
+msgstr "Überschüssige Ränder der Seiten automatisch zuschneiden (etwas langsam)"
 
 #: ../Settings.lua:360
 msgid "Zoom to full screen"
-msgstr "Auf Vollbild vergrößern"
+msgstr "Auf Vollbild zoomen"
 
 #: ../Settings.lua:369
 msgid "Zoom to fit image size"
-msgstr "Zoomen Sie, um die Bildgröße anzupassen"
+msgstr "Auf Bildgröße zoomen"
 
 #: ../Settings.lua:382
 msgid "Chapter storage path"
@@ -1396,16 +1394,15 @@ msgstr "Beschränkung der Speichergröße"
 
 #: ../Settings.lua:401
 msgid "Delete downloads when removing from library"
-msgstr ""
+msgstr "Downloads beim Entfernen aus der Bibliothek löschen"
 
 #: ../Settings.lua:409
 msgid "Delete downloads after marking as read"
-msgstr ""
+msgstr "Downloads nach dem Markieren als gelesen löschen"
 
 #: ../Settings.lua:417
-#, fuzzy
 msgid "Total downloaded"
-msgstr "Kapitel heruntergeladen"
+msgstr "Heruntergeladen (gesamt)"
 
 #: ../Settings.lua:438
 msgid "Write chapters to RAM (protect eMMC)"
@@ -1413,7 +1410,7 @@ msgstr "Kapitel in den RAM schreiben (eMMC schützen)"
 
 #: ../Settings.lua:446
 msgid "RAM storage size. Your RAM is: "
-msgstr "RAM-Speichergröße. "
+msgstr "RAM-Speichergröße. Ihr RAM beträgt: "
 
 #: ../Settings.lua:455
 msgid "Network"
@@ -1437,11 +1434,11 @@ msgstr "WebDAV-Synchronisierung"
 
 #: ../Settings.lua:483
 msgid "Enabled cron check for manga updates"
-msgstr "Cron-Check für Manga-Updates aktiviert"
+msgstr "Geplante Prüfung auf Manga-Updates (Cron)"
 
 #: ../Settings.lua:491
 msgid "Source IDs skip check update"
-msgstr "Quell-IDs überspringen die Aktualisierung der Überprüfung"
+msgstr "Quellen-IDs, die bei der Update-Prüfung übersprungen werden"
 
 #: ../Settings.lua:497
 msgid "System"
@@ -1449,7 +1446,7 @@ msgstr "System"
 
 #: ../Settings.lua:503
 msgid "Allow requisition of the back button"
-msgstr "Anforderung der Zurück-Schaltfläche zulassen"
+msgstr "Rakuyomi darf die Zurück-Schaltfläche übernehmen"
 
 #: ../Settings.lua:510
 msgid "Server"
@@ -1493,7 +1490,7 @@ msgstr "Protokollierung"
 
 #: ../Settings.lua:546
 msgid "Disable logging"
-msgstr "Deaktivieren Sie die Protokollierung"
+msgstr "Protokollierung deaktivieren"
 
 #: ../Settings.lua:733
 msgid "Failed to test proxy"
@@ -1525,11 +1522,11 @@ msgstr "Neu verknüpfen"
 
 #: ../TrackingMenu.lua:164
 msgid "Pull progress"
-msgstr "Fortschritt ziehen"
+msgstr "Fortschritt abrufen"
 
 #: ../TrackingMenu.lua:171
 msgid "Push progress"
-msgstr "Den Fortschritt vorantreiben"
+msgstr "Fortschritt senden"
 
 #: ../TrackingMenu.lua:182 ../TrackingMenu.lua:189
 #: ../widgets/SettingItemValue.lua:130 ../widgets/SettingItemValue.lua:141
@@ -1550,11 +1547,11 @@ msgstr "Verknüpfung aufheben"
 
 #: ../TrackingMenu.lua:212
 msgid "Other services"
-msgstr "Sonstige Dienstleistungen"
+msgstr "Weitere Dienste"
 
 #: ../TrackingMenu.lua:232
 msgid "Search tracker title"
-msgstr "Suchen Sie nach dem Titel des Trackers"
+msgstr "Tracker-Titel suchen"
 
 #: ../TrackingMenu.lua:235
 msgid "Search for a matching manga entry to link with this title."
@@ -1582,7 +1579,7 @@ msgstr "Tracking-Fortschritt wird abgerufen..."
 
 #: ../TrackingMenu.lua:329
 msgid "Pushing tracking progress..."
-msgstr "Tracking-Fortschritt wird vorangetrieben..."
+msgstr "Tracking-Fortschritt wird gesendet..."
 
 #: ../TrackingMenu.lua:341
 msgid "No tracking binding found for this service."
@@ -1626,7 +1623,7 @@ msgstr "Fügen Sie die MAL-Client-ID ein"
 
 #: ../TrackingSettings.lua:104
 msgid "Paste MAL client secret"
-msgstr "MAL-Client-Geheimnis einfügen"
+msgstr "MAL-Client-Secret einfügen"
 
 #: ../TrackingSettings.lua:105
 msgid "Paste MAL refresh token"
@@ -1638,7 +1635,7 @@ msgstr "Fügen Sie die Shikimori-Client-ID ein"
 
 #: ../TrackingSettings.lua:113
 msgid "Paste Shikimori client secret"
-msgstr "Fügen Sie das Shikimori-Client-Geheimnis ein"
+msgstr "Shikimori-Client-Secret einfügen"
 
 #: ../TrackingSettings.lua:114
 msgid "Paste Shikimori refresh token"
@@ -1674,11 +1671,11 @@ msgstr "Abmelden"
 
 #: ../TrackingSettings.lua:163
 msgid "Sign in"
-msgstr "anmelden"
+msgstr "Anmelden"
 
 #: ../TrackingSettings.lua:183 ../TrackingSettings.lua:214
 msgid "Validate "
-msgstr "Bestätigen"
+msgstr "Prüfen "
 
 #: ../TrackingSettings.lua:187 ../TrackingSettings.lua:218
 msgid "Validating..."
@@ -1707,7 +1704,7 @@ msgstr "Angemeldet als"
 
 #: ../TrackingSettings.lua:501
 msgid "No sign"
-msgstr "Kein Zeichen"
+msgstr "Nicht angemeldet"
 
 #: ../UpdateChecker.lua:23
 msgid "Cannot check for updates while offline"
@@ -1730,12 +1727,12 @@ msgstr "Möchten Sie jetzt aktualisieren?"
 #: ../UpdateChecker.lua:49
 #, lua-format
 msgid "You're currently running version "
-msgstr "Sie verwenden derzeit die Version"
+msgstr "Sie verwenden derzeit die Version "
 
 #: ../UpdateChecker.lua:49
 #, lua-format
 msgid "is available"
-msgstr "ist vorhanden"
+msgstr "ist verfügbar"
 
 #: ../UpdateChecker.lua:57
 msgid "Later"
@@ -1748,7 +1745,7 @@ msgstr "Jetzt aktualisieren"
 #: ../UpdateChecker.lua:73
 #, lua-format
 msgid "is available. You're currently running version "
-msgstr "ist verfügbar. "
+msgstr "ist verfügbar. Sie verwenden derzeit die Version "
 
 #: ../UpdateChecker.lua:74
 #, lua-format
@@ -1758,7 +1755,7 @@ msgstr "Dieses Update kann nicht automatisch installiert werden"
 #: ../UpdateChecker.lua:74
 #, lua-format
 msgid "please visit the user guide for instructions."
-msgstr "Anweisungen hierzu finden Sie im Benutzerhandbuch."
+msgstr "eine Anleitung finden Sie im Benutzerhandbuch."
 
 #: ../UpdateChecker.lua:82
 msgid "OK"
@@ -1794,7 +1791,7 @@ msgstr "Laden Sie Mangas auf Ihren E-Book-Reader herunter!"
 
 #: ../handlers/addToPlaylist.lua:17
 msgid "Added to"
-msgstr "Hinzugefügt"
+msgstr "Hinzugefügt zu"
 
 #: ../main.lua:42 ../main.lua:60
 msgid "Rakuyomi"
@@ -1859,7 +1856,7 @@ msgstr "Wochen"
 #: ../utils/calcLastReadText.lua:23
 #, lua-format
 msgid "%dM"
-msgstr "%dm"
+msgstr "%dMon."
 
 #: ../utils/calcLastReadText.lua:23
 msgid "months"
@@ -1932,3 +1929,4 @@ msgstr "Ungültiger Wert"
 
 #~ msgid "Title manga descending"
 #~ msgstr "Titel Manga absteigend"
+

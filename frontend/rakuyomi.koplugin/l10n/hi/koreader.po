@@ -823,7 +823,7 @@ msgid "Tonikaku Kawaii"
 msgstr "टोनिकाकु कवई"
 
 #: ../LibraryView.lua:1268
-msgid "Scaning files..."
+msgid "Scanning files..."
 msgstr "फ़ाइलें स्कैन की जा रही हैं..."
 
 #: ../LibraryView.lua:1283
@@ -838,7 +838,7 @@ msgstr "कुल आकार %s."
 
 #: ../LibraryView.lua:1285
 #, lua-format
-msgid "RendOnly file .cbz and .epub scan."
+msgid "Only .cbz and .epub files are scanned."
 msgstr "रेंडओनली फ़ाइल .cbz और .epub स्कैन।"
 
 #: ../LibraryView.lua:1289
@@ -907,7 +907,7 @@ msgid "Find and delete chapters that have been read"
 msgstr "जो अध्याय पढ़े गए हैं उन्हें ढूंढें और हटाएं"
 
 #: ../LibraryView.lua:1409
-msgid "IMPORTANT: Meta files (bookmark, history) not keep!"
+msgid "IMPORTANT: Meta files (bookmarks, reading history) are deleted too!"
 msgstr "महत्वपूर्ण: मेटा फ़ाइलें (बुकमार्क, इतिहास) नहीं रखें!"
 
 #: ../MangaInfoWidget.lua:145
