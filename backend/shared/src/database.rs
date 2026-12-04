@@ -1197,72 +1197,137 @@ impl Database {
         Ok(maybe_row.map(|row| row.into()))
     }
 
+    /// Every manga the user keeps: the ones in the library plus the ones in any
+    /// playlist.
+    async fn get_kept_mangas(&self) -> Result<HashSet<MangaId>> {
+        use sqlx::Row;
+
+        let mut kept: HashSet<MangaId> = self.get_manga_library().await?.into_iter().collect();
+
+        let rows = sqlx::query("SELECT source_id, manga_id FROM playlist_mangas")
+            .fetch_all(&*self.pool.read().await)
+            .await?;
+
+        for row in rows {
+            kept.insert(MangaId::from_strings(
+                row.get::<String, _>("source_id"),
+                row.get::<String, _>("manga_id"),
+            ));
+        }
+
+        Ok(kept)
+    }
+
+    /// Finds the files the cleaner would delete for the given `mode`:
+    ///
+    /// - `Normal`: everything that does not belong to a manga in the library or
+    ///   in a playlist (chapter files, their `.errors` files, unused covers).
+    ///   Files without any database entry count as unused, too.
+    /// - `Library`: chapter files (and their `.errors` files) of chapters that
+    ///   are marked as read and whose manga is in the library or a playlist.
+    /// - `All`: every downloaded chapter file, `.errors` file and cover.
+    ///
+    /// The `.sdr` folders (bookmarks, reading position) are never included.
     pub async fn find_orphan_or_read_files(
         &self,
         chapter_storage: &crate::chapter_storage::ChapterStorage,
-        invalid_mode: bool,
+        mode: crate::usecases::find_orphan_or_read_files::CleanerMode,
     ) -> Result<Vec<PathBuf>> {
-        if invalid_mode {
-            let mut remaining = chapter_storage.collect_all_files(1);
+        use crate::usecases::find_orphan_or_read_files::CleanerMode;
 
-            let pool_lock = self.pool.read().await;
-            let mut stream = sqlx::query_as!(
-                ChapterInformationsRow,
-                r#"SELECT * FROM chapter_informations"#
-            )
-            .fetch(&*pool_lock);
+        // One walk over the downloads folder; everything below works on these sets
+        // instead of asking the file system about each chapter.
+        let chapter_files = chapter_storage.collect_all_files(1);
+        let error_files = chapter_storage.collect_error_files();
 
-            while let Some(row) = stream.try_next().await? {
-                let id = ChapterId::from_strings(row.source_id, row.manga_id, row.chapter_id);
+        match mode {
+            CleanerMode::All => {
+                let mut paths: Vec<PathBuf> = chapter_files.into_iter().collect();
+                paths.extend(error_files);
+                paths.extend(chapter_storage.collect_poster_files());
 
-                // `remaining` already holds every file found on disk, so there is
-                // no need to ask the file system about each chapter: removing a
-                // path that is not in the set is a no-op. This covers files in
-                // the current and in the legacy naming format.
-                chapter_storage.remove_chapter_paths_from_index(&id, &mut remaining);
-
-                if remaining.is_empty() {
-                    break;
-                }
+                Ok(paths)
             }
+            CleanerMode::Normal => {
+                let kept_mangas = self.get_kept_mangas().await?;
 
-            Ok(remaining.into_iter().collect())
-        } else {
-            let mut paths = Vec::new();
+                let mut remaining = chapter_files;
+                let mut remaining_errors = error_files;
+                let mut remaining_posters = chapter_storage.collect_poster_files();
 
-            let pool_lock = self.pool.read().await;
-            let mut stream = sqlx::query!(
-                r#"
+                for poster in chapter_storage.poster_paths_for(kept_mangas.iter()) {
+                    remaining_posters.remove(&poster);
+                }
+
+                let pool_lock = self.pool.read().await;
+                let mut stream = sqlx::query_as!(
+                    ChapterInformationsRow,
+                    r#"SELECT * FROM chapter_informations"#
+                )
+                .fetch(&*pool_lock);
+
+                while let Some(row) = stream.try_next().await? {
+                    let manga_id =
+                        MangaId::from_strings(row.source_id.clone(), row.manga_id.clone());
+                    if !kept_mangas.contains(&manga_id) {
+                        continue;
+                    }
+
+                    let id = ChapterId::from_strings(row.source_id, row.manga_id, row.chapter_id);
+
+                    let kept_paths =
+                        chapter_storage.remove_chapter_paths_from_index(&id, &mut remaining);
+                    for kept_path in kept_paths {
+                        if let Ok(errors_path) = chapter_storage.errors_source_path(&kept_path) {
+                            remaining_errors.remove(&errors_path);
+                        }
+                    }
+                }
+
+                let mut paths: Vec<PathBuf> = remaining.into_iter().collect();
+                paths.extend(remaining_errors);
+                paths.extend(remaining_posters);
+
+                Ok(paths)
+            }
+            CleanerMode::Library => {
+                let kept_mangas = self.get_kept_mangas().await?;
+                let mut paths = Vec::new();
+
+                let pool_lock = self.pool.read().await;
+                let mut stream = sqlx::query!(
+                    // NOTE: the whitespace inside this literal must stay exactly as it is,
+                    // it is part of the key of the offline `.sqlx` query cache.
+                    r#"
                 SELECT source_id, manga_id, chapter_id
                 FROM chapter_state
                 WHERE read = 1
                 "#
-            )
-            .fetch(&*pool_lock);
+                )
+                .fetch(&*pool_lock);
 
-            while let Some(row) = stream.try_next().await? {
-                let id = ChapterId::from_strings(row.source_id, row.manga_id, row.chapter_id);
-
-                for is_novel in [false, true] {
-                    let path = chapter_storage.get_path_to_store_chapter(&id, is_novel, false);
-                    if tokio::fs::try_exists(&path).await.unwrap_or(false) {
-                        paths.push(path.clone());
+                while let Some(row) = stream.try_next().await? {
+                    let manga_id =
+                        MangaId::from_strings(row.source_id.clone(), row.manga_id.clone());
+                    if !kept_mangas.contains(&manga_id) {
+                        continue;
                     }
 
-                    let Some(path_file_errors) = chapter_storage.errors_source_path(&path).ok()
-                    else {
-                        continue;
-                    };
-                    if tokio::fs::try_exists(&path_file_errors)
-                        .await
-                        .unwrap_or(false)
-                    {
-                        paths.push(path_file_errors);
+                    let id = ChapterId::from_strings(row.source_id, row.manga_id, row.chapter_id);
+
+                    for path in chapter_storage.chapter_paths_in_index(&id, &chapter_files) {
+                        if let Ok(errors_path) = chapter_storage.errors_source_path(&path) {
+                            if error_files.contains(&errors_path) {
+                                paths.push(errors_path);
+                            }
+                        }
+
+                        paths.push(path);
                     }
                 }
-            }
 
-            Ok(paths)
+                Ok(paths)
+            }
         }
     }
 

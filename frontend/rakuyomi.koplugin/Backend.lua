@@ -451,12 +451,16 @@ function Backend.getStorageStats()
 end
 
 --- Lists path files invalidate
---- @param modeInvalid boolean
+--- @param mode "normal"|"library"|"all"
 --- @return SuccessfulResponse<FileSummary>|ErrorResponse
-function Backend.findOrphanOrReadFiles(modeInvalid)
+function Backend.findOrphanOrReadFiles(mode)
   return Backend.requestJson({
     path = "/find-orphan-or-read-files",
-    query_params = { invalid = modeInvalid and "true" or "false" },
+    query_params = {
+      mode = mode,
+      -- Older backends only know `invalid` and ignore `mode`.
+      invalid = mode == "library" and "false" or "true",
+    },
     -- The backend only answers once the whole scan is done, which can take a
     -- while on large libraries and slow storage.
     timeout = 300,
@@ -470,6 +474,17 @@ function Backend.removeFile(filename)
   return Backend.requestJson({
     path = "/delete-file",
     body = filename,
+    method = "POST"
+  })
+end
+
+--- Delete several files in one request.
+--- @param filenames string[] The names of the files to delete.
+--- @return SuccessfulResponse<nil>|ErrorResponse
+function Backend.removeFiles(filenames)
+  return Backend.requestJson({
+    path = "/delete-files",
+    body = filenames,
     method = "POST"
   })
 end

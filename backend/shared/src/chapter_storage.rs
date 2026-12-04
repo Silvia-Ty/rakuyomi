@@ -354,8 +354,14 @@ impl ChapterStorage {
                 "path traversal denied",
             ));
         }
-        // Get metadata before removal
-        let file_size = if tmpfs {
+        // Only chapter files are counted in the cached storage size (not covers or
+        // `.errors` files), so only those may be subtracted again after removal.
+        let counts_towards_size = file_path
+            .extension()
+            .and_then(|e| e.to_str())
+            .map(|e| CHAPTER_FILE_EXTENSION.contains(&e))
+            .unwrap_or(false);
+        let file_size = if tmpfs || !counts_towards_size {
             None
         } else {
             std::fs::metadata(&file_path).ok().map(|m| m.len())
@@ -364,8 +370,9 @@ impl ChapterStorage {
         // Perform the deletion
         tokio::fs::remove_file(&file_path).await?;
 
-        // Remove the .sdr directory that KOReader creates alongside files
-        let _ = tokio::fs::remove_dir_all(sdr_path(&file_path)).await;
+        // The `.sdr` folder KOReader keeps next to a chapter (bookmarks, reading
+        // position) is deliberately left alone, so that progress survives when the
+        // chapter is downloaded again later.
 
         // Update cache only after successful removal
         if let Some(size) = file_size {
@@ -549,19 +556,95 @@ impl ChapterStorage {
 
     /// Removes every path a chapter can be stored at (current and legacy
     /// naming, `.cbz` and `.epub`) from `index`. Does not touch the file system.
+    /// Returns the paths that were actually present in `index`.
     pub fn remove_chapter_paths_from_index(
         &self,
         id: &ChapterId,
         index: &mut std::collections::HashSet<PathBuf>,
-    ) {
+    ) -> Vec<PathBuf> {
+        let mut removed = Vec::new();
+
         for path in [
             self.path_for_chapter(id, false, false),
             self.path_for_chapter(id, true, false),
             self.path_for_chapter_legacy(id, false),
             self.path_for_chapter_legacy(id, true),
         ] {
-            index.remove(&path);
+            if index.remove(&path) {
+                removed.push(path);
+            }
         }
+
+        removed
+    }
+
+    /// Returns the paths of all chapter files in `index` that belong to `id`
+    /// (current and legacy naming). Does not touch the file system.
+    pub fn chapter_paths_in_index(
+        &self,
+        id: &ChapterId,
+        index: &std::collections::HashSet<PathBuf>,
+    ) -> Vec<PathBuf> {
+        [
+            self.path_for_chapter(id, false, false),
+            self.path_for_chapter(id, true, false),
+            self.path_for_chapter_legacy(id, false),
+            self.path_for_chapter_legacy(id, true),
+        ]
+        .into_iter()
+        .filter(|path| index.contains(path))
+        .collect()
+    }
+
+    /// All `.<chapter>.errors` files that sit in the downloads folder.
+    pub fn collect_error_files(&self) -> std::collections::HashSet<PathBuf> {
+        WalkDir::new(&self.downloads_folder_path)
+            .max_depth(1)
+            .into_iter()
+            .filter_map(Result::ok)
+            .filter(|entry| entry.path().is_file())
+            .filter(|entry| {
+                entry
+                    .file_name()
+                    .to_str()
+                    .map(|name| name.starts_with('.') && name.ends_with(".errors"))
+                    .unwrap_or(false)
+            })
+            .map(|entry| entry.path().to_path_buf())
+            .collect()
+    }
+
+    /// Every cached cover in the `.posters` folder.
+    pub fn collect_poster_files(&self) -> std::collections::HashSet<PathBuf> {
+        WalkDir::new(self.downloads_folder_path.join(".posters"))
+            .max_depth(1)
+            .into_iter()
+            .filter_map(Result::ok)
+            .filter(|entry| entry.path().is_file())
+            .map(|entry| entry.path().to_path_buf())
+            .collect()
+    }
+
+    /// The cover files of the given mangas (whether they exist or not).
+    pub fn poster_paths_for<'a>(
+        &self,
+        mangas: impl Iterator<Item = &'a MangaId>,
+    ) -> std::collections::HashSet<PathBuf> {
+        mangas.map(|manga_id| self.path_for_poster(manga_id)).collect()
+    }
+
+    /// `path` relative to the downloads folder, with `/` as separator. This is the
+    /// form `delete_filename` accepts, e.g. `abc.cbz` or `.posters/abc.jpg`.
+    pub fn relative_to_downloads(&self, path: &Path) -> Option<String> {
+        let relative = path.strip_prefix(&self.downloads_folder_path).ok()?;
+
+        Some(
+            relative
+                .components()
+                .map(|component| component.as_os_str().to_string_lossy().into_owned())
+                .collect::<Vec<_>>()
+                .join("/"),
+        )
     }
 
     pub fn get_path_to_store_chapter(
@@ -703,10 +786,7 @@ impl ChapterStorage {
 
         let cloned_path = chapter_to_evict.clone();
         let _ = match tokio::fs::remove_file(&chapter_to_evict).await {
-            Ok(_) => {
-                let _ = tokio::fs::remove_dir_all(sdr_path(&chapter_to_evict)).await;
-                Ok(())
-            }
+            Ok(_) => Ok(()),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()), // Already deleted
             Err(e) => Err(anyhow!(
                 "Failed to delete file {}: {}",
@@ -785,14 +865,6 @@ impl ChapterStorage {
     }
 }
 
-fn sdr_path(file_path: &std::path::Path) -> std::path::PathBuf {
-    let parent = file_path
-        .parent()
-        .unwrap_or_else(|| std::path::Path::new(""));
-    let stem = file_path.file_stem().unwrap_or_default();
-    parent.join(format!("{}.sdr", stem.to_string_lossy()))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -848,6 +920,93 @@ mod tests {
         // Only the file of the unrelated chapter is left, i.e. the only orphan.
         assert_eq!(index.len(), 1);
         assert!(index.contains(&unrelated));
+    }
+
+    #[test]
+    fn deleting_a_chapter_keeps_its_sdr_folder() {
+        let storage = make_storage();
+        let root = storage.downloads_path().clone();
+
+        let chapter = root.join("abc.cbz");
+        let sdr = root.join("abc.sdr");
+        let metadata = sdr.join("metadata.cbz.lua");
+        std::fs::write(&chapter, b"data").unwrap();
+        std::fs::create_dir_all(&sdr).unwrap();
+        std::fs::write(&metadata, b"bookmarks").unwrap();
+
+        tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .unwrap()
+            .block_on(storage.delete_filename("abc.cbz".to_string(), false))
+            .unwrap();
+
+        assert!(!chapter.exists());
+        // Bookmarks and reading position survive, so they are still there if the
+        // chapter is downloaded again.
+        assert!(metadata.exists());
+    }
+
+    #[test]
+    fn cleaner_helpers_find_errors_posters_and_relative_names() {
+        let storage = make_storage();
+        let root = storage.downloads_path().clone();
+
+        let errors = root.join(".abc.errors");
+        let poster_dir = root.join(".posters");
+        let poster = poster_dir.join("cover.jpg");
+        std::fs::create_dir_all(&poster_dir).unwrap();
+        std::fs::write(&errors, b"[]").unwrap();
+        std::fs::write(&poster, b"jpg").unwrap();
+        // Not a `.errors` file and not a chapter: must not be picked up.
+        std::fs::write(root.join("notes.txt"), b"x").unwrap();
+        std::fs::write(root.join(".tmpXYZ"), b"x").unwrap();
+
+        assert_eq!(
+            storage.collect_error_files(),
+            [errors.clone()].into_iter().collect()
+        );
+        assert_eq!(
+            storage.collect_poster_files(),
+            [poster.clone()].into_iter().collect()
+        );
+        assert_eq!(
+            storage.relative_to_downloads(&poster).as_deref(),
+            Some(".posters/cover.jpg")
+        );
+        assert_eq!(
+            storage.relative_to_downloads(&root.join("abc.cbz")).as_deref(),
+            Some("abc.cbz")
+        );
+
+        let manga = MangaId::from_strings("src".to_string(), "manga".to_string());
+        let kept = storage.poster_paths_for([&manga].into_iter());
+        assert_eq!(kept.len(), 1);
+        assert_eq!(kept.iter().next().unwrap().parent(), Some(poster_dir.as_path()));
+    }
+
+    #[test]
+    fn chapter_paths_in_index_only_returns_existing_paths_of_that_chapter() {
+        let storage = make_storage();
+        let id = ChapterId::from_strings("src".to_string(), "manga".to_string(), "ch1".to_string());
+        let other =
+            ChapterId::from_strings("src".to_string(), "manga".to_string(), "ch2".to_string());
+
+        let current = storage.path_for_chapter(&id, false, false);
+        let legacy = storage.path_for_chapter_legacy(&id, false);
+        let unrelated = storage.path_for_chapter(&other, false, false);
+
+        let index: std::collections::HashSet<PathBuf> = [&current, &legacy, &unrelated]
+            .into_iter()
+            .cloned()
+            .collect();
+
+        let mut found = storage.chapter_paths_in_index(&id, &index);
+        found.sort();
+        let mut expected = vec![current, legacy];
+        expected.sort();
+
+        assert_eq!(found, expected);
     }
 
     #[test]

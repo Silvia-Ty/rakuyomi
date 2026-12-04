@@ -15,6 +15,7 @@ use shared::model::{
     TrackingSyncDirection, TrackingSyncResult,
 };
 use shared::usecases;
+use shared::usecases::find_orphan_or_read_files::CleanerMode;
 use tokio::sync::Mutex;
 use tokio_util::sync::CancellationToken;
 
@@ -29,6 +30,7 @@ pub fn routes() -> Router<State> {
         .route("/storage-stats", get(get_storage_stats))
         .route("/find-orphan-or-read-files", get(find_orphan_or_read_files))
         .route("/delete-file", post(delete_file))
+        .route("/delete-files", post(delete_files))
         .route("/sync-database", post(sync_database))
         .route("/check-mangas-update", post(check_mangas_update))
         .route("/count-notifications", get(get_count_notifications))
@@ -175,16 +177,25 @@ async fn find_orphan_or_read_files(
         chapter_storage,
         ..
     }): StateExtractor<State>,
-    Query(GetCleanerQuery { invalid }): Query<GetCleanerQuery>,
+    Query(GetCleanerQuery { mode, invalid }): Query<GetCleanerQuery>,
 ) -> Result<Json<FileSummary>, AppError> {
     let chapter_storage = chapter_storage.lock().await;
 
-    let paths =
-        usecases::find_orphan_or_read_files(&database, &chapter_storage, invalid == "true").await?;
+    // `mode` is the current parameter. `invalid` is what older versions of the
+    // frontend send: `true` meant "invalid files", `false` meant "read chapters".
+    let mode = match (mode.as_deref(), invalid.as_deref()) {
+        (Some("all"), _) => CleanerMode::All,
+        (Some("library"), _) => CleanerMode::Library,
+        (Some("normal"), _) => CleanerMode::Normal,
+        (_, Some("false")) => CleanerMode::Library,
+        _ => CleanerMode::Normal,
+    };
+
+    let paths = usecases::find_orphan_or_read_files(&database, &chapter_storage, mode).await?;
 
     let filenames: Vec<String> = paths
         .iter()
-        .filter_map(|p| p.file_name()?.to_str().map(|s| s.to_string()))
+        .filter_map(|p| chapter_storage.relative_to_downloads(p))
         .collect();
 
     let mut total_size = 0u64;
@@ -214,6 +225,23 @@ async fn delete_file(
     let chapter_storage = chapter_storage.lock().await;
 
     let _ = chapter_storage.delete_filename(filename, false).await;
+
+    Ok(Json(()))
+}
+
+/// Deletes many files in one request. Failures on single files are ignored, as
+/// in `delete_file`.
+async fn delete_files(
+    StateExtractor(State {
+        chapter_storage, ..
+    }): StateExtractor<State>,
+    Json(filenames): Json<Vec<String>>,
+) -> Result<Json<()>, AppError> {
+    let chapter_storage = chapter_storage.lock().await;
+
+    for filename in filenames {
+        let _ = chapter_storage.delete_filename(filename, false).await;
+    }
 
     Ok(Json(()))
 }
@@ -265,7 +293,8 @@ async fn check_mangas_update(
 
 #[derive(Deserialize)]
 struct GetCleanerQuery {
-    invalid: String,
+    mode: Option<String>,
+    invalid: Option<String>,
 }
 
 #[derive(Serialize)]

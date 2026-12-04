@@ -7,6 +7,7 @@ local Trapper = require("ui/trapper")
 local _ = require("gettext+")
 local Icons = require("Icons")
 local ButtonDialog = require("ui/widget/buttondialog")
+local CleanerDialog = require("widgets/CleanerDialog")
 local InstalledSourcesListing = require("InstalledSourcesListing")
 local SourceListsListing = require("SourceListsListing")
 local LanguagesListing = require("LanguagesListing")
@@ -1306,13 +1307,13 @@ function LibraryView:openSearchFavoritesDialog()
   dialog:onShowKeyboard()
 end
 
-function LibraryView:startCleaner(modeInvalid)
+function LibraryView:startCleaner(mode)
   Trapper:wrap(function()
     -- Passing an `onCancel` callback makes the dialog dismissable. The scan only
     -- reads files, so abandoning it is harmless.
     local response, cancelled = LoadingDialog:showAndRun(
       _("Scanning files..."),
-      function() return Backend.findOrphanOrReadFiles(modeInvalid) end,
+      function() return Backend.findOrphanOrReadFiles(mode) end,
       function() end
     )
 
@@ -1329,45 +1330,172 @@ function LibraryView:startCleaner(modeInvalid)
     local filenames = response.body.filenames or {}
     local total_size = response.body.total_text
 
-    local confirm = ConfirmBox:new {
-      text = string.format(
-        _("Found %d files.") .. "\n\n" ..
-        _("Total size %s.") .. "\n\n" ..
-        _("Only .cbz and .epub files are scanned."),
-        #filenames,
-        total_size
-      ),
-      ok_text = _("Clean"),
-      ok_callback = function()
-        local ProgressbarDialog = require("ui/widget/progressbardialog")
+    local function deleteFiles()
+      local ProgressbarDialog = require("ui/widget/progressbardialog")
 
-        local progressbar_dialog = ProgressbarDialog:new {
-          title = _("Deleting..."),
-          progress_max = #filenames
-        }
-        UIManager:show(progressbar_dialog)
+      local progressbar_dialog = ProgressbarDialog:new {
+        title = _("Deleting..."),
+        progress_max = #filenames
+      }
+      UIManager:show(progressbar_dialog)
 
-        for i, filename in ipairs(filenames) do
-          local response_f = Backend.removeFile(filename)
-          if response_f.type == 'ERROR' then
-            ErrorDialog:show(response_f.message)
-            return
-          end
-          progressbar_dialog:reportProgress(i)
-          progressbar_dialog:redrawProgressbarIfNeeded()
+      -- Delete in batches: a library can hold thousands of cached covers and one
+      -- request per file would take very long.
+      local BATCH_SIZE = 50
+      for first = 1, #filenames, BATCH_SIZE do
+        local last = math.min(first + BATCH_SIZE - 1, #filenames)
+        local batch = {}
+        for i = first, last do
+          batch[#batch + 1] = filenames[i]
         end
 
-        progressbar_dialog:close()
+        local response_f = Backend.removeFiles(batch)
+        if response_f.type == 'ERROR' then
+          -- Older backends have no batch endpoint: delete file by file instead.
+          for __, filename in ipairs(batch) do
+            response_f = Backend.removeFile(filename)
+            if response_f.type == 'ERROR' then
+              progressbar_dialog:close()
+              ErrorDialog:show(response_f.message)
+              return
+            end
+          end
+        end
 
-        UIManager:show(InfoMessage:new {
-          text = string.format(_("Cleaned free %s storage"), total_size)
-        })
+        progressbar_dialog:reportProgress(last)
+        progressbar_dialog:redrawProgressbarIfNeeded()
       end
-    }
 
-    UIManager:show(confirm)
+      progressbar_dialog:close()
+
+      UIManager:show(InfoMessage:new {
+        text = string.format(_("Cleaned free %s storage"), total_size)
+      })
+    end
+
+    local summary = string.format(
+      _("Found %d files.") .. "\n\n" .. _("Total size %s."),
+      #filenames,
+      total_size
+    )
+
+    if mode == "all" then
+      self:showHoldToConfirm(
+        summary .. "\n\n" ..
+        _("WARNING: This deletes EVERYTHING that was downloaded, including chapters you have not read yet.") .. "\n\n" ..
+        _("Bookmarks and reading progress are kept."),
+        deleteFiles
+      )
+    else
+      UIManager:show(ConfirmBox:new {
+        text = summary,
+        ok_text = _("Clean"),
+        ok_callback = deleteFiles,
+      })
+    end
   end
   )
+end
+
+--- Asks the user to keep a button pressed for a few seconds before something
+--- destructive happens. Letting go early cancels it; tapping outside the dialog
+--- closes it, as with any dialog.
+--- @private
+--- @param text string The warning to show.
+--- @param on_confirm fun() Called once the button has been held long enough.
+function LibraryView:showHoldToConfirm(text, on_confirm)
+  -- KOReader reports a hold about a second after the finger went down, so counting
+  -- 6 more seconds from there adds up to roughly the 7 seconds shown on the button.
+  local HOLD_SECONDS = 6
+  local BUTTON_ID = "hold_to_confirm"
+  local idle_label = _("Hold for 7 seconds to delete")
+
+  local dialog
+  -- Every hold, release and close bumps this, so timers of an earlier hold do
+  -- nothing when they fire.
+  local generation = 0
+  local confirmed = false
+
+  local function setLabel(label)
+    local button = dialog:getButtonById(BUTTON_ID)
+    if button then
+      button:setText(label, button.width)
+      UIManager:setDirty(dialog, "ui")
+    end
+  end
+
+  -- Letting go too early (or just tapping) cancels the whole thing. The message
+  -- stays on screen to explain what went wrong.
+  local function abort()
+    generation = generation + 1
+    UIManager:close(dialog)
+    UIManager:show(InfoMessage:new {
+      text = _("Cancelled: the button must be held until the countdown ends."),
+    })
+  end
+
+  local function tick(this_generation, seconds_left)
+    if this_generation ~= generation then
+      return
+    end
+
+    if seconds_left <= 0 then
+      generation = generation + 1
+      confirmed = true
+      UIManager:close(dialog)
+      on_confirm()
+
+      return
+    end
+
+    setLabel(string.format(_("Keep holding... %d"), seconds_left))
+    UIManager:scheduleIn(1, function()
+      tick(this_generation, seconds_left - 1)
+    end)
+  end
+
+  dialog = ButtonDialog:new {
+    title = text,
+    title_align = "center",
+    buttons = { {
+      {
+        id = BUTTON_ID,
+        text = idle_label,
+        callback = abort,
+        hold_callback = function()
+          generation = generation + 1
+          tick(generation, HOLD_SECONDS)
+        end,
+      },
+    } },
+    tap_close_callback = function()
+      generation = generation + 1
+    end,
+  }
+
+  -- Also stop when the dialog goes away some other way (e.g. the back key).
+  local original_on_close_widget = dialog.onCloseWidget
+  dialog.onCloseWidget = function(this, ...)
+    generation = generation + 1
+    if original_on_close_widget then
+      return original_on_close_widget(this, ...)
+    end
+  end
+
+  UIManager:show(dialog)
+
+  -- `Button` has no "released" callback, so hook into its release handler.
+  local button = dialog:getButtonById(BUTTON_ID)
+  if button then
+    local original_on_hold_release = button.onHoldReleaseSelectButton
+    button.onHoldReleaseSelectButton = function(this, ...)
+      if not confirmed then
+        abort()
+      end
+
+      return original_on_hold_release(this, ...)
+    end
+  end
 end
 
 --- @private
@@ -1451,28 +1579,19 @@ end
 
 --- @private
 function LibraryView:openCleanerDialog()
-  local dialog
-
-  dialog = ConfirmBox:new {
+  UIManager:show(CleanerDialog:new {
     text = _("Cleaner") .. "\n\n" ..
-        _("Normal") .. ": " .. _("Find and delete invalid files including files from deleted sources") .. "\n\n" ..
-        _("Chapter read done") .. ": " .. _("Find and delete chapters that have been read") .. "\n\n" ..
-        _("IMPORTANT: Meta files (bookmarks, reading history) are deleted too!"),
-    ok_text = _("Normal"),
-    ok_callback = function()
-      self:startCleaner(true)
-    end,
-    other_buttons = { {
-      {
-        text = _("Chapter read done"),
-        callback = function()
-          self:startCleaner(false)
-        end
-      }
-    }
-    } }
-
-  UIManager:show(dialog)
+        _("Normal") .. ": " .. _("Deletes everything outside your library and playlists.") .. "\n\n" ..
+        _("Library") .. ": " .. _("Deletes all fully read chapters of your library.") .. "\n\n" ..
+        _("All") .. ": " .. _("Deletes all downloads, even unread ones.") .. "\n\n" ..
+        _("Bookmarks and reading progress are kept."),
+    normal_text = _("Normal"),
+    library_text = _("Library"),
+    all_text = _("All"),
+    on_normal = function() self:startCleaner("normal") end,
+    on_library = function() self:startCleaner("library") end,
+    on_all = function() self:startCleaner("all") end,
+  })
 end
 
 --- @private

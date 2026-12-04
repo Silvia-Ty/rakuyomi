@@ -837,11 +837,6 @@ msgstr "%d Dateien gefunden."
 msgid "Total size %s."
 msgstr "Gesamtgröße %s."
 
-#: ../LibraryView.lua:1285
-#, lua-format
-msgid "Only .cbz and .epub files are scanned."
-msgstr "Es werden nur .cbz- und .epub-Dateien geprüft."
-
 #: ../LibraryView.lua:1289
 msgid "Clean"
 msgstr "Löschen"
@@ -891,25 +886,9 @@ msgstr "Fortschritt"
 msgid "Cleaner"
 msgstr "Aufräumen"
 
-#: ../LibraryView.lua:1407
-msgid "Find and delete invalid files including files from deleted sources"
-msgstr "Ungültige Dateien finden und löschen, auch Dateien gelöschter Quellen"
-
 #: ../LibraryView.lua:1407 ../LibraryView.lua:1410
 msgid "Normal"
 msgstr "Normal"
-
-#: ../LibraryView.lua:1408 ../LibraryView.lua:1416
-msgid "Chapter read done"
-msgstr "Gelesene Kapitel"
-
-#: ../LibraryView.lua:1408
-msgid "Find and delete chapters that have been read"
-msgstr "Gelesene Kapitel finden und löschen"
-
-#: ../LibraryView.lua:1409
-msgid "IMPORTANT: Meta files (bookmarks, reading history) are deleted too!"
-msgstr "WICHTIG: Metadateien (Lesezeichen, Leseverlauf) werden ebenfalls gelöscht!"
 
 #: ../MangaInfoWidget.lua:145
 msgid "Statistics"
@@ -1930,3 +1909,39 @@ msgstr "Ungültiger Wert"
 #~ msgid "Title manga descending"
 #~ msgstr "Titel Manga absteigend"
 
+#: ../LibraryView.lua
+msgid "All"
+msgstr "Alles"
+
+#: ../LibraryView.lua
+msgid "WARNING: This deletes EVERYTHING that was downloaded, including chapters you have not read yet."
+msgstr "WARNUNG: Dies löscht ALLES, was heruntergeladen wurde, auch Kapitel, die noch nicht gelesen wurden."
+
+#: ../LibraryView.lua
+msgid "Bookmarks and reading progress are kept."
+msgstr "Lesezeichen und Lesefortschritt bleiben erhalten."
+
+#: ../LibraryView.lua
+#, lua-format
+msgid "Keep holding... %d"
+msgstr "Weiter gedrückt halten... %d"
+
+#: ../LibraryView.lua
+msgid "Deletes everything outside your library and playlists."
+msgstr "Löscht alles außerhalb von Bibliothek und Playlists."
+
+#: ../LibraryView.lua
+msgid "Deletes all fully read chapters of your library."
+msgstr "Löscht alle fertig gelesenen Kapitel der Bibliothek."
+
+#: ../LibraryView.lua
+msgid "Deletes all downloads, even unread ones."
+msgstr "Löscht alle Downloads, auch ungelesene."
+
+#: ../LibraryView.lua
+msgid "Hold for 7 seconds to delete"
+msgstr "7 Sekunden gedrückt halten zum Löschen"
+
+#: ../LibraryView.lua
+msgid "Cancelled: the button must be held until the countdown ends."
+msgstr "Abgebrochen: Der Knopf muss bis zum Ende des Countdowns gedrückt bleiben."
