@@ -38,7 +38,12 @@ function AndroidServer:request(request)
   if request.body then
     request_table.source = ltn12.source.string(request.body)
   end
+  -- LuaSocket ignores a per-request `timeout` field and uses the module-wide
+  -- `TIMEOUT` instead, so apply the requested value there for this call only.
+  local previous_timeout = socket_http.TIMEOUT
+  socket_http.TIMEOUT = request_table.timeout
   local ok, status = socket_http.request(request_table)
+  socket_http.TIMEOUT = previous_timeout
 
   if not ok then
     return {
