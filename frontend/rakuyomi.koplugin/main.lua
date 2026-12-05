@@ -10,6 +10,7 @@ local CbzDocument = require("extensions/CbzDocument")
 local ErrorDialog = require("ErrorDialog")
 local LibraryView = require("LibraryView")
 local MangaReader = require("MangaReader")
+local UpdateChecker = require("UpdateChecker")
 local Testing = require("testing")
 
 require("RakuyomiShared")
@@ -90,6 +91,7 @@ function Rakuyomi:openLibraryView(options)
 
   LibraryView:fetchAndShow(nil, nil, options)
   OfflineAlertDialog:showIfOffline()
+  UpdateChecker:checkOnStart()
 end
 
 function Rakuyomi:openFromToolbar()

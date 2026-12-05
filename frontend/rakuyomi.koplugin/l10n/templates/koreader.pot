@@ -1975,3 +1975,35 @@ msgstr ""
 #: ../Settings.lua
 msgid "You'll need to restart the app for this change to take effect"
 msgstr ""
+
+#: ../Settings.lua
+msgid "Check for plugin updates"
+msgstr ""
+
+#: ../Settings.lua
+msgid "Every start"
+msgstr ""
+
+#: ../Settings.lua
+msgid "Daily"
+msgstr ""
+
+#: ../Settings.lua
+msgid "Weekly"
+msgstr ""
+
+#: ../UpdateChecker.lua
+msgid "A newer version was found."
+msgstr ""
+
+#: ../Settings.lua
+msgid "Chapters & downloads"
+msgstr ""
+
+#: ../Settings.lua
+msgid "Updates"
+msgstr ""
+
+#: ../Settings.lua
+msgid "Sync"
+msgstr ""

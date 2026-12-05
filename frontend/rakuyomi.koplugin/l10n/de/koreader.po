@@ -1997,3 +1997,35 @@ msgstr "Kapitel nicht in den KOReader-Verlauf aufnehmen"
 #: ../Settings.lua
 msgid "You'll need to restart the app for this change to take effect"
 msgstr "Die Änderung wird erst nach einem Neustart wirksam."
+
+#: ../Settings.lua
+msgid "Check for plugin updates"
+msgstr "Nach Plugin-Updates suchen"
+
+#: ../Settings.lua
+msgid "Every start"
+msgstr "Bei jedem Start"
+
+#: ../Settings.lua
+msgid "Daily"
+msgstr "Täglich"
+
+#: ../Settings.lua
+msgid "Weekly"
+msgstr "Wöchentlich"
+
+#: ../UpdateChecker.lua
+msgid "A newer version was found."
+msgstr "Es wurde eine neuere Version gefunden."
+
+#: ../Settings.lua
+msgid "Chapters & downloads"
+msgstr "Kapitel und Downloads"
+
+#: ../Settings.lua
+msgid "Updates"
+msgstr "Updates"
+
+#: ../Settings.lua
+msgid "Sync"
+msgstr "Synchronisierung"

@@ -210,7 +210,7 @@ Settings.setting_value_definitions = {
   },
   {
     nil,
-    { type = 'divider', title = _("Reader") }
+    { type = 'divider', title = _("Chapters & downloads") }
   },
   {
     'chapter_sorting_mode',
@@ -221,19 +221,6 @@ Settings.setting_value_definitions = {
         { label = _("By chapter ascending"),  value = 'chapter_ascending' },
         { label = _("By chapter descending"), value = 'chapter_descending' },
       }
-    }
-  },
-  {
-    'chapter_title_format',
-    {
-      type = 'enum',
-      title = _("Chapter title in statistics (ComicInfo)"),
-      options = {
-        { label = _("Chapter title only"),      value = 'title' },
-        { label = _("Series + chapter title"),  value = 'series_title' },
-        { label = _("Series + chapter number"), value = 'series_chapter_number' },
-      },
-      default = 'title',
     }
   },
   {
@@ -248,14 +235,6 @@ Settings.setting_value_definitions = {
     }
   },
   {
-    'optimize_image',
-    {
-      type = 'boolean',
-      title = _("Optimize page images (experimental)"),
-      default = false,
-    }
-  },
-  {
     'concurrent_requests_pages',
     {
       type = 'integer',
@@ -265,6 +244,27 @@ Settings.setting_value_definitions = {
       unit = _("pages"),
       default = Device.isKindle() and 4 or 5
     }
+  },
+  {
+    'optimize_image',
+    {
+      type = 'boolean',
+      title = _("Optimize page images (experimental)"),
+      default = false,
+    }
+  },
+  {
+    'rakuyomi_show_download_progress',
+    {
+      type = 'boolean',
+      title = _("Show chapter download progress"),
+      is_local = true,
+      default = true
+    }
+  },
+  {
+    nil,
+    { type = 'divider', title = _("Reader") }
   },
   {
     'rakuyomi_never_rtl',
@@ -334,6 +334,28 @@ Settings.setting_value_definitions = {
     }
   },
   {
+    'rakuyomi_black_reader_background',
+    {
+      type = 'boolean',
+      title = _('Use black background while reading manga'),
+      default = false,
+      is_local = true,
+    }
+  },
+  {
+    'chapter_title_format',
+    {
+      type = 'enum',
+      title = _("Chapter title in statistics (ComicInfo)"),
+      options = {
+        { label = _("Chapter title only"),      value = 'title' },
+        { label = _("Series + chapter title"),  value = 'series_title' },
+        { label = _("Series + chapter number"), value = 'series_chapter_number' },
+      },
+      default = 'title',
+    }
+  },
+  {
     'rakuyomi_disable_read_history',
     {
       type = 'boolean',
@@ -345,15 +367,6 @@ Settings.setting_value_definitions = {
   {
     nil,
     { type = 'divider', title = _('Recommended reader settings') }
-  },
-  {
-    'rakuyomi_black_reader_background',
-    {
-      type = 'boolean',
-      title = _('Use black background while reading manga'),
-      default = false,
-      is_local = true,
-    }
   },
   {
     'rakuyomi_rec_no_margin',
@@ -473,28 +486,21 @@ Settings.setting_value_definitions = {
   },
   {
     nil,
-    { type = 'divider', title = _("Network") }
+    { type = 'divider', title = _("Updates") }
   },
   {
-    'proxy_url',
+    'rakuyomi_auto_update_check',
     {
-      type = 'string',
-      title = _("HTTP, HTTPS or SOCKS5 Proxy"),
-      placeholder = 'http://user:pass@host:port',
-      validate = validate_proxy_url,
-      validate_error = _("Proxy URL must start with http://, https://, or socks5://"),
-    }
-  },
-  {
-    nil,
-    { type = 'divider', title = _("Sync & Updates") }
-  },
-  {
-    'api_sync',
-    {
-      type = 'string',
-      title = _("WebDAV Sync"),
-      placeholder = 'user:password@example.com/folder',
+      type = 'enum',
+      title = _("Check for plugin updates"),
+      options = {
+        { label = _("Off"),         value = "off" },
+        { label = _("Every start"), value = "always" },
+        { label = _("Daily"),       value = "daily" },
+        { label = _("Weekly"),      value = "weekly" },
+      },
+      default = "daily",
+      is_local = true,
     }
   },
   {
@@ -515,6 +521,32 @@ Settings.setting_value_definitions = {
   },
   {
     nil,
+    { type = 'divider', title = _("Sync") }
+  },
+  {
+    'api_sync',
+    {
+      type = 'string',
+      title = _("WebDAV Sync"),
+      placeholder = 'user:password@example.com/folder',
+    }
+  },
+  {
+    nil,
+    { type = 'divider', title = _("Network") }
+  },
+  {
+    'proxy_url',
+    {
+      type = 'string',
+      title = _("HTTP, HTTPS or SOCKS5 Proxy"),
+      placeholder = 'http://user:pass@host:port',
+      validate = validate_proxy_url,
+      validate_error = _("Proxy URL must start with http://, https://, or socks5://"),
+    }
+  },
+  {
+    nil,
     { type = 'divider', title = _("System") }
   },
   {
@@ -525,10 +557,6 @@ Settings.setting_value_definitions = {
       is_local = true,
       default = true
     }
-  },
-  {
-    nil,
-    { type = 'divider', title = _("Server") }
   },
   {
     'rakuyomi_auto_kill_server_delay',
@@ -545,15 +573,6 @@ Settings.setting_value_definitions = {
       },
       is_local = true,
       default = "disabled",
-    }
-  },
-  {
-    'rakuyomi_show_download_progress',
-    {
-      type = 'boolean',
-      title = _("Show chapter download progress"),
-      is_local = true,
-      default = true
     }
   },
   {
