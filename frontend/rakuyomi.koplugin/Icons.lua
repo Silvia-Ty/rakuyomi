@@ -36,4 +36,5 @@ return {
   FA_TRASH             = "\u{f1f8}",
   FA_PLUS              = "\u{f067}",
   FA_GAUGE             = "\u{f0e4}",
+  FA_WARNING           = "\u{f071}",
 }

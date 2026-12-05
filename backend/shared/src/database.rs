@@ -1448,17 +1448,24 @@ impl Database {
                     last_read: row.last_read,
                 };
 
-                let mut downloaded = chapter_storage.get_stored_chapter(&id, false).is_some();
-                let on_tmpfs =
-                    ram_mode_enabled && chapter_storage.get_stored_chapter(&id, true).is_some();
-                if on_tmpfs {
-                    downloaded = true;
-                }
+                let disk_path = chapter_storage.get_stored_chapter(&id, false);
+                let ram_path = if ram_mode_enabled {
+                    chapter_storage.get_stored_chapter(&id, true)
+                } else {
+                    None
+                };
+                let on_tmpfs = ram_path.is_some();
+                let stored_path = ram_path.or(disk_path);
+                let downloaded = stored_path.is_some();
+                let incomplete = stored_path
+                    .as_deref()
+                    .is_some_and(|path| chapter_storage.has_download_errors(path));
 
                 Chapter {
                     information,
                     state,
                     downloaded,
+                    incomplete,
                     on_tmpfs,
                 }
             })

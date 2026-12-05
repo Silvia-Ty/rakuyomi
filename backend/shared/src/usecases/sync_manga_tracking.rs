@@ -286,6 +286,7 @@ mod tests {
                 },
                 state: ChapterState::default(),
                 downloaded: false,
+                incomplete: false,
                 on_tmpfs: false,
             })
             .collect()

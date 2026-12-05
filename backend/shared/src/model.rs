@@ -291,6 +291,8 @@ pub struct Chapter {
     pub information: ChapterInformation,
     pub state: ChapterState,
     pub downloaded: bool,
+    /// Downloaded, but some pages could not be loaded.
+    pub incomplete: bool,
     pub on_tmpfs: bool,
 }
 

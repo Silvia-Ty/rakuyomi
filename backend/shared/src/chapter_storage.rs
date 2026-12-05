@@ -659,6 +659,14 @@ impl ChapterStorage {
         self.path_for_chapter(id, is_novel, use_ram)
     }
 
+    /// Whether the chapter stored at the given path has an .errors file, i.e. some
+    /// of its pages could not be loaded.
+    pub fn has_download_errors(&self, path: &std::path::Path) -> bool {
+        self.errors_source_path(path)
+            .map(|errors_path| errors_path.exists())
+            .unwrap_or(false)
+    }
+
     pub fn errors_source_path(&self, path: &std::path::Path) -> anyhow::Result<std::path::PathBuf> {
         let parent = path
             .parent()

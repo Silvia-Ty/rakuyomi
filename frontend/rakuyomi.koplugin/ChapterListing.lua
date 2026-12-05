@@ -432,7 +432,8 @@ function ChapterListing.renderChapterItem(chapter, show_langs, show_scanlator)
   end
 
   if chapter.downloaded then
-    table.insert(mandatory_parts, Icons.FA_DOWNLOAD)
+    -- A warning sign marks chapters where some pages could not be loaded.
+    table.insert(mandatory_parts, chapter.incomplete and Icons.FA_WARNING or Icons.FA_DOWNLOAD)
   end
 
   local post_text = nil
@@ -633,6 +634,7 @@ function ChapterListing:revokeChapter(chapter, hide_notify)
 
     if revoke_chapter_response then
       chapter.downloaded = false
+      chapter.incomplete = false
       self:updateItems()
     end
 
@@ -785,7 +787,8 @@ local function formatDownloadErrors(errors)
     local err = errors[i]
     table.insert(lines, string.format(
       _("Page") .. " %d | %s (%d " .. _("attempts") .. ")",
-      err.page_index,
+      -- page_index counts from 0, readers count pages from 1.
+      err.page_index + 1,
       err.reason,
       err.attempts
     ))
@@ -840,6 +843,7 @@ function ChapterListing:showDownloadErrorsDialog(chapter, errors, manga_path, ca
       end
 
       chapter.downloaded = false
+      chapter.incomplete = false
       chapter.on_tmpfs = nil
       self:updateItems()
 
@@ -976,6 +980,7 @@ function ChapterListing:downloadChapter(chapter, download_job, callback, retried
     end
 
     chapter.downloaded = true
+    chapter.incomplete = #response.body[2] > 0
     chapter.on_tmpfs = response.body[3]
 
     local manga_path = ffiutil.realpath(response.body[1])
@@ -1049,6 +1054,7 @@ function ChapterListing:prunePreloadJobs()
         for __, chapter in ipairs(self.chapters) do
           if chapter.id == chapter_id then
             chapter.downloaded = true
+            chapter.incomplete = body[2] ~= nil and #body[2] > 0
             chapter.file = body[1]
             chapter.on_tmpfs = body[3]
             break

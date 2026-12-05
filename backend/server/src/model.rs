@@ -106,6 +106,7 @@ pub struct Chapter {
     read: bool,
     last_read: Option<i64>,
     downloaded: bool,
+    incomplete: bool,
     locked: bool,
     lang: Option<String>,
     on_tmpfs: bool,
@@ -117,6 +118,7 @@ impl From<DomainChapter> for Chapter {
             information: chapter_information,
             state,
             downloaded,
+            incomplete,
             on_tmpfs,
         }: DomainChapter,
     ) -> Self {
@@ -133,6 +135,7 @@ impl From<DomainChapter> for Chapter {
             read: state.read,
             last_read: state.last_read,
             downloaded,
+            incomplete,
             locked: chapter_information.locked.unwrap_or_default(),
             lang: chapter_information.lang,
             on_tmpfs,
