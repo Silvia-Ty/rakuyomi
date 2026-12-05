@@ -27,6 +27,15 @@ local function migrateSettings()
       G_reader_settings:delSetting(old_key)
     end
   end
+
+  -- Opening Rakuyomi on start used to need the separate startrakuyomi plugin,
+  -- which sets KOReader's "Start with" to "startrakuyomi". Rakuyomi does it
+  -- itself now; "Start with" goes back to the file manager so the old plugin
+  -- stays idle until it is removed.
+  if G_reader_settings:readSetting("start_with") == "startrakuyomi" then
+    G_reader_settings:saveSetting("rakuyomi_open_on_startup", true)
+    G_reader_settings:saveSetting("start_with", "filemanager")
+  end
 end
 
 return migrateSettings

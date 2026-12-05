@@ -2033,3 +2033,7 @@ msgstr "Synchronisierung"
 #: ../UpdateChecker.lua
 msgid "Your Bridge version is outdated. Please update the Rakuyomi Bridge app."
 msgstr "Deine Bridge-Version ist veraltet. Bitte aktualisiere die Rakuyomi-Bridge-App."
+
+#: ../Settings.lua
+msgid "Open Rakuyomi when KOReader starts"
+msgstr "Rakuyomi beim Start von KOReader öffnen"

@@ -550,6 +550,15 @@ Settings.setting_value_definitions = {
     { type = 'divider', title = _("System") }
   },
   {
+    'rakuyomi_open_on_startup',
+    {
+      type = 'boolean',
+      title = _("Open Rakuyomi when KOReader starts"),
+      default = false,
+      is_local = true,
+    }
+  },
+  {
     'allow_commaneer_filemanager',
     {
       type = 'boolean',

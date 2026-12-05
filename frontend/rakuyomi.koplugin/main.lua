@@ -1,5 +1,6 @@
 local DocumentRegistry = require("document/documentregistry")
 local InputContainer = require("ui/widget/container/inputcontainer")
+local UIManager = require("ui/uimanager")
 local Dispatcher = require("dispatcher")
 local logger = require("logger")
 local _ = require("gettext+")
@@ -23,12 +24,19 @@ local Rakuyomi = InputContainer:extend({
   name = "rakuyomi"
 })
 
+-- Whether this KOReader session already started. It lives in the module and
+-- not in the plugin instance: leaving a chapter opens a new FileManager with
+-- a new plugin instance, and that must not count as a start.
+local session_started = false
+
 -- We can get initialized from two contexts:
 -- - when the `FileManager` is initialized, we're called
 -- - when the `ReaderUI` is initialized, we're also called
 -- so we should register to the menu accordingly
 function Rakuyomi:init()
   if self.ui.name == "ReaderUI" then
+    -- KOReader started with a book, not in the file manager.
+    session_started = true
     MangaReader:initializeFromReaderUI(self.ui)
   else
     self.ui.menu:registerToMainMenu(self)
@@ -44,6 +52,21 @@ function Rakuyomi:init()
 
   Testing:init()
   Testing:emitEvent('initialized')
+end
+
+--- Opens the library when KOReader starts in the file manager, if enabled in
+--- the settings. The FileManager sends Show to its plugins when it appears.
+function Rakuyomi:onShow()
+  if session_started then
+    return
+  end
+  session_started = true
+
+  if G_reader_settings:isTrue("rakuyomi_open_on_startup") then
+    UIManager:scheduleIn(0, function()
+      self:openLibraryView()
+    end)
+  end
 end
 
 function Rakuyomi:onStartLibraryView()
