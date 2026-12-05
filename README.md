@@ -11,17 +11,26 @@ Fork of [yuuki-kagura/rakuyomi](https://github.com/yuuki-kagura/rakuyomi). It is
 
 Changes:
 - Storage cleaner redesigned with three modes: **Normal**, **Library** and **All**
-- Android: per-request timeouts are now honoured
+- Android: per-request timeouts are honoured, crash when reopening rakuyomi fixed
 - German translations for the new texts
-- Search or explore a single source
-- Searchable catalog of available sources
+- Search or explore a single source, searchable catalog of available sources
 - Info button on search results
 - Manga details view fits the screen and shows the source
-- Pages that fail to load are retried, with a dialog to try again
+- Pages that fail to load are retried; chapters with missing pages are marked
 - Refresh buttons instead of swipe gestures
 - Settings reorganised and easier to read
-- Android: fixed crash when reopening rakuyomi
+- Automatic update check, with a hint when the Bridge is outdated
+- Option to open rakuyomi when KOReader starts (replaces startrakuyomi)
 - Small fixes
+
+## Installation (Android)
+
+1. Install the Bridge app from the [Bridge releases](https://github.com/Silvia-Ty/rakuyomi_bridge/releases): `androidApp-release-unsigned-signed.apk` (Android 5+) or `androidHeadless-release-unsigned-signed.apk` (Android 4.3+). Use this fork's Bridge; the upstream Bridge is built for the upstream plugin.
+2. Open the Bridge, allow storage and notification access and start the server.
+3. Download `rakuyomi-android.zip` from the [releases](https://github.com/Silvia-Ty/rakuyomi/releases) and unzip it into `koreader/plugins/`, so that `koreader/plugins/rakuyomi.koplugin` exists.
+4. Restart KOReader. Rakuyomi is in the menu under the magnifying glass.
+
+The plugin finds and installs its own updates (Settings → Updates). Bridge updates are installed by hand from the Bridge releases; rakuyomi tells you when one is out.
 
 ## Building
 
