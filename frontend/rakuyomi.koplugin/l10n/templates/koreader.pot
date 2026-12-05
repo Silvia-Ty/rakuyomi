@@ -2007,3 +2007,7 @@ msgstr ""
 #: ../Settings.lua
 msgid "Sync"
 msgstr ""
+
+#: ../UpdateChecker.lua
+msgid "Your Bridge version is outdated. Please update the Rakuyomi Bridge app."
+msgstr ""

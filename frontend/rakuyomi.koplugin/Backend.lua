@@ -1176,6 +1176,11 @@ end
 --- @field public latest_version string The latest available version
 --- @field public release_url string URL to the release page
 --- @field public auto_installable boolean Whether the update can be automatically installed
+--- @field public bridge BridgeUpdateInfo|nil Set when a newer Rakuyomi Bridge release exists
+
+--- @class BridgeUpdateInfo
+--- @field public current_version string The installed Bridge version
+--- @field public latest_version string The latest Bridge release
 
 --- Checks if there is an update available for rakuyomi
 --- @return SuccessfulResponse<UpdateInfo>|ErrorResponse
@@ -1184,6 +1189,20 @@ function Backend.checkForUpdates()
     path = "/update/check",
     method = "GET"
   })
+end
+
+--- Returns the installed Rakuyomi Bridge version, or nil outside the Bridge
+--- or when it is unknown. Does not need a network connection.
+--- @return string|nil
+function Backend.getBridgeVersion()
+  local response = Backend.requestJson({
+    path = "/update/bridge-version",
+    method = "GET"
+  })
+  if response.type == "ERROR" or type(response.body) ~= "string" then
+    return nil
+  end
+  return response.body
 end
 
 --- Updates the plugin to the given version.

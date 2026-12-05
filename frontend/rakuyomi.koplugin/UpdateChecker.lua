@@ -13,6 +13,7 @@ local LoadingDialog = require("LoadingDialog")
 local UpdateChecker = {}
 
 local PENDING_KEY = "rakuyomi_update_pending"
+local BRIDGE_PENDING_KEY = "rakuyomi_bridge_update_pending"
 local LAST_CHECK_KEY = "rakuyomi_update_last_check"
 local INTERVALS = {
   always = 0,
@@ -33,10 +34,54 @@ local function installedVersion()
   return content:match('"version"%s*:%s*"v?([^"]+)"')
 end
 
---- Runs once per KOReader session when rakuyomi opens. Shows an update
---- found earlier again without asking GitHub, or asks GitHub when the
---- interval set in the settings has passed. Stays silent when offline or
---- when the check fails.
+--- Shows the hint that the installed Rakuyomi Bridge is outdated. The
+--- plugin cannot update the Bridge, it is a separate Android app.
+function UpdateChecker:showBridgeHint()
+  UIManager:show(InfoMessage:new {
+    text = _("Your Bridge version is outdated. Please update the Rakuyomi Bridge app."),
+  })
+end
+
+--- Remembers or forgets the found updates, so that after "Later" they are
+--- offered again on the next start without asking GitHub.
+--- @param update_info UpdateInfo
+local function rememberUpdates(update_info)
+  if update_info.available then
+    G_reader_settings:saveSetting(PENDING_KEY, {
+      current_version = update_info.current_version,
+      latest_version = update_info.latest_version,
+      auto_installable = update_info.auto_installable,
+    })
+  else
+    G_reader_settings:delSetting(PENDING_KEY)
+  end
+
+  if update_info.bridge then
+    G_reader_settings:saveSetting(BRIDGE_PENDING_KEY, {
+      current_version = update_info.bridge.current_version,
+      latest_version = update_info.bridge.latest_version,
+    })
+  else
+    G_reader_settings:delSetting(BRIDGE_PENDING_KEY)
+  end
+end
+
+--- Shows what a check found: the plugin update dialog and, on top of it,
+--- the Bridge hint.
+--- @param update_info UpdateInfo
+function UpdateChecker:showFoundUpdates(update_info)
+  if update_info.available then
+    self:showUpdateDialog(update_info)
+  end
+  if update_info.bridge then
+    self:showBridgeHint()
+  end
+end
+
+--- Runs once per KOReader session when rakuyomi opens. Shows updates found
+--- earlier again without asking GitHub, or asks GitHub when the interval
+--- set in the settings has passed. Stays silent when offline or when the
+--- check fails.
 function UpdateChecker:checkOnStart()
   if self.checked_this_session then
     return
@@ -48,16 +93,38 @@ function UpdateChecker:checkOnStart()
     return
   end
 
+  local found = { available = false }
+
   local pending = G_reader_settings:readSetting(PENDING_KEY)
   if pending then
     if pending.current_version == installedVersion() then
-      UIManager:nextTick(function()
-        self:showUpdateDialog(pending)
-      end)
-      return
+      found = {
+        available = true,
+        current_version = pending.current_version,
+        latest_version = pending.latest_version,
+        auto_installable = pending.auto_installable,
+      }
+    else
+      -- The plugin was updated in the meantime.
+      G_reader_settings:delSetting(PENDING_KEY)
     end
-    -- The plugin was updated in the meantime.
-    G_reader_settings:delSetting(PENDING_KEY)
+  end
+
+  local bridge_pending = G_reader_settings:readSetting(BRIDGE_PENDING_KEY)
+  if bridge_pending then
+    if bridge_pending.current_version == Backend.getBridgeVersion() then
+      found.bridge = bridge_pending
+    else
+      -- The Bridge was updated in the meantime.
+      G_reader_settings:delSetting(BRIDGE_PENDING_KEY)
+    end
+  end
+
+  if found.available or found.bridge then
+    UIManager:nextTick(function()
+      self:showFoundUpdates(found)
+    end)
+    return
   end
 
   local last_check = G_reader_settings:readSetting(LAST_CHECK_KEY, 0)
@@ -73,17 +140,12 @@ function UpdateChecker:checkOnStart()
     G_reader_settings:saveSetting(LAST_CHECK_KEY, os.time())
 
     local response = Backend.checkForUpdates()
-    if response.type == "ERROR" or not response.body.available then
+    if response.type == "ERROR" then
       return
     end
 
-    local update_info = response.body
-    G_reader_settings:saveSetting(PENDING_KEY, {
-      current_version = update_info.current_version,
-      latest_version = update_info.latest_version,
-      auto_installable = update_info.auto_installable,
-    })
-    self:showUpdateDialog(update_info)
+    rememberUpdates(response.body)
+    self:showFoundUpdates(response.body)
   end)
 end
 
@@ -108,15 +170,16 @@ function UpdateChecker:_checkForUpdates()
 
   --- @type UpdateInfo
   local update_info = response.body
-  if not update_info.available then
-    G_reader_settings:delSetting(PENDING_KEY)
+  rememberUpdates(update_info)
+
+  if not update_info.available and not update_info.bridge then
     UIManager:show(InfoMessage:new {
       text = _("You're running the latest version!")
     })
     return
   end
 
-  self:showUpdateDialog(update_info)
+  self:showFoundUpdates(update_info)
 end
 
 --- Shows the dialog offering the given update.
