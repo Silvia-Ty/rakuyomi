@@ -912,7 +912,9 @@ function ChapterListing:downloadChapter(chapter, download_job, callback, retried
     logger.info("Waited ", time.to_ms(time.since(start_time)), "ms for download job to finish.")
 
     if #response.body[2] > 0 then
-      logger.err("Download job errors: ", response.body[1])
+      -- The server logs every failed page; this line names the chapter.
+      logger.err("Download job errors:", #response.body[2], "of the pages failed in chapter",
+        chapter.id, "of", chapter.manga_id, "from", chapter.source_id)
 
       self:showDownloadErrorsDialog(chapter, response.body[2], manga_path, callback)
 

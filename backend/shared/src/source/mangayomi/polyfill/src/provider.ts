@@ -8,8 +8,10 @@ export class MProvider {
     get supportsLatest(): boolean {
         throw new Error("supportsLatest not implemented");
     }
+    // Optional: an extension without its own headers sends none, as in the
+    // app. Errors of an extension's own `getHeaders` still reach the host.
     getHeaders(_url: string): Record<string, string> {
-        throw new Error("getHeaders not implemented");
+        return {};
     }
     async getPopular(_page: number): Promise<unknown> {
         throw new Error("getPopular not implemented");

@@ -62,6 +62,22 @@ struct ProbeCache {
     props_json: String,
 }
 
+/// The absolute URL of a plugin path on the plugin's site. Plugins write
+/// `site` with or without a trailing `/` and paths with or without a
+/// leading one, so the two are joined with exactly one `/`; an absolute
+/// URL is kept as it is.
+fn site_url(site: &str, path: &str) -> Option<Url> {
+    if let Ok(url) = Url::parse(path) {
+        return Some(url);
+    }
+    Url::parse(&format!(
+        "{}/{}",
+        site.trim_end_matches('/'),
+        path.trim_start_matches('/')
+    ))
+    .ok()
+}
+
 fn probe_cache_path(path: &Path) -> PathBuf {
     let name = path
         .file_name()
@@ -489,14 +505,16 @@ impl LnReaderSource {
     }
 
     /// Resolves a path to an absolute URL the way the app does
-    /// (`resolveUrl`, falling back to `site + path`).
+    /// (`resolveUrl`, falling back to the path on the site).
     fn resolve_url(&self, state: &ProbedLnReader, path: &str, is_novel: bool) -> Option<Url> {
-        let out = Self::invoke_with(state, "resolveUrl", &json!([path, is_novel]))
+        match Self::invoke_with(state, "resolveUrl", &json!([path, is_novel]))
             .log_ok("lnreader resolveUrl")
             .and_then(|v| v.as_str().map(|s| s.to_string()))
             .filter(|s| !s.is_empty())
-            .unwrap_or_else(|| format!("{}{}", state.props.site, path));
-        Url::parse(&out).ok()
+        {
+            Some(out) => Url::parse(&out).ok(),
+            None => site_url(&state.props.site, path),
+        }
     }
 
     /// Resolves a manga cover URL. Absolute URLs are kept as-is; relative
@@ -507,10 +525,7 @@ impl LnReaderSource {
         if Url::parse(&cover).is_ok() {
             return Some(cover);
         }
-        let path = cover.trim_start_matches('/');
-        Url::parse(&format!("{}{}", state.props.site, path))
-            .ok()
-            .map(|u| u.to_string())
+        site_url(&state.props.site, &cover).map(|u| u.to_string())
     }
 
     /// Converts a plugin manga, resolving its cover URL.
@@ -593,12 +608,12 @@ impl LnReaderSource {
         // Resolve each chapter path to an absolute URL; the downloader uses it
         // as the base URL for the images inside the chapter HTML. This mirrors
         // the app's `chapterPathToUrl`: `resolveUrl` when the plugin defines
-        // it, `site + path` otherwise.
+        // it, the path on the site otherwise.
         for chapter in out.iter_mut() {
             let url = if state.props.has_resolve_url {
                 self.resolve_url(&state, &chapter.key, false)
             } else {
-                Url::parse(&format!("{}{}", state.props.site, chapter.key)).ok()
+                site_url(&state.props.site, &chapter.key)
             };
             chapter.url = url.map(|u| u.to_string());
         }
@@ -813,6 +828,29 @@ fn setting_to_json(value: &SourceSettingValue) -> Value {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn site_url_joins_with_one_slash() {
+        let expected = "https://novelarchive.cc/api/novels/1.jpg";
+        for (site, path) in [
+            ("https://novelarchive.cc", "/api/novels/1.jpg"),
+            ("https://novelarchive.cc", "api/novels/1.jpg"),
+            ("https://novelarchive.cc/", "/api/novels/1.jpg"),
+            ("https://novelarchive.cc/", "api/novels/1.jpg"),
+        ] {
+            assert_eq!(
+                site_url(site, path).unwrap().as_str(),
+                expected,
+                "{site} + {path}"
+            );
+        }
+        assert_eq!(
+            site_url("https://a.example", "https://cdn.example/c.jpg")
+                .unwrap()
+                .as_str(),
+            "https://cdn.example/c.jpg"
+        );
+    }
 
     #[test]
     fn test_probe_cache_path_uses_lnreader_suffix() {
