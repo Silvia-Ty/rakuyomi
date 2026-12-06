@@ -21,12 +21,17 @@ Changes:
 - Settings reorganised and easier to read
 - Automatic update check, with a hint when the Bridge is outdated
 - Option to open rakuyomi when KOReader starts (replaces startrakuyomi)
+- Search over all sources runs in the background; sources are ordered by a score of how well they work, failing ones are skipped and can be searched anyway
+- Cloudflare checks are passed in a browser window of the Bridge: only for actions in a single source, one window at a time, closed again when the action is cancelled or KOReader is closed. A search over many sources shows "Cloudflare check needed" instead
+- Clearer source errors; more Tachiyomi/Mihon (Keiyoushi) extensions work
+- Chapter lists stay in order; installed sources can be sorted by name, points or language
+- `rakuyomi.log` records how long every request and source call took (capped at 5 MB)
 - Small fixes
 
 ## Installation (Android)
 
 1. Install the Bridge app from the [Bridge releases](https://github.com/Silvia-Ty/rakuyomi_bridge/releases): `androidApp-release-unsigned-signed.apk` (Android 5+) or `androidHeadless-release-unsigned-signed.apk` (Android 4.3+). Use this fork's Bridge; the upstream Bridge is built for the upstream plugin.
-2. Open the Bridge, allow storage and notification access and start the server.
+2. Open the Bridge, allow storage and notification access and start the server. For Cloudflare checks, also allow "Display over other apps" for the Bridge (it asks for it).
 3. Download `rakuyomi-android.zip` from the [releases](https://github.com/Silvia-Ty/rakuyomi/releases) and unzip it into `koreader/plugins/`, so that `koreader/plugins/rakuyomi.koplugin` exists.
 4. Restart KOReader. Rakuyomi is in the menu under the magnifying glass.
 
