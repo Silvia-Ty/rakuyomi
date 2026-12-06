@@ -1,3 +1,17 @@
+# [1.47.0](https://github.com/Silvia-Ty/rakuyomi/compare/v1.46.0...v1.47.0) (2026-12-06)
+
+
+### Bug Fixes
+
+* keep chapter lists in order ([f1bb0c5](https://github.com/Silvia-Ty/rakuyomi/commit/f1bb0c59ca016402927eb599228ffbdeb257a675))
+* page text in the list footer no longer overlaps the arrows ([37d7fb3](https://github.com/Silvia-Ty/rakuyomi/commit/37d7fb37f4200396df2eb26ea06fe8ebf16d326e))
+
+
+### Features
+
+* pass Cloudflare checks in the Bridge browser ([92a90ca](https://github.com/Silvia-Ty/rakuyomi/commit/92a90ca19d874fd83557c27c584c7c83fa6743ed))
+* sort installed sources by name, points or language ([689f617](https://github.com/Silvia-Ty/rakuyomi/commit/689f617a7d94f74f3a56ae0f16e494ef97b24261))
+
 # [1.46.0](https://github.com/Silvia-Ty/rakuyomi/compare/v1.45.1...v1.46.0) (2026-12-06)
 
 
