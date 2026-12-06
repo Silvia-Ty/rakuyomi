@@ -21,12 +21,11 @@ Changes:
 - Settings reorganised and easier to read
 - Automatic update check, with a hint when the Bridge is outdated
 - Option to open rakuyomi when KOReader starts (replaces startrakuyomi)
-- Search over all sources runs in the background; sources are ordered by a score of how well they work, failing ones are skipped and can be searched anyway
-- Cloudflare checks are passed in a browser window of the Bridge: only for actions in a single source, one window at a time, closed again when the action is cancelled or KOReader is closed. A search over many sources shows "Cloudflare check needed" instead
+- Search over all sources runs in the background
+- Cloudflare checks are passed in a browser window of the Bridge
 - The Telegram cookie sync bot is removed; the Bridge browser replaces it
 - Clearer source errors; more Tachiyomi/Mihon (Keiyoushi) extensions work
 - Chapter lists stay in order; installed sources can be sorted by name, points or language
-- `rakuyomi.log` records how long every request and source call took (capped at 5 MB)
 - Small fixes
 
 ## Installation (Android)
