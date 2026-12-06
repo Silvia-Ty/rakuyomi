@@ -94,8 +94,8 @@ msgstr "章を検索する"
 
 #: ../ChapterListPopup.lua:359 ../ChapterListPopup.lua:389
 #: ../ChapterListing.lua:729 ../ChapterListing.lua:1262
-#: ../ChapterListing.lua:1339 ../CookieSyncView.lua:278
-#: ../CookieSyncView.lua:423 ../LibraryView.lua:791 ../LibraryView.lua:1173
+#: ../ChapterListing.lua:1339
+#: ../LibraryView.lua:791 ../LibraryView.lua:1173
 #: ../LibraryView.lua:1221 ../NotificationView.lua:162
 #: ../PlaylistDialog.lua:133 ../PlaylistDialog.lua:253 ../TrackingMenu.lua:239
 #: ../TrackingMenu.lua:374 ../widgets/SettingItemValue.lua:207
@@ -402,162 +402,9 @@ msgstr "すべてのチャプターをダウンロード中、しばらくかか
 msgid "Tap outside this message to cancel."
 msgstr "メッセージの外側をタップしてキャンセル。"
 
-#: ../CookieSyncView.lua:58 ../LibraryView.lua:1025
-msgid "Cookie Sync"
-msgstr "クッキー同期"
-
-#: ../CookieSyncView.lua:164
-msgid "Unable to fetch cookie sync status."
-msgstr "Cookie 同期ステータスを取得できません。"
-
-#: ../CookieSyncView.lua:183
-msgid "Device paired as: "
-msgstr "デバイスは次のようにペアリングされています:"
-
-#: ../CookieSyncView.lua:185
-msgid "Chat ID: "
-msgstr "チャットID:"
-
-#: ../CookieSyncView.lua:187
-msgid "Cached domains: "
-msgstr "キャッシュされたドメイン:"
-
-#: ../CookieSyncView.lua:190
-msgid "Not paired. Use 'Pair Device' to link this device to your Telegram bot."
-msgstr "ペアリングされていません。 "
-
-#: ../CookieSyncView.lua:214
-msgid "Sync Cookies Now"
-msgstr "今すぐ Cookie を同期する"
-
-#: ../CookieSyncView.lua:225
-msgid "View Cached Cookies"
-msgstr "キャッシュされた Cookie を表示する"
-
-#: ../CookieSyncView.lua:236
-msgid "Unpair Device"
-msgstr "デバイスのペアリングを解除する"
-
-#: ../CookieSyncView.lua:255
-msgid "Pair Device"
-msgstr "デバイスをペアリングする"
-
-#: ../CookieSyncView.lua:270
-msgid "Enter Telegram Bot Server URL"
-msgstr "Telegram ボット サーバーの URL を入力してください"
-
-#: ../CookieSyncView.lua:271
-msgid "Enter the URL of your Telegram Bot server. You will get a pairing code to send to the bot."
-msgstr ""
-
-#: ../CookieSyncView.lua:274
-msgid "https://your-bot.deno.dev"
-msgstr "https://your-bot.deno.dev"
-
-#: ../CookieSyncView.lua:284
-msgid "Generate Code"
-msgstr "コードの生成"
-
-#: ../CookieSyncView.lua:305
-msgid "Generating pairing code..."
-msgstr "ペアリング コードを生成しています..."
-
-#: ../CookieSyncView.lua:317
-msgid "Failed to generate pairing code: "
-msgstr "ペアリング コードの生成に失敗しました:"
-
-#: ../CookieSyncView.lua:325
-msgid "Pairing Code: "
-msgstr "ペアリングコード:"
-
-#: ../CookieSyncView.lua:326
-msgid "1. Open Telegram on your Android phone"
-msgstr "1. Android スマートフォンで Telegram を開きます"
-
-#: ../CookieSyncView.lua:327
-msgid "2. Send this command to the bot:"
-msgstr "2. 次のコマンドをボットに送信します。"
-
-#: ../CookieSyncView.lua:328
-msgid "DEVICE_NAME"
-msgstr "DEVICE_NAME"
-
-#: ../CookieSyncView.lua:329
-msgid "(Replace DEVICE_NAME with a name for this device, e.g. kindle_bedroom)"
-msgstr "(DEVICE_NAME をこのデバイスの名前に置き換えます (例: kindle_bedroom))"
-
-#: ../CookieSyncView.lua:330
-msgid "3. Come back here and tap 'Check Pairing'"
-msgstr "3. ここに戻って「ペアリングを確認」をタップします"
-
-#: ../CookieSyncView.lua:334
-msgid "Check Pairing"
-msgstr "ペアリングを確認する"
-
-#: ../CookieSyncView.lua:338 ../CookieSyncView.lua:375
 #: ../OfflineAlertDialog.lua:54
 msgid "Close"
 msgstr "閉じる"
-
-#: ../CookieSyncView.lua:344
-msgid "Checking pairing status..."
-msgstr "ペアリング状態を確認しています..."
-
-#: ../CookieSyncView.lua:356
-msgid "Failed to check pairing: "
-msgstr "ペアリングの確認に失敗しました:"
-
-#: ../CookieSyncView.lua:363
-msgid "Device paired successfully as: "
-msgstr "デバイスは次のように正常にペアリングされました:"
-
-#: ../CookieSyncView.lua:368
-msgid "Not paired yet. Make sure you sent the /link command to the Telegram bot. Try again?"
-msgstr ""
-
-#: ../CookieSyncView.lua:371
-msgid "Check Again"
-msgstr "もう一度確認してください"
-
-#: ../CookieSyncView.lua:382 ../LibraryView.lua:1040
-msgid "Syncing cookies..."
-msgstr "クッキーを同期中..."
-
-#: ../CookieSyncView.lua:394 ../LibraryView.lua:1049
-msgid "Failed to sync cookies: "
-msgstr "Cookie を同期できませんでした:"
-
-#: ../CookieSyncView.lua:401 ../LibraryView.lua:1055
-msgid " domain(s)."
-msgstr "ドメイン。"
-
-#: ../CookieSyncView.lua:401 ../LibraryView.lua:1055
-msgid "Synced cookies for "
-msgstr "同期された Cookie"
-
-#: ../CookieSyncView.lua:408
-msgid "Unpair this device? This will clear all synced cookies."
-msgstr "このデバイスのペアリングを解除しますか?"
-
-#: ../CookieSyncView.lua:409
-msgid "Unpair"
-msgstr "ペアリングを解除する"
-
-#: ../CookieSyncView.lua:414
-msgid "Failed to unpair: "
-msgstr "ペアリングを解除できませんでした:"
-
-#: ../CookieSyncView.lua:419
-msgid "Device unpaired."
-msgstr "デバイスのペアリングが解除されました。"
-
-#: ../CookieSyncView.lua:432
-msgid "Failed to list cookies: "
-msgstr "Cookie をリストできませんでした:"
-
-#: ../CookieSyncView.lua:445
-msgid "No cookies cached."
-msgstr "Cookie はキャッシュされません。"
 
 #: ../DownloadUnreadChaptersJobDialog.lua:6
 msgid "Downloading chapters, this will take a while…"
@@ -750,10 +597,6 @@ msgstr "データベースがサーバーに同期されました！"
 #: ../LibraryView.lua:1014
 msgid "Sync completed!"
 msgstr "同期完了！"
-
-#: ../LibraryView.lua:1032
-msgid "Sync Cookies"
-msgstr "Cookieを同期する"
 
 #: ../LibraryView.lua:1062
 msgid "System resources"
@@ -1055,18 +898,6 @@ msgstr "デフォルトとして設定"
 #: ../MangaSearchResults.lua:30
 msgid "Search results..."
 msgstr "検索結果..."
-
-#: ../MangaSearchResults.lua:158
-msgid "Next page"
-msgstr "次のページ"
-
-#: ../MangaSearchResults.lua:210 ../MangaSearchResults.lua:270
-msgid "Searching for"
-msgstr "検索中："
-
-#: ../MangaSearchResults.lua:215 ../MangaSearchResults.lua:276
-msgid "Search cancelled."
-msgstr "検索をキャンセルしました。"
 
 #: ../NotificationView.lua:37
 msgid "Notification"
@@ -1433,10 +1264,6 @@ msgstr "HTTP、HTTPS、または SOCKS5 プロキシ"
 msgid "Proxy URL must start with http://, https://, or socks5://"
 msgstr "プロキシ URL は http://、https://、または sock5:// で始まる必要があります"
 
-#: ../Settings.lua:469
-msgid "Sync & Updates"
-msgstr "同期と更新"
-
 #: ../Settings.lua:475
 msgid "WebDAV Sync"
 msgstr "WebDAV同期"
@@ -1496,10 +1323,6 @@ msgstr "チャプターのダウンロードの進行状況を表示する"
 #: ../Settings.lua:540
 msgid "Logging"
 msgstr "ロギング"
-
-#: ../Settings.lua:546
-msgid "Disable logging"
-msgstr "ロギングを無効にする"
 
 #: ../Settings.lua:733
 msgid "Failed to test proxy"
@@ -1654,10 +1477,6 @@ msgstr "式守リフレッシュトークンを貼り付けます"
 msgid "Paste Bangumi refresh token"
 msgstr "バングミリフレッシュトークンを貼り付けます"
 
-#: ../TrackingSettings.lua:128
-msgid "Paste MangaBaka refresh token"
-msgstr "MangaBaka リフレッシュ トークンを貼り付けます"
-
 #: ../TrackingSettings.lua:129
 msgid "Paste MangaBaka API Key (mb-...)"
 msgstr "マンガバカ API キー (mb-...) を貼り付けます"
@@ -1750,11 +1569,6 @@ msgstr "後で"
 #: ../UpdateChecker.lua:63
 msgid "Update Now"
 msgstr "今すぐ更新"
-
-#: ../UpdateChecker.lua:73
-#, lua-format
-msgid "is available. You're currently running version "
-msgstr "が利用可能です。現在のバージョン："
 
 #: ../UpdateChecker.lua:74
 #, lua-format

@@ -1,3 +1,4 @@
+#[cfg(not(target_os = "android"))]
 use shared::log_err::LogErr;
 use std::path::PathBuf;
 

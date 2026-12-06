@@ -29,10 +29,6 @@ impl std::fmt::Display for OAuthService {
 #[derive(Debug, Serialize)]
 struct CreateSessionRequest {
     service: OAuthService,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    chat_id: Option<i64>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    device_name: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -78,15 +74,9 @@ pub struct OAuthTokens {
 pub async fn start_oauth_session(
     server_url: &str,
     service: OAuthService,
-    chat_id: Option<i64>,
-    device_name: Option<String>,
 ) -> anyhow::Result<CreateSessionResponse> {
     let url = format!("{}/api/oauth/session", server_url.trim_end_matches('/'));
-    let body = CreateSessionRequest {
-        service,
-        chat_id,
-        device_name,
-    };
+    let body = CreateSessionRequest { service };
 
     let client = client_builder()
         .timeout(std::time::Duration::from_secs(15))
@@ -115,7 +105,6 @@ pub async fn start_oauth_session(
 pub async fn poll_oauth_status(
     server_url: &str,
     session_id: &str,
-    api_token: Option<&str>,
 ) -> anyhow::Result<PollSessionResponse> {
     let url = format!(
         "{}/api/oauth/status/{}",
@@ -123,16 +112,8 @@ pub async fn poll_oauth_status(
         session_id
     );
 
-    let mut client_builder = client_builder().timeout(std::time::Duration::from_secs(10));
-    if let Some(token) = api_token {
-        client_builder =
-            client_builder.default_headers(reqwest::header::HeaderMap::from_iter(vec![(
-                reqwest::header::AUTHORIZATION,
-                reqwest::header::HeaderValue::from_str(&format!("Bearer {token}"))
-                    .context("invalid API token")?,
-            )]));
-    }
-    let client = client_builder
+    let client = client_builder()
+        .timeout(std::time::Duration::from_secs(10))
         .build()
         .context("failed to build HTTP client")?;
 

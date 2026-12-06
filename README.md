@@ -23,6 +23,7 @@ Changes:
 - Option to open rakuyomi when KOReader starts (replaces startrakuyomi)
 - Search over all sources runs in the background; sources are ordered by a score of how well they work, failing ones are skipped and can be searched anyway
 - Cloudflare checks are passed in a browser window of the Bridge: only for actions in a single source, one window at a time, closed again when the action is cancelled or KOReader is closed. A search over many sources shows "Cloudflare check needed" instead
+- The Telegram cookie sync bot is removed; the Bridge browser replaces it
 - Clearer source errors; more Tachiyomi/Mihon (Keiyoushi) extensions work
 - Chapter lists stay in order; installed sources can be sorted by name, points or language
 - `rakuyomi.log` records how long every request and source call took (capped at 5 MB)
@@ -128,24 +129,6 @@ This fork:
 ## Installation & Usage
 
 For detailed installation and usage instructions, please check out the [Installation](https://yuuki-kagura.github.io/rakuyomi/user-guide/installation/README.html) and [Quickstart](https://yuuki-kagura.github.io/rakuyomi/user-guide/quickstart) sections on our user guide!
-
-## Cookie Sync Bot
-
-Rakuyomi includes a Telegram bot for syncing Cloudflare cookies from your Android browser to your e-reader.
-
-### Setup
-
-1. Open Telegram and start the bot: [t.me/rakuyomi_bot](https://t.me/rakuyomi_bot) (or your self-hosted instance)
-2. In KOReader, go to **Rakuyomi → Settings → Cookie Sync**
-3. Tap **Pair Device** → enter the bot URL → send `/link CODE NAME` to the bot
-4. Install [Get cookies.txt LOCALLY](https://chromewebstore.google.com/detail/get-cookiestxt-locally/cclelndahbckbenkjhflpdbgdldlbecc) in Kiwi Browser
-5. When a source returns 403, export cookies via the extension and paste the JSON array into the bot chat
-
-The Rust backend automatically syncs cookies on 403 and retries. If the retry also fails, the bot sends a notification so you know to refresh cookies.
-
-### Self-hosting
-
-See [telegram-cookie-bot/README.md](telegram-cookie-bot/README.md) for deployment instructions.
 
 ## Contributing
 

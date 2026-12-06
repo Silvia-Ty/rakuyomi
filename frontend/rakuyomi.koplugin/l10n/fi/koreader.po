@@ -89,8 +89,8 @@ msgstr "Etsi lukuja"
 
 #: ../ChapterListPopup.lua:359 ../ChapterListPopup.lua:389
 #: ../ChapterListing.lua:729 ../ChapterListing.lua:1262
-#: ../ChapterListing.lua:1339 ../CookieSyncView.lua:278
-#: ../CookieSyncView.lua:423 ../LibraryView.lua:791 ../LibraryView.lua:1173
+#: ../ChapterListing.lua:1339
+#: ../LibraryView.lua:791 ../LibraryView.lua:1173
 #: ../LibraryView.lua:1221 ../NotificationView.lua:162
 #: ../PlaylistDialog.lua:133 ../PlaylistDialog.lua:253 ../TrackingMenu.lua:239
 #: ../TrackingMenu.lua:374 ../widgets/SettingItemValue.lua:207
@@ -397,162 +397,9 @@ msgstr "Ladataan kaikkia lukuja, tämä kestää jonkin aikaa… ("
 msgid "Tap outside this message to cancel."
 msgstr "Peruuta napauttamalla tämän viestin ulkopuolella."
 
-#: ../CookieSyncView.lua:58 ../LibraryView.lua:1025
-msgid "Cookie Sync"
-msgstr "Evästeiden synkronointi"
-
-#: ../CookieSyncView.lua:164
-msgid "Unable to fetch cookie sync status."
-msgstr "Evästeiden synkronoinnin tilaa ei voi noutaa."
-
-#: ../CookieSyncView.lua:183
-msgid "Device paired as: "
-msgstr "Laite pariksi liitetty seuraavasti:"
-
-#: ../CookieSyncView.lua:185
-msgid "Chat ID: "
-msgstr "Chat ID:"
-
-#: ../CookieSyncView.lua:187
-msgid "Cached domains: "
-msgstr "Välimuistissa olevat verkkotunnukset:"
-
-#: ../CookieSyncView.lua:190
-msgid "Not paired. Use 'Pair Device' to link this device to your Telegram bot."
-msgstr "Ei pariksi. "
-
-#: ../CookieSyncView.lua:214
-msgid "Sync Cookies Now"
-msgstr "Synkronoi evästeet nyt"
-
-#: ../CookieSyncView.lua:225
-msgid "View Cached Cookies"
-msgstr "Näytä välimuistissa olevat evästeet"
-
-#: ../CookieSyncView.lua:236
-msgid "Unpair Device"
-msgstr "Pura laitepari"
-
-#: ../CookieSyncView.lua:255
-msgid "Pair Device"
-msgstr "Yhdistä laite"
-
-#: ../CookieSyncView.lua:270
-msgid "Enter Telegram Bot Server URL"
-msgstr "Anna Telegram Bot -palvelimen URL-osoite"
-
-#: ../CookieSyncView.lua:271
-msgid "Enter the URL of your Telegram Bot server. You will get a pairing code to send to the bot."
-msgstr ""
-
-#: ../CookieSyncView.lua:274
-msgid "https://your-bot.deno.dev"
-msgstr "https://your-bot.deno.dev"
-
-#: ../CookieSyncView.lua:284
-msgid "Generate Code"
-msgstr "Luo koodi"
-
-#: ../CookieSyncView.lua:305
-msgid "Generating pairing code..."
-msgstr "Luodaan pariliitoskoodia..."
-
-#: ../CookieSyncView.lua:317
-msgid "Failed to generate pairing code: "
-msgstr "Pariliitoskoodin luominen epäonnistui:"
-
-#: ../CookieSyncView.lua:325
-msgid "Pairing Code: "
-msgstr "Pariliitoskoodi:"
-
-#: ../CookieSyncView.lua:326
-msgid "1. Open Telegram on your Android phone"
-msgstr "1. Avaa Telegram Android-puhelimellasi"
-
-#: ../CookieSyncView.lua:327
-msgid "2. Send this command to the bot:"
-msgstr "2. Lähetä tämä komento botille:"
-
-#: ../CookieSyncView.lua:328
-msgid "DEVICE_NAME"
-msgstr "DEVICE_NAME"
-
-#: ../CookieSyncView.lua:329
-msgid "(Replace DEVICE_NAME with a name for this device, e.g. kindle_bedroom)"
-msgstr "(Korvaa DEVICE_NAME tämän laitteen nimellä, esim. kindle_bedroom)"
-
-#: ../CookieSyncView.lua:330
-msgid "3. Come back here and tap 'Check Pairing'"
-msgstr "3. Palaa tänne ja napauta Tarkista pariliitos."
-
-#: ../CookieSyncView.lua:334
-msgid "Check Pairing"
-msgstr "Tarkista pariliitos"
-
-#: ../CookieSyncView.lua:338 ../CookieSyncView.lua:375
 #: ../OfflineAlertDialog.lua:54
 msgid "Close"
 msgstr "Lähellä"
-
-#: ../CookieSyncView.lua:344
-msgid "Checking pairing status..."
-msgstr "Tarkistetaan pariliitoksen tilaa..."
-
-#: ../CookieSyncView.lua:356
-msgid "Failed to check pairing: "
-msgstr "Pariliitoksen tarkistaminen epäonnistui:"
-
-#: ../CookieSyncView.lua:363
-msgid "Device paired successfully as: "
-msgstr "Laitteen pariliitos onnistui seuraavasti:"
-
-#: ../CookieSyncView.lua:368
-msgid "Not paired yet. Make sure you sent the /link command to the Telegram bot. Try again?"
-msgstr ""
-
-#: ../CookieSyncView.lua:371
-msgid "Check Again"
-msgstr "Tarkista uudelleen"
-
-#: ../CookieSyncView.lua:382 ../LibraryView.lua:1040
-msgid "Syncing cookies..."
-msgstr "Synkronoidaan evästeitä..."
-
-#: ../CookieSyncView.lua:394 ../LibraryView.lua:1049
-msgid "Failed to sync cookies: "
-msgstr "Evästeiden synkronointi epäonnistui:"
-
-#: ../CookieSyncView.lua:401 ../LibraryView.lua:1055
-msgid " domain(s)."
-msgstr "verkkotunnukset."
-
-#: ../CookieSyncView.lua:401 ../LibraryView.lua:1055
-msgid "Synced cookies for "
-msgstr "Synkronoidut evästeet kohteelle"
-
-#: ../CookieSyncView.lua:408
-msgid "Unpair this device? This will clear all synced cookies."
-msgstr "Poistetaanko laitepari? "
-
-#: ../CookieSyncView.lua:409
-msgid "Unpair"
-msgstr "Poista pariliitos"
-
-#: ../CookieSyncView.lua:414
-msgid "Failed to unpair: "
-msgstr "Parin purkaminen epäonnistui:"
-
-#: ../CookieSyncView.lua:419
-msgid "Device unpaired."
-msgstr "Laite on paritettu."
-
-#: ../CookieSyncView.lua:432
-msgid "Failed to list cookies: "
-msgstr "Evästeiden luettelointi epäonnistui:"
-
-#: ../CookieSyncView.lua:445
-msgid "No cookies cached."
-msgstr "Välimuistissa ei ole evästeitä."
 
 #: ../DownloadUnreadChaptersJobDialog.lua:6
 msgid "Downloading chapters, this will take a while…"
@@ -745,10 +592,6 @@ msgstr "Tietokanta on synkronoitu palvelimelle!"
 #: ../LibraryView.lua:1014
 msgid "Sync completed!"
 msgstr "Synkronointi valmis!"
-
-#: ../LibraryView.lua:1032
-msgid "Sync Cookies"
-msgstr "Synkronoi evästeet"
 
 #: ../LibraryView.lua:1062
 msgid "System resources"
@@ -1049,18 +892,6 @@ msgstr "Aseta oletukseksi"
 #: ../MangaSearchResults.lua:30
 msgid "Search results..."
 msgstr "Hakutulokset..."
-
-#: ../MangaSearchResults.lua:158
-msgid "Next page"
-msgstr "Seuraava sivu"
-
-#: ../MangaSearchResults.lua:210 ../MangaSearchResults.lua:270
-msgid "Searching for"
-msgstr "Etsitään"
-
-#: ../MangaSearchResults.lua:215 ../MangaSearchResults.lua:276
-msgid "Search cancelled."
-msgstr "Haku peruttu."
 
 #: ../NotificationView.lua:37
 msgid "Notification"
@@ -1427,10 +1258,6 @@ msgstr "HTTP-, HTTPS- tai SOCKS5-välityspalvelin"
 msgid "Proxy URL must start with http://, https://, or socks5://"
 msgstr "Välityspalvelimen URL-osoitteen alussa on oltava http://, https:// tai socks5://"
 
-#: ../Settings.lua:469
-msgid "Sync & Updates"
-msgstr "Synkronointi ja päivitykset"
-
 #: ../Settings.lua:475
 msgid "WebDAV Sync"
 msgstr "WebDAV-synkronointi"
@@ -1490,10 +1317,6 @@ msgstr "Näytä luvun latauksen edistyminen"
 #: ../Settings.lua:540
 msgid "Logging"
 msgstr "Kirjaaminen"
-
-#: ../Settings.lua:546
-msgid "Disable logging"
-msgstr "Poista kirjaus käytöstä"
 
 #: ../Settings.lua:733
 msgid "Failed to test proxy"
@@ -1648,10 +1471,6 @@ msgstr "Liitä Shikimori-päivitystunnus"
 msgid "Paste Bangumi refresh token"
 msgstr "Liitä Bangumin virkistystunnus"
 
-#: ../TrackingSettings.lua:128
-msgid "Paste MangaBaka refresh token"
-msgstr "Liitä MangaBaka-päivitystunnus"
-
 #: ../TrackingSettings.lua:129
 msgid "Paste MangaBaka API Key (mb-...)"
 msgstr "Liitä MangaBaka API Key (mb-...)"
@@ -1744,11 +1563,6 @@ msgstr "Myöhemmin"
 #: ../UpdateChecker.lua:63
 msgid "Update Now"
 msgstr "Päivitä nyt"
-
-#: ../UpdateChecker.lua:73
-#, lua-format
-msgid "is available. You're currently running version "
-msgstr "on saatavilla. "
 
 #: ../UpdateChecker.lua:74
 #, lua-format

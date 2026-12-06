@@ -89,8 +89,8 @@ msgstr "Search chapters"
 
 #: ../ChapterListPopup.lua:359 ../ChapterListPopup.lua:389
 #: ../ChapterListing.lua:729 ../ChapterListing.lua:1262
-#: ../ChapterListing.lua:1339 ../CookieSyncView.lua:278
-#: ../CookieSyncView.lua:423 ../LibraryView.lua:791 ../LibraryView.lua:1173
+#: ../ChapterListing.lua:1339
+#: ../LibraryView.lua:791 ../LibraryView.lua:1173
 #: ../LibraryView.lua:1221 ../NotificationView.lua:162
 #: ../PlaylistDialog.lua:133 ../PlaylistDialog.lua:253 ../TrackingMenu.lua:239
 #: ../TrackingMenu.lua:374 ../widgets/SettingItemValue.lua:207
@@ -397,162 +397,9 @@ msgstr "Преузимање свих поглавља, ово ће потрај
 msgid "Tap outside this message to cancel."
 msgstr "Додирните изван ове поруке да бисте отказали."
 
-#: ../CookieSyncView.lua:58 ../LibraryView.lua:1025
-msgid "Cookie Sync"
-msgstr "Цоокие Синц"
-
-#: ../CookieSyncView.lua:164
-msgid "Unable to fetch cookie sync status."
-msgstr "Није могуће преузети статус синхронизације колачића."
-
-#: ../CookieSyncView.lua:183
-msgid "Device paired as: "
-msgstr "Уређај упарен као:"
-
-#: ../CookieSyncView.lua:185
-msgid "Chat ID: "
-msgstr "ИД ћаскања:"
-
-#: ../CookieSyncView.lua:187
-msgid "Cached domains: "
-msgstr "Кеширани домени:"
-
-#: ../CookieSyncView.lua:190
-msgid "Not paired. Use 'Pair Device' to link this device to your Telegram bot."
-msgstr "Није упарено. "
-
-#: ../CookieSyncView.lua:214
-msgid "Sync Cookies Now"
-msgstr "Сада синхронизујте колачиће"
-
-#: ../CookieSyncView.lua:225
-msgid "View Cached Cookies"
-msgstr "Прикажи кеширане колачиће"
-
-#: ../CookieSyncView.lua:236
-msgid "Unpair Device"
-msgstr "Прекини упаривање уређаја"
-
-#: ../CookieSyncView.lua:255
-msgid "Pair Device"
-msgstr "Упарите уређај"
-
-#: ../CookieSyncView.lua:270
-msgid "Enter Telegram Bot Server URL"
-msgstr "Унесите УРЛ Телеграм бот сервера"
-
-#: ../CookieSyncView.lua:271
-msgid "Enter the URL of your Telegram Bot server. You will get a pairing code to send to the bot."
-msgstr ""
-
-#: ../CookieSyncView.lua:274
-msgid "https://your-bot.deno.dev"
-msgstr "хттпс://иоур-бот.дено.дев"
-
-#: ../CookieSyncView.lua:284
-msgid "Generate Code"
-msgstr "Генеришите код"
-
-#: ../CookieSyncView.lua:305
-msgid "Generating pairing code..."
-msgstr "Генерисање кода за упаривање..."
-
-#: ../CookieSyncView.lua:317
-msgid "Failed to generate pairing code: "
-msgstr "Генерисање кода за упаривање није успело:"
-
-#: ../CookieSyncView.lua:325
-msgid "Pairing Code: "
-msgstr "Код за упаривање:"
-
-#: ../CookieSyncView.lua:326
-msgid "1. Open Telegram on your Android phone"
-msgstr "1. Отворите Телеграм на свом Андроид телефону"
-
-#: ../CookieSyncView.lua:327
-msgid "2. Send this command to the bot:"
-msgstr "2. Пошаљите ову команду боту:"
-
-#: ../CookieSyncView.lua:328
-msgid "DEVICE_NAME"
-msgstr "ДЕВИЦЕ_НАМЕ"
-
-#: ../CookieSyncView.lua:329
-msgid "(Replace DEVICE_NAME with a name for this device, e.g. kindle_bedroom)"
-msgstr "(Замените ДЕВИЦЕ_НАМЕ именом за овај уређај, нпр. киндле_бедроом)"
-
-#: ../CookieSyncView.lua:330
-msgid "3. Come back here and tap 'Check Pairing'"
-msgstr "3. Вратите се овде и додирните „Провери упаривање“"
-
-#: ../CookieSyncView.lua:334
-msgid "Check Pairing"
-msgstr "Проверите упаривање"
-
-#: ../CookieSyncView.lua:338 ../CookieSyncView.lua:375
 #: ../OfflineAlertDialog.lua:54
 msgid "Close"
 msgstr "Затвори"
-
-#: ../CookieSyncView.lua:344
-msgid "Checking pairing status..."
-msgstr "Провера статуса упаривања..."
-
-#: ../CookieSyncView.lua:356
-msgid "Failed to check pairing: "
-msgstr "Провера упаривања није успела:"
-
-#: ../CookieSyncView.lua:363
-msgid "Device paired successfully as: "
-msgstr "Уређај је успешно упарен као:"
-
-#: ../CookieSyncView.lua:368
-msgid "Not paired yet. Make sure you sent the /link command to the Telegram bot. Try again?"
-msgstr ""
-
-#: ../CookieSyncView.lua:371
-msgid "Check Again"
-msgstr "Проверите поново"
-
-#: ../CookieSyncView.lua:382 ../LibraryView.lua:1040
-msgid "Syncing cookies..."
-msgstr "Колачићи се синхронизују..."
-
-#: ../CookieSyncView.lua:394 ../LibraryView.lua:1049
-msgid "Failed to sync cookies: "
-msgstr "Синхронизација колачића није успела:"
-
-#: ../CookieSyncView.lua:401 ../LibraryView.lua:1055
-msgid " domain(s)."
-msgstr "домен(е)."
-
-#: ../CookieSyncView.lua:401 ../LibraryView.lua:1055
-msgid "Synced cookies for "
-msgstr "Синхронизовани колачићи за"
-
-#: ../CookieSyncView.lua:408
-msgid "Unpair this device? This will clear all synced cookies."
-msgstr "Желите ли да опозовете упаривање овог уређаја? "
-
-#: ../CookieSyncView.lua:409
-msgid "Unpair"
-msgstr "Унпаир"
-
-#: ../CookieSyncView.lua:414
-msgid "Failed to unpair: "
-msgstr "Упаривање није успело:"
-
-#: ../CookieSyncView.lua:419
-msgid "Device unpaired."
-msgstr "Уређај није упарен."
-
-#: ../CookieSyncView.lua:432
-msgid "Failed to list cookies: "
-msgstr "Листа колачића није успела:"
-
-#: ../CookieSyncView.lua:445
-msgid "No cookies cached."
-msgstr "Нема кешираних колачића."
 
 #: ../DownloadUnreadChaptersJobDialog.lua:6
 msgid "Downloading chapters, this will take a while…"
@@ -745,10 +592,6 @@ msgstr "База података је синхронизована са сер�
 #: ../LibraryView.lua:1014
 msgid "Sync completed!"
 msgstr "Синхронизација је завршена!"
-
-#: ../LibraryView.lua:1032
-msgid "Sync Cookies"
-msgstr "Синц Цоокиес"
 
 #: ../LibraryView.lua:1062
 msgid "System resources"
@@ -1049,18 +892,6 @@ msgstr "Постави као подразумевано"
 #: ../MangaSearchResults.lua:30
 msgid "Search results..."
 msgstr "Резултати претраге..."
-
-#: ../MangaSearchResults.lua:158
-msgid "Next page"
-msgstr "Следећа страница"
-
-#: ../MangaSearchResults.lua:210 ../MangaSearchResults.lua:270
-msgid "Searching for"
-msgstr "У потрази за"
-
-#: ../MangaSearchResults.lua:215 ../MangaSearchResults.lua:276
-msgid "Search cancelled."
-msgstr "Претрага је отказана."
 
 #: ../NotificationView.lua:37
 msgid "Notification"
@@ -1427,10 +1258,6 @@ msgstr "ХТТП, ХТТПС или СОЦКС5 прокси"
 msgid "Proxy URL must start with http://, https://, or socks5://"
 msgstr "УРЛ проксија мора да почиње са хттп://, хттпс:// или соцкс5://"
 
-#: ../Settings.lua:469
-msgid "Sync & Updates"
-msgstr "Синхронизација и ажурирања"
-
 #: ../Settings.lua:475
 msgid "WebDAV Sync"
 msgstr "ВебДАВ Синц"
@@ -1490,10 +1317,6 @@ msgstr "Прикажи напредак преузимања поглавља"
 #: ../Settings.lua:540
 msgid "Logging"
 msgstr "Логгинг"
-
-#: ../Settings.lua:546
-msgid "Disable logging"
-msgstr "Онемогући евидентирање"
 
 #: ../Settings.lua:733
 msgid "Failed to test proxy"
@@ -1648,10 +1471,6 @@ msgstr "Налепите токен за освежавање Шикимори"
 msgid "Paste Bangumi refresh token"
 msgstr "Налепите токен за освежавање Бангумија"
 
-#: ../TrackingSettings.lua:128
-msgid "Paste MangaBaka refresh token"
-msgstr "Налепите токен за освежавање МангаБака"
-
 #: ../TrackingSettings.lua:129
 msgid "Paste MangaBaka API Key (mb-...)"
 msgstr "Налепите МангаБака АПИ кључ (мб-...)"
@@ -1744,11 +1563,6 @@ msgstr "касније"
 #: ../UpdateChecker.lua:63
 msgid "Update Now"
 msgstr "Ажурирајте одмах"
-
-#: ../UpdateChecker.lua:73
-#, lua-format
-msgid "is available. You're currently running version "
-msgstr "је доступан. "
 
 #: ../UpdateChecker.lua:74
 #, lua-format

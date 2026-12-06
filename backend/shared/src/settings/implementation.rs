@@ -41,14 +41,6 @@ impl Settings {
         if same_origin(&self.oauth_server_url, LEGACY_BOT_URL) {
             self.oauth_server_url = default_oauth_server_url();
         }
-
-        if self
-            .cookie_sync_server_url
-            .as_deref()
-            .is_some_and(|url| same_origin(url, LEGACY_BOT_URL))
-        {
-            self.cookie_sync_server_url = Some(default_oauth_server_url());
-        }
     }
 }
 

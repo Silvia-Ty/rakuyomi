@@ -36,7 +36,6 @@ local md5 = require("ffi/sha2").md5
 local DataStorage = require("datastorage")
 local LuaSettings = require("luasettings")
 local NotificationView = require("NotificationView")
-local CookieSyncView = require("CookieSyncView")
 local SortChoice = require("widgets/SortChoice")
 
 local LoadingDialog = require("LoadingDialog")
@@ -904,43 +903,6 @@ function LibraryView:openMenu()
     } },
     {
       {
-        text = Icons.SYNC .. " " .. _("Cookie Sync"),
-        callback = function()
-          UIManager:close(dialog)
-          self:openCookieSyncView()
-        end
-      },
-      {
-        text = Icons.REFRESHING .. " " .. _("Sync Cookies"),
-        enabled_func = function()
-          local resp = Backend.getCookieSyncStatus().body
-          return resp and resp.paired
-        end,
-        callback = function()
-          UIManager:close(dialog)
-          local loading = InfoMessage:new {
-            text = _("Syncing cookies..."),
-            dismissable = false,
-          }
-          UIManager:show(loading)
-          UIManager:forceRePaint()
-          local resp = Backend.syncCookies()
-          UIManager:close(loading)
-          if resp.type == 'ERROR' then
-            UIManager:show(InfoMessage:new {
-              text = _("Failed to sync cookies: ") .. (resp.message or "unknown error"),
-            })
-            return
-          end
-          local count = #(resp.body.domains or {})
-          UIManager:show(InfoMessage:new {
-            text = _("Synced cookies for ") .. count .. _(" domain(s)."),
-          })
-        end
-      },
-    },
-    {
-      {
         text = Icons.INFO .. " " .. _("System resources"),
         callback = function()
           UIManager:close(dialog)
@@ -1537,19 +1499,6 @@ function LibraryView:openTrackingSettings()
 
     TrackingSettings:fetchAndShow(onReturnCallback)
 
-    self:onClose(true)
-  end)
-end
-
-function LibraryView:openCookieSyncView()
-  Trapper:wrap(function()
-    local playlist = self.current_playlist
-    local hide_top = self.hide_top_close
-    CookieSyncView:new {
-      on_return_callback = function()
-        LibraryView:new {}:fetchAndShow(playlist, nil, { hideTopClose = hide_top })
-      end,
-    }:fetchAndShow()
     self:onClose(true)
   end)
 end

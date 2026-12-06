@@ -88,8 +88,8 @@ msgstr "अध्याय खोजें"
 
 #: ../ChapterListPopup.lua:359 ../ChapterListPopup.lua:389
 #: ../ChapterListing.lua:729 ../ChapterListing.lua:1262
-#: ../ChapterListing.lua:1339 ../CookieSyncView.lua:278
-#: ../CookieSyncView.lua:423 ../LibraryView.lua:791 ../LibraryView.lua:1173
+#: ../ChapterListing.lua:1339
+#: ../LibraryView.lua:791 ../LibraryView.lua:1173
 #: ../LibraryView.lua:1221 ../NotificationView.lua:162
 #: ../PlaylistDialog.lua:133 ../PlaylistDialog.lua:253 ../TrackingMenu.lua:239
 #: ../TrackingMenu.lua:374 ../widgets/SettingItemValue.lua:207
@@ -396,162 +396,9 @@ msgstr "सभी अध्यायों को डाउनलोड कर�
 msgid "Tap outside this message to cancel."
 msgstr "रद्द करने के लिए इस संदेश के बाहर टैप करें."
 
-#: ../CookieSyncView.lua:58 ../LibraryView.lua:1025
-msgid "Cookie Sync"
-msgstr "कुकी सिंक"
-
-#: ../CookieSyncView.lua:164
-msgid "Unable to fetch cookie sync status."
-msgstr "कुकी सिंक स्थिति लाने में असमर्थ."
-
-#: ../CookieSyncView.lua:183
-msgid "Device paired as: "
-msgstr "डिवाइस को इस प्रकार जोड़ा गया:"
-
-#: ../CookieSyncView.lua:185
-msgid "Chat ID: "
-msgstr "चैट आईडी:"
-
-#: ../CookieSyncView.lua:187
-msgid "Cached domains: "
-msgstr "कैश्ड डोमेन:"
-
-#: ../CookieSyncView.lua:190
-msgid "Not paired. Use 'Pair Device' to link this device to your Telegram bot."
-msgstr "युग्मित नहीं. "
-
-#: ../CookieSyncView.lua:214
-msgid "Sync Cookies Now"
-msgstr "अभी कुकीज़ सिंक करें"
-
-#: ../CookieSyncView.lua:225
-msgid "View Cached Cookies"
-msgstr "कैश्ड कुकीज़ देखें"
-
-#: ../CookieSyncView.lua:236
-msgid "Unpair Device"
-msgstr "डिवाइस को अनपेयर करें"
-
-#: ../CookieSyncView.lua:255
-msgid "Pair Device"
-msgstr "जोड़ी डिवाइस"
-
-#: ../CookieSyncView.lua:270
-msgid "Enter Telegram Bot Server URL"
-msgstr "टेलीग्राम बॉट सर्वर यूआरएल दर्ज करें"
-
-#: ../CookieSyncView.lua:271
-msgid "Enter the URL of your Telegram Bot server. You will get a pairing code to send to the bot."
-msgstr ""
-
-#: ../CookieSyncView.lua:274
-msgid "https://your-bot.deno.dev"
-msgstr "https://your-bot.deno.dev"
-
-#: ../CookieSyncView.lua:284
-msgid "Generate Code"
-msgstr "कोड जनरेट करें"
-
-#: ../CookieSyncView.lua:305
-msgid "Generating pairing code..."
-msgstr "युग्मन कोड जनरेट किया जा रहा है..."
-
-#: ../CookieSyncView.lua:317
-msgid "Failed to generate pairing code: "
-msgstr "युग्मन कोड जनरेट करने में विफल:"
-
-#: ../CookieSyncView.lua:325
-msgid "Pairing Code: "
-msgstr "युग्मन कोड:"
-
-#: ../CookieSyncView.lua:326
-msgid "1. Open Telegram on your Android phone"
-msgstr "1. अपने एंड्रॉइड फोन पर टेलीग्राम खोलें"
-
-#: ../CookieSyncView.lua:327
-msgid "2. Send this command to the bot:"
-msgstr "2. यह आदेश बॉट को भेजें:"
-
-#: ../CookieSyncView.lua:328
-msgid "DEVICE_NAME"
-msgstr "डिवाइस का नाम"
-
-#: ../CookieSyncView.lua:329
-msgid "(Replace DEVICE_NAME with a name for this device, e.g. kindle_bedroom)"
-msgstr "(इस डिवाइस के लिए DEVICE_NAME को एक नाम से बदलें, जैसे किंडल_बेडरूम)"
-
-#: ../CookieSyncView.lua:330
-msgid "3. Come back here and tap 'Check Pairing'"
-msgstr "3. यहां वापस आएं और 'पेयरिंग जांचें' पर टैप करें"
-
-#: ../CookieSyncView.lua:334
-msgid "Check Pairing"
-msgstr "युग्मन की जाँच करें"
-
-#: ../CookieSyncView.lua:338 ../CookieSyncView.lua:375
 #: ../OfflineAlertDialog.lua:54
 msgid "Close"
 msgstr "बंद करना"
-
-#: ../CookieSyncView.lua:344
-msgid "Checking pairing status..."
-msgstr "युग्मन स्थिति की जाँच की जा रही है..."
-
-#: ../CookieSyncView.lua:356
-msgid "Failed to check pairing: "
-msgstr "युग्मन जाँचने में विफल:"
-
-#: ../CookieSyncView.lua:363
-msgid "Device paired successfully as: "
-msgstr "डिवाइस इस प्रकार सफलतापूर्वक युग्मित हुआ:"
-
-#: ../CookieSyncView.lua:368
-msgid "Not paired yet. Make sure you sent the /link command to the Telegram bot. Try again?"
-msgstr ""
-
-#: ../CookieSyncView.lua:371
-msgid "Check Again"
-msgstr "फिर से जाँचो"
-
-#: ../CookieSyncView.lua:382 ../LibraryView.lua:1040
-msgid "Syncing cookies..."
-msgstr "कुकीज़ सिंक हो रही हैं..."
-
-#: ../CookieSyncView.lua:394 ../LibraryView.lua:1049
-msgid "Failed to sync cookies: "
-msgstr "कुकीज़ सिंक करने में विफल:"
-
-#: ../CookieSyncView.lua:401 ../LibraryView.lua:1055
-msgid " domain(s)."
-msgstr "डोमेन."
-
-#: ../CookieSyncView.lua:401 ../LibraryView.lua:1055
-msgid "Synced cookies for "
-msgstr "के लिए सिंक की गई कुकीज़"
-
-#: ../CookieSyncView.lua:408
-msgid "Unpair this device? This will clear all synced cookies."
-msgstr "इस डिवाइस को अनपेयर करें? "
-
-#: ../CookieSyncView.lua:409
-msgid "Unpair"
-msgstr "अयुग्मित"
-
-#: ../CookieSyncView.lua:414
-msgid "Failed to unpair: "
-msgstr "अयुग्मित करने में विफल:"
-
-#: ../CookieSyncView.lua:419
-msgid "Device unpaired."
-msgstr "डिवाइस अयुग्मित."
-
-#: ../CookieSyncView.lua:432
-msgid "Failed to list cookies: "
-msgstr "कुकीज़ सूचीबद्ध करने में विफल:"
-
-#: ../CookieSyncView.lua:445
-msgid "No cookies cached."
-msgstr "कोई कुकीज़ कैश नहीं की गईं."
 
 #: ../DownloadUnreadChaptersJobDialog.lua:6
 msgid "Downloading chapters, this will take a while…"
@@ -744,10 +591,6 @@ msgstr "डेटाबेस को सर्वर से सिंक कर 
 #: ../LibraryView.lua:1014
 msgid "Sync completed!"
 msgstr "सिंक पूरा हुआ!"
-
-#: ../LibraryView.lua:1032
-msgid "Sync Cookies"
-msgstr "कुकीज़ सिंक करें"
 
 #: ../LibraryView.lua:1062
 msgid "System resources"
@@ -1048,18 +891,6 @@ msgstr "डिफाल्ट के रूप में सेट"
 #: ../MangaSearchResults.lua:30
 msgid "Search results..."
 msgstr "खोज के परिणाम..."
-
-#: ../MangaSearchResults.lua:158
-msgid "Next page"
-msgstr "अगला पृष्ठ"
-
-#: ../MangaSearchResults.lua:210 ../MangaSearchResults.lua:270
-msgid "Searching for"
-msgstr "के लिए खोज रहे हैं"
-
-#: ../MangaSearchResults.lua:215 ../MangaSearchResults.lua:276
-msgid "Search cancelled."
-msgstr "खोज रद्द की गई."
 
 #: ../NotificationView.lua:37
 msgid "Notification"
@@ -1426,10 +1257,6 @@ msgstr "HTTP, HTTPS या SOCKS5 प्रॉक्सी"
 msgid "Proxy URL must start with http://, https://, or socks5://"
 msgstr "प्रॉक्सी यूआरएल http://, https://, या socks5:// से शुरू होना चाहिए"
 
-#: ../Settings.lua:469
-msgid "Sync & Updates"
-msgstr "सिंक और अपडेट"
-
 #: ../Settings.lua:475
 msgid "WebDAV Sync"
 msgstr "वेबडीएवी सिंक"
@@ -1489,10 +1316,6 @@ msgstr "अध्याय डाउनलोड प्रगति दिखा
 #: ../Settings.lua:540
 msgid "Logging"
 msgstr "लॉगिंग"
-
-#: ../Settings.lua:546
-msgid "Disable logging"
-msgstr "लॉगिंग अक्षम करें"
 
 #: ../Settings.lua:733
 msgid "Failed to test proxy"
@@ -1647,10 +1470,6 @@ msgstr "शिकिमोरी ताज़ा टोकन चिपकाए
 msgid "Paste Bangumi refresh token"
 msgstr "बंगुमी रिफ्रेश टोकन चिपकाएँ"
 
-#: ../TrackingSettings.lua:128
-msgid "Paste MangaBaka refresh token"
-msgstr "मंगाबाका ताज़ा टोकन चिपकाएँ"
-
 #: ../TrackingSettings.lua:129
 msgid "Paste MangaBaka API Key (mb-...)"
 msgstr "मंगाबाका एपीआई कुंजी चिपकाएँ (एमबी-...)"
@@ -1743,11 +1562,6 @@ msgstr "बाद में"
 #: ../UpdateChecker.lua:63
 msgid "Update Now"
 msgstr "अभी अद्यतन करें"
-
-#: ../UpdateChecker.lua:73
-#, lua-format
-msgid "is available. You're currently running version "
-msgstr "उपलब्ध है। "
 
 #: ../UpdateChecker.lua:74
 #, lua-format

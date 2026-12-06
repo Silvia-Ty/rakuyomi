@@ -88,8 +88,8 @@ msgstr "ค้นหาบท"
 
 #: ../ChapterListPopup.lua:359 ../ChapterListPopup.lua:389
 #: ../ChapterListing.lua:729 ../ChapterListing.lua:1262
-#: ../ChapterListing.lua:1339 ../CookieSyncView.lua:278
-#: ../CookieSyncView.lua:423 ../LibraryView.lua:791 ../LibraryView.lua:1173
+#: ../ChapterListing.lua:1339
+#: ../LibraryView.lua:791 ../LibraryView.lua:1173
 #: ../LibraryView.lua:1221 ../NotificationView.lua:162
 #: ../PlaylistDialog.lua:133 ../PlaylistDialog.lua:253 ../TrackingMenu.lua:239
 #: ../TrackingMenu.lua:374 ../widgets/SettingItemValue.lua:207
@@ -396,162 +396,9 @@ msgstr "กำลังดาวน์โหลดทุกบท ซึ่ง�
 msgid "Tap outside this message to cancel."
 msgstr "แตะด้านนอกข้อความนี้เพื่อยกเลิก"
 
-#: ../CookieSyncView.lua:58 ../LibraryView.lua:1025
-msgid "Cookie Sync"
-msgstr "การซิงค์คุกกี้"
-
-#: ../CookieSyncView.lua:164
-msgid "Unable to fetch cookie sync status."
-msgstr "ไม่สามารถดึงสถานะการซิงค์คุกกี้ได้"
-
-#: ../CookieSyncView.lua:183
-msgid "Device paired as: "
-msgstr "อุปกรณ์จับคู่เป็น:"
-
-#: ../CookieSyncView.lua:185
-msgid "Chat ID: "
-msgstr "รหัสแชท:"
-
-#: ../CookieSyncView.lua:187
-msgid "Cached domains: "
-msgstr "โดเมนแคช:"
-
-#: ../CookieSyncView.lua:190
-msgid "Not paired. Use 'Pair Device' to link this device to your Telegram bot."
-msgstr "ไม่ได้จับคู่ "
-
-#: ../CookieSyncView.lua:214
-msgid "Sync Cookies Now"
-msgstr "ซิงค์คุกกี้ทันที"
-
-#: ../CookieSyncView.lua:225
-msgid "View Cached Cookies"
-msgstr "ดูคุกกี้แคช"
-
-#: ../CookieSyncView.lua:236
-msgid "Unpair Device"
-msgstr "เลิกจับคู่อุปกรณ์"
-
-#: ../CookieSyncView.lua:255
-msgid "Pair Device"
-msgstr "จับคู่อุปกรณ์"
-
-#: ../CookieSyncView.lua:270
-msgid "Enter Telegram Bot Server URL"
-msgstr "ป้อน URL เซิร์ฟเวอร์บอทโทรเลข"
-
-#: ../CookieSyncView.lua:271
-msgid "Enter the URL of your Telegram Bot server. You will get a pairing code to send to the bot."
-msgstr ""
-
-#: ../CookieSyncView.lua:274
-msgid "https://your-bot.deno.dev"
-msgstr "https://your-bot.deno.dev"
-
-#: ../CookieSyncView.lua:284
-msgid "Generate Code"
-msgstr "สร้างรหัส"
-
-#: ../CookieSyncView.lua:305
-msgid "Generating pairing code..."
-msgstr "กำลังสร้างรหัสการจับคู่..."
-
-#: ../CookieSyncView.lua:317
-msgid "Failed to generate pairing code: "
-msgstr "ไม่สามารถสร้างรหัสการจับคู่ได้:"
-
-#: ../CookieSyncView.lua:325
-msgid "Pairing Code: "
-msgstr "รหัสการจับคู่:"
-
-#: ../CookieSyncView.lua:326
-msgid "1. Open Telegram on your Android phone"
-msgstr "1. เปิด Telegram บนโทรศัพท์ Android ของคุณ"
-
-#: ../CookieSyncView.lua:327
-msgid "2. Send this command to the bot:"
-msgstr "2. ส่งคำสั่งนี้ไปที่บอท:"
-
-#: ../CookieSyncView.lua:328
-msgid "DEVICE_NAME"
-msgstr "DEVICE_NAME"
-
-#: ../CookieSyncView.lua:329
-msgid "(Replace DEVICE_NAME with a name for this device, e.g. kindle_bedroom)"
-msgstr "(แทนที่ DEVICE_NAME ด้วยชื่อสำหรับอุปกรณ์นี้ เช่น kindle_bedroom)"
-
-#: ../CookieSyncView.lua:330
-msgid "3. Come back here and tap 'Check Pairing'"
-msgstr "3. กลับมาที่นี่แล้วแตะ 'ตรวจสอบการจับคู่'"
-
-#: ../CookieSyncView.lua:334
-msgid "Check Pairing"
-msgstr "ตรวจสอบการจับคู่"
-
-#: ../CookieSyncView.lua:338 ../CookieSyncView.lua:375
 #: ../OfflineAlertDialog.lua:54
 msgid "Close"
 msgstr "ปิด"
-
-#: ../CookieSyncView.lua:344
-msgid "Checking pairing status..."
-msgstr "กำลังตรวจสอบสถานะการจับคู่..."
-
-#: ../CookieSyncView.lua:356
-msgid "Failed to check pairing: "
-msgstr "ไม่สามารถตรวจสอบการจับคู่:"
-
-#: ../CookieSyncView.lua:363
-msgid "Device paired successfully as: "
-msgstr "อุปกรณ์จับคู่สำเร็จเป็น:"
-
-#: ../CookieSyncView.lua:368
-msgid "Not paired yet. Make sure you sent the /link command to the Telegram bot. Try again?"
-msgstr ""
-
-#: ../CookieSyncView.lua:371
-msgid "Check Again"
-msgstr "ตรวจสอบอีกครั้ง"
-
-#: ../CookieSyncView.lua:382 ../LibraryView.lua:1040
-msgid "Syncing cookies..."
-msgstr "กำลังซิงค์คุกกี้..."
-
-#: ../CookieSyncView.lua:394 ../LibraryView.lua:1049
-msgid "Failed to sync cookies: "
-msgstr "ไม่สามารถซิงค์คุกกี้:"
-
-#: ../CookieSyncView.lua:401 ../LibraryView.lua:1055
-msgid " domain(s)."
-msgstr "โดเมน"
-
-#: ../CookieSyncView.lua:401 ../LibraryView.lua:1055
-msgid "Synced cookies for "
-msgstr "คุกกี้ที่ซิงค์สำหรับ"
-
-#: ../CookieSyncView.lua:408
-msgid "Unpair this device? This will clear all synced cookies."
-msgstr "เลิกจับคู่อุปกรณ์นี้ไหม "
-
-#: ../CookieSyncView.lua:409
-msgid "Unpair"
-msgstr "เลิกจับคู่"
-
-#: ../CookieSyncView.lua:414
-msgid "Failed to unpair: "
-msgstr "ไม่สามารถยกเลิกการจับคู่ได้:"
-
-#: ../CookieSyncView.lua:419
-msgid "Device unpaired."
-msgstr "เลิกจับคู่อุปกรณ์แล้ว"
-
-#: ../CookieSyncView.lua:432
-msgid "Failed to list cookies: "
-msgstr "ไม่สามารถแสดงรายการคุกกี้:"
-
-#: ../CookieSyncView.lua:445
-msgid "No cookies cached."
-msgstr "ไม่มีแคชคุกกี้"
 
 #: ../DownloadUnreadChaptersJobDialog.lua:6
 msgid "Downloading chapters, this will take a while…"
@@ -744,10 +591,6 @@ msgstr "ฐานข้อมูลถูกซิงค์กับเซิร
 #: ../LibraryView.lua:1014
 msgid "Sync completed!"
 msgstr "การซิงค์เสร็จสมบูรณ์!"
-
-#: ../LibraryView.lua:1032
-msgid "Sync Cookies"
-msgstr "ซิงค์คุกกี้"
 
 #: ../LibraryView.lua:1062
 msgid "System resources"
@@ -1048,18 +891,6 @@ msgstr "ตั้งเป็นค่าเริ่มต้น"
 #: ../MangaSearchResults.lua:30
 msgid "Search results..."
 msgstr "ผลการค้นหา..."
-
-#: ../MangaSearchResults.lua:158
-msgid "Next page"
-msgstr "หน้าถัดไป"
-
-#: ../MangaSearchResults.lua:210 ../MangaSearchResults.lua:270
-msgid "Searching for"
-msgstr "กำลังค้นหา"
-
-#: ../MangaSearchResults.lua:215 ../MangaSearchResults.lua:276
-msgid "Search cancelled."
-msgstr "การค้นหาถูกยกเลิก"
 
 #: ../NotificationView.lua:37
 msgid "Notification"
@@ -1426,10 +1257,6 @@ msgstr "HTTP, HTTPS หรือพร็อกซี SOCKS5"
 msgid "Proxy URL must start with http://, https://, or socks5://"
 msgstr "URL ของพร็อกซีต้องขึ้นต้นด้วย http://, https:// หรือ Socks5://"
 
-#: ../Settings.lua:469
-msgid "Sync & Updates"
-msgstr "ซิงค์และอัปเดต"
-
 #: ../Settings.lua:475
 msgid "WebDAV Sync"
 msgstr "การซิงค์ WebDAV"
@@ -1489,10 +1316,6 @@ msgstr "แสดงความคืบหน้าการดาวน์โ
 #: ../Settings.lua:540
 msgid "Logging"
 msgstr "การบันทึก"
-
-#: ../Settings.lua:546
-msgid "Disable logging"
-msgstr "ปิดการใช้งานการบันทึก"
 
 #: ../Settings.lua:733
 msgid "Failed to test proxy"
@@ -1647,10 +1470,6 @@ msgstr "วางโทเค็นการรีเฟรชชิกิโม
 msgid "Paste Bangumi refresh token"
 msgstr "วางโทเค็นการรีเฟรช Bangumi"
 
-#: ../TrackingSettings.lua:128
-msgid "Paste MangaBaka refresh token"
-msgstr "วางโทเค็นการรีเฟรช MangaBaka"
-
 #: ../TrackingSettings.lua:129
 msgid "Paste MangaBaka API Key (mb-...)"
 msgstr "วางคีย์ MangaBaka API (mb-...)"
@@ -1743,11 +1562,6 @@ msgstr "ภายหลัง"
 #: ../UpdateChecker.lua:63
 msgid "Update Now"
 msgstr "อัปเดตทันที"
-
-#: ../UpdateChecker.lua:73
-#, lua-format
-msgid "is available. You're currently running version "
-msgstr "สามารถใช้ได้ "
 
 #: ../UpdateChecker.lua:74
 #, lua-format

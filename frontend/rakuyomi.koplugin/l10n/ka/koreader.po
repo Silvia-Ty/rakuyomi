@@ -88,8 +88,8 @@ msgstr "თავების ძიება"
 
 #: ../ChapterListPopup.lua:359 ../ChapterListPopup.lua:389
 #: ../ChapterListing.lua:729 ../ChapterListing.lua:1262
-#: ../ChapterListing.lua:1339 ../CookieSyncView.lua:278
-#: ../CookieSyncView.lua:423 ../LibraryView.lua:791 ../LibraryView.lua:1173
+#: ../ChapterListing.lua:1339
+#: ../LibraryView.lua:791 ../LibraryView.lua:1173
 #: ../LibraryView.lua:1221 ../NotificationView.lua:162
 #: ../PlaylistDialog.lua:133 ../PlaylistDialog.lua:253 ../TrackingMenu.lua:239
 #: ../TrackingMenu.lua:374 ../widgets/SettingItemValue.lua:207
@@ -396,162 +396,9 @@ msgstr "ყველა თავის ჩამოტვირთვას, �
 msgid "Tap outside this message to cancel."
 msgstr "შეეხეთ ამ შეტყობინების გარეთ გასაუქმებლად."
 
-#: ../CookieSyncView.lua:58 ../LibraryView.lua:1025
-msgid "Cookie Sync"
-msgstr "ქუქიების სინქრონიზაცია"
-
-#: ../CookieSyncView.lua:164
-msgid "Unable to fetch cookie sync status."
-msgstr "ქუქიების სინქრონიზაციის სტატუსის მიღება შეუძლებელია."
-
-#: ../CookieSyncView.lua:183
-msgid "Device paired as: "
-msgstr "მოწყობილობა დაწყვილებულია როგორც:"
-
-#: ../CookieSyncView.lua:185
-msgid "Chat ID: "
-msgstr "ჩატის ID:"
-
-#: ../CookieSyncView.lua:187
-msgid "Cached domains: "
-msgstr "ქეშირებული დომენები:"
-
-#: ../CookieSyncView.lua:190
-msgid "Not paired. Use 'Pair Device' to link this device to your Telegram bot."
-msgstr "არ არის დაწყვილებული. "
-
-#: ../CookieSyncView.lua:214
-msgid "Sync Cookies Now"
-msgstr "ქუქიების სინქრონიზაცია ახლავე"
-
-#: ../CookieSyncView.lua:225
-msgid "View Cached Cookies"
-msgstr "ქეშირებული ქუქიების ნახვა"
-
-#: ../CookieSyncView.lua:236
-msgid "Unpair Device"
-msgstr "მოწყობილობის დაწყვილების გაუქმება"
-
-#: ../CookieSyncView.lua:255
-msgid "Pair Device"
-msgstr "მოწყობილობის დაწყვილება"
-
-#: ../CookieSyncView.lua:270
-msgid "Enter Telegram Bot Server URL"
-msgstr "შეიყვანეთ Telegram Bot სერვერის URL"
-
-#: ../CookieSyncView.lua:271
-msgid "Enter the URL of your Telegram Bot server. You will get a pairing code to send to the bot."
-msgstr ""
-
-#: ../CookieSyncView.lua:274
-msgid "https://your-bot.deno.dev"
-msgstr "https://your-bot.deno.dev"
-
-#: ../CookieSyncView.lua:284
-msgid "Generate Code"
-msgstr "კოდის გენერირება"
-
-#: ../CookieSyncView.lua:305
-msgid "Generating pairing code..."
-msgstr "მიმდინარეობს დაწყვილების კოდის გენერირება..."
-
-#: ../CookieSyncView.lua:317
-msgid "Failed to generate pairing code: "
-msgstr "დაწყვილების კოდის გენერირება ვერ მოხერხდა:"
-
-#: ../CookieSyncView.lua:325
-msgid "Pairing Code: "
-msgstr "დაწყვილების კოდი:"
-
-#: ../CookieSyncView.lua:326
-msgid "1. Open Telegram on your Android phone"
-msgstr "1. გახსენით Telegram თქვენს Android ტელეფონზე"
-
-#: ../CookieSyncView.lua:327
-msgid "2. Send this command to the bot:"
-msgstr "2. გაუგზავნეთ ეს ბრძანება ბოტს:"
-
-#: ../CookieSyncView.lua:328
-msgid "DEVICE_NAME"
-msgstr "DEVICE_NAME"
-
-#: ../CookieSyncView.lua:329
-msgid "(Replace DEVICE_NAME with a name for this device, e.g. kindle_bedroom)"
-msgstr "(შეცვალეთ DEVICE_NAME ამ მოწყობილობის სახელით, მაგ. kindle_bedroom)"
-
-#: ../CookieSyncView.lua:330
-msgid "3. Come back here and tap 'Check Pairing'"
-msgstr "3. დაბრუნდით აქ და შეეხეთ „შეამოწმეთ დაწყვილება“"
-
-#: ../CookieSyncView.lua:334
-msgid "Check Pairing"
-msgstr "შეამოწმეთ დაწყვილება"
-
-#: ../CookieSyncView.lua:338 ../CookieSyncView.lua:375
 #: ../OfflineAlertDialog.lua:54
 msgid "Close"
 msgstr "დახურვა"
-
-#: ../CookieSyncView.lua:344
-msgid "Checking pairing status..."
-msgstr "მიმდინარეობს დაწყვილების სტატუსის შემოწმება..."
-
-#: ../CookieSyncView.lua:356
-msgid "Failed to check pairing: "
-msgstr "დაწყვილების შემოწმება ვერ მოხერხდა:"
-
-#: ../CookieSyncView.lua:363
-msgid "Device paired successfully as: "
-msgstr "მოწყობილობა წარმატებით დაწყვილდა, როგორც:"
-
-#: ../CookieSyncView.lua:368
-msgid "Not paired yet. Make sure you sent the /link command to the Telegram bot. Try again?"
-msgstr ""
-
-#: ../CookieSyncView.lua:371
-msgid "Check Again"
-msgstr "შეამოწმეთ ისევ"
-
-#: ../CookieSyncView.lua:382 ../LibraryView.lua:1040
-msgid "Syncing cookies..."
-msgstr "მიმდინარეობს ქუქიების სინქრონიზაცია..."
-
-#: ../CookieSyncView.lua:394 ../LibraryView.lua:1049
-msgid "Failed to sync cookies: "
-msgstr "ქუქიების სინქრონიზაცია ვერ მოხერხდა:"
-
-#: ../CookieSyncView.lua:401 ../LibraryView.lua:1055
-msgid " domain(s)."
-msgstr "დომენ(ებ)ი."
-
-#: ../CookieSyncView.lua:401 ../LibraryView.lua:1055
-msgid "Synced cookies for "
-msgstr "სინქრონიზებული ქუქიები ამისთვის"
-
-#: ../CookieSyncView.lua:408
-msgid "Unpair this device? This will clear all synced cookies."
-msgstr "გსურთ ამ მოწყობილობის დაწყვილების გაუქმება? "
-
-#: ../CookieSyncView.lua:409
-msgid "Unpair"
-msgstr "გაუქმება"
-
-#: ../CookieSyncView.lua:414
-msgid "Failed to unpair: "
-msgstr "დაწყვილების გაუქმება ვერ მოხერხდა:"
-
-#: ../CookieSyncView.lua:419
-msgid "Device unpaired."
-msgstr "მოწყობილობა გაუქმებულია."
-
-#: ../CookieSyncView.lua:432
-msgid "Failed to list cookies: "
-msgstr "ქუქიების სია ვერ მოხერხდა:"
-
-#: ../CookieSyncView.lua:445
-msgid "No cookies cached."
-msgstr "არ არის ქეშირებული ქუქიები."
 
 #: ../DownloadUnreadChaptersJobDialog.lua:6
 msgid "Downloading chapters, this will take a while…"
@@ -744,10 +591,6 @@ msgstr "მონაცემთა ბაზა სინქრონიზე�
 #: ../LibraryView.lua:1014
 msgid "Sync completed!"
 msgstr "სინქრონიზაცია დასრულდა!"
-
-#: ../LibraryView.lua:1032
-msgid "Sync Cookies"
-msgstr "ქუქიების სინქრონიზაცია"
 
 #: ../LibraryView.lua:1062
 msgid "System resources"
@@ -1048,18 +891,6 @@ msgstr "ნაგულისხმევად დაყენება"
 #: ../MangaSearchResults.lua:30
 msgid "Search results..."
 msgstr "ძიების შედეგები..."
-
-#: ../MangaSearchResults.lua:158
-msgid "Next page"
-msgstr "შემდეგი გვერდი"
-
-#: ../MangaSearchResults.lua:210 ../MangaSearchResults.lua:270
-msgid "Searching for"
-msgstr "ეძებს"
-
-#: ../MangaSearchResults.lua:215 ../MangaSearchResults.lua:276
-msgid "Search cancelled."
-msgstr "ძებნა გაუქმდა."
 
 #: ../NotificationView.lua:37
 msgid "Notification"
@@ -1426,10 +1257,6 @@ msgstr "HTTP, HTTPS ან SOCKS5 პროქსი"
 msgid "Proxy URL must start with http://, https://, or socks5://"
 msgstr "პროქსის URL უნდა დაიწყოს http://, https:// ან socks5://-ით"
 
-#: ../Settings.lua:469
-msgid "Sync & Updates"
-msgstr "სინქრონიზაცია და განახლებები"
-
 #: ../Settings.lua:475
 msgid "WebDAV Sync"
 msgstr "WebDAV სინქრონიზაცია"
@@ -1489,10 +1316,6 @@ msgstr "თავის ჩამოტვირთვის პროგრე�
 #: ../Settings.lua:540
 msgid "Logging"
 msgstr "ხე-ტყე"
-
-#: ../Settings.lua:546
-msgid "Disable logging"
-msgstr "ჩაწერის გამორთვა"
 
 #: ../Settings.lua:733
 msgid "Failed to test proxy"
@@ -1647,10 +1470,6 @@ msgstr "ჩასვით Shikimori განახლების ჟეტო
 msgid "Paste Bangumi refresh token"
 msgstr "ჩასვით Bangumi განახლების ჟეტონი"
 
-#: ../TrackingSettings.lua:128
-msgid "Paste MangaBaka refresh token"
-msgstr "ჩასვით MangaBaka განახლების ჟეტონი"
-
 #: ../TrackingSettings.lua:129
 msgid "Paste MangaBaka API Key (mb-...)"
 msgstr "ჩასვით MangaBaka API გასაღები (მბ-...)"
@@ -1743,11 +1562,6 @@ msgstr "მოგვიანებით"
 #: ../UpdateChecker.lua:63
 msgid "Update Now"
 msgstr "განაახლეთ ახლა"
-
-#: ../UpdateChecker.lua:73
-#, lua-format
-msgid "is available. You're currently running version "
-msgstr "ხელმისაწვდომია. "
 
 #: ../UpdateChecker.lua:74
 #, lua-format

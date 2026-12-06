@@ -89,8 +89,8 @@ msgstr "Meklēt nodaļas"
 
 #: ../ChapterListPopup.lua:359 ../ChapterListPopup.lua:389
 #: ../ChapterListing.lua:729 ../ChapterListing.lua:1262
-#: ../ChapterListing.lua:1339 ../CookieSyncView.lua:278
-#: ../CookieSyncView.lua:423 ../LibraryView.lua:791 ../LibraryView.lua:1173
+#: ../ChapterListing.lua:1339
+#: ../LibraryView.lua:791 ../LibraryView.lua:1173
 #: ../LibraryView.lua:1221 ../NotificationView.lua:162
 #: ../PlaylistDialog.lua:133 ../PlaylistDialog.lua:253 ../TrackingMenu.lua:239
 #: ../TrackingMenu.lua:374 ../widgets/SettingItemValue.lua:207
@@ -397,162 +397,9 @@ msgstr "Notiek visu nodaļu lejupielāde, tas prasīs kādu laiku… ("
 msgid "Tap outside this message to cancel."
 msgstr "Lai atceltu, pieskarieties ārpus šī ziņojuma."
 
-#: ../CookieSyncView.lua:58 ../LibraryView.lua:1025
-msgid "Cookie Sync"
-msgstr "Sīkfailu sinhronizācija"
-
-#: ../CookieSyncView.lua:164
-msgid "Unable to fetch cookie sync status."
-msgstr "Nevar iegūt sīkfailu sinhronizācijas statusu."
-
-#: ../CookieSyncView.lua:183
-msgid "Device paired as: "
-msgstr "Ierīce savienota pārī kā:"
-
-#: ../CookieSyncView.lua:185
-msgid "Chat ID: "
-msgstr "Tērzēšanas ID:"
-
-#: ../CookieSyncView.lua:187
-msgid "Cached domains: "
-msgstr "Kešatmiņā saglabātie domēni:"
-
-#: ../CookieSyncView.lua:190
-msgid "Not paired. Use 'Pair Device' to link this device to your Telegram bot."
-msgstr "Nav savienots pārī. "
-
-#: ../CookieSyncView.lua:214
-msgid "Sync Cookies Now"
-msgstr "Sinhronizējiet sīkfailus tūlīt"
-
-#: ../CookieSyncView.lua:225
-msgid "View Cached Cookies"
-msgstr "Skatīt kešatmiņā saglabātos sīkfailus"
-
-#: ../CookieSyncView.lua:236
-msgid "Unpair Device"
-msgstr "Atvienojiet ierīci pārī"
-
-#: ../CookieSyncView.lua:255
-msgid "Pair Device"
-msgstr "Savienot pārī ierīci"
-
-#: ../CookieSyncView.lua:270
-msgid "Enter Telegram Bot Server URL"
-msgstr "Ievadiet Telegram Bot servera URL"
-
-#: ../CookieSyncView.lua:271
-msgid "Enter the URL of your Telegram Bot server. You will get a pairing code to send to the bot."
-msgstr ""
-
-#: ../CookieSyncView.lua:274
-msgid "https://your-bot.deno.dev"
-msgstr "https://your-bot.deno.dev"
-
-#: ../CookieSyncView.lua:284
-msgid "Generate Code"
-msgstr "Ģenerēt kodu"
-
-#: ../CookieSyncView.lua:305
-msgid "Generating pairing code..."
-msgstr "Notiek savienošanas pārī koda ģenerēšana..."
-
-#: ../CookieSyncView.lua:317
-msgid "Failed to generate pairing code: "
-msgstr "Neizdevās ģenerēt kodu savienošanai pārī:"
-
-#: ../CookieSyncView.lua:325
-msgid "Pairing Code: "
-msgstr "Savienošanas pārī kods:"
-
-#: ../CookieSyncView.lua:326
-msgid "1. Open Telegram on your Android phone"
-msgstr "1. Atveriet Telegram savā Android tālrunī"
-
-#: ../CookieSyncView.lua:327
-msgid "2. Send this command to the bot:"
-msgstr "2. Nosūtiet šo komandu robotam:"
-
-#: ../CookieSyncView.lua:328
-msgid "DEVICE_NAME"
-msgstr "DEVICE_NAME"
-
-#: ../CookieSyncView.lua:329
-msgid "(Replace DEVICE_NAME with a name for this device, e.g. kindle_bedroom)"
-msgstr "(Aizstāt ierīci DEVICE_NAME ar šīs ierīces nosaukumu, piemēram, kindle_bedroom)"
-
-#: ../CookieSyncView.lua:330
-msgid "3. Come back here and tap 'Check Pairing'"
-msgstr "3. Atgriezieties šeit un pieskarieties vienumam “Pārbaudīt savienošanu pārī”."
-
-#: ../CookieSyncView.lua:334
-msgid "Check Pairing"
-msgstr "Pārbaudiet savienošanu pārī"
-
-#: ../CookieSyncView.lua:338 ../CookieSyncView.lua:375
 #: ../OfflineAlertDialog.lua:54
 msgid "Close"
 msgstr "Aizvērt"
-
-#: ../CookieSyncView.lua:344
-msgid "Checking pairing status..."
-msgstr "Notiek savienošanas pārī statusa pārbaude..."
-
-#: ../CookieSyncView.lua:356
-msgid "Failed to check pairing: "
-msgstr "Neizdevās pārbaudīt savienošanu pārī:"
-
-#: ../CookieSyncView.lua:363
-msgid "Device paired successfully as: "
-msgstr "Ierīce veiksmīgi savienota pārī kā:"
-
-#: ../CookieSyncView.lua:368
-msgid "Not paired yet. Make sure you sent the /link command to the Telegram bot. Try again?"
-msgstr ""
-
-#: ../CookieSyncView.lua:371
-msgid "Check Again"
-msgstr "Pārbaudiet vēlreiz"
-
-#: ../CookieSyncView.lua:382 ../LibraryView.lua:1040
-msgid "Syncing cookies..."
-msgstr "Notiek sīkfailu sinhronizēšana..."
-
-#: ../CookieSyncView.lua:394 ../LibraryView.lua:1049
-msgid "Failed to sync cookies: "
-msgstr "Neizdevās sinhronizēt sīkfailus:"
-
-#: ../CookieSyncView.lua:401 ../LibraryView.lua:1055
-msgid " domain(s)."
-msgstr "domēns(-i)."
-
-#: ../CookieSyncView.lua:401 ../LibraryView.lua:1055
-msgid "Synced cookies for "
-msgstr "Sinhronizēti sīkfaili vietnei"
-
-#: ../CookieSyncView.lua:408
-msgid "Unpair this device? This will clear all synced cookies."
-msgstr "Vai atvienot pārī šo ierīci? "
-
-#: ../CookieSyncView.lua:409
-msgid "Unpair"
-msgstr "Atvienot pārī"
-
-#: ../CookieSyncView.lua:414
-msgid "Failed to unpair: "
-msgstr "Neizdevās atvienot pārī:"
-
-#: ../CookieSyncView.lua:419
-msgid "Device unpaired."
-msgstr "Ierīce ir atvienota pārī."
-
-#: ../CookieSyncView.lua:432
-msgid "Failed to list cookies: "
-msgstr "Neizdevās uzskaitīt sīkfailus:"
-
-#: ../CookieSyncView.lua:445
-msgid "No cookies cached."
-msgstr "Kešatmiņā nav saglabāti sīkfaili."
 
 #: ../DownloadUnreadChaptersJobDialog.lua:6
 msgid "Downloading chapters, this will take a while…"
@@ -745,10 +592,6 @@ msgstr "Datu bāze ir sinhronizēta ar serveri!"
 #: ../LibraryView.lua:1014
 msgid "Sync completed!"
 msgstr "Sinhronizācija pabeigta!"
-
-#: ../LibraryView.lua:1032
-msgid "Sync Cookies"
-msgstr "Sinhronizēt sīkfailus"
 
 #: ../LibraryView.lua:1062
 msgid "System resources"
@@ -1049,18 +892,6 @@ msgstr "Iestatīt kā noklusējumu"
 #: ../MangaSearchResults.lua:30
 msgid "Search results..."
 msgstr "Meklēšanas rezultāti..."
-
-#: ../MangaSearchResults.lua:158
-msgid "Next page"
-msgstr "Nākamā lapa"
-
-#: ../MangaSearchResults.lua:210 ../MangaSearchResults.lua:270
-msgid "Searching for"
-msgstr "Meklē"
-
-#: ../MangaSearchResults.lua:215 ../MangaSearchResults.lua:276
-msgid "Search cancelled."
-msgstr "Meklēšana atcelta."
 
 #: ../NotificationView.lua:37
 msgid "Notification"
@@ -1427,10 +1258,6 @@ msgstr "HTTP, HTTPS vai SOCKS5 starpniekserveris"
 msgid "Proxy URL must start with http://, https://, or socks5://"
 msgstr "Starpniekservera URL jāsākas ar http://, https:// vai socks5://"
 
-#: ../Settings.lua:469
-msgid "Sync & Updates"
-msgstr "Sinhronizācija un atjauninājumi"
-
 #: ../Settings.lua:475
 msgid "WebDAV Sync"
 msgstr "WebDAV sinhronizācija"
@@ -1490,10 +1317,6 @@ msgstr "Rādīt nodaļas lejupielādes gaitu"
 #: ../Settings.lua:540
 msgid "Logging"
 msgstr "Mežizstrāde"
-
-#: ../Settings.lua:546
-msgid "Disable logging"
-msgstr "Atspējot reģistrēšanu"
 
 #: ../Settings.lua:733
 msgid "Failed to test proxy"
@@ -1648,10 +1471,6 @@ msgstr "Ielīmējiet Shikimori atsvaidzināšanas pilnvaru"
 msgid "Paste Bangumi refresh token"
 msgstr "Ielīmējiet Bangumi atsvaidzināšanas pilnvaru"
 
-#: ../TrackingSettings.lua:128
-msgid "Paste MangaBaka refresh token"
-msgstr "Ielīmējiet MangaBaka atsvaidzināšanas pilnvaru"
-
 #: ../TrackingSettings.lua:129
 msgid "Paste MangaBaka API Key (mb-...)"
 msgstr "Ielīmēt MangaBaka API atslēgu (mb-...)"
@@ -1744,11 +1563,6 @@ msgstr "Vēlāk"
 #: ../UpdateChecker.lua:63
 msgid "Update Now"
 msgstr "Atjauniniet tūlīt"
-
-#: ../UpdateChecker.lua:73
-#, lua-format
-msgid "is available. You're currently running version "
-msgstr "ir pieejams. "
 
 #: ../UpdateChecker.lua:74
 #, lua-format

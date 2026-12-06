@@ -29,7 +29,7 @@ The implementation uses KOReader's `registerTouchZones` API, which is checked BE
 - No changes needed when creating new Menu-based views
 
 **FocusManager-based views** (extend `FocusManager`):
-- Settings, SourceSettings, CookieSyncView, MangaInfoWidget
+- Settings, SourceSettings, MangaInfoWidget
 - Must extend `FocusManagerWithTopZone` instead of `FocusManager` directly
 
 ## How to Add Top-Zone Behavior to a New View

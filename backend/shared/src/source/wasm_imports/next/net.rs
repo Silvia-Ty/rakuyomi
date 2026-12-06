@@ -1,5 +1,6 @@
 #[cfg(all(not(feature = "ffi"), feature = "all"))]
 use crate::log_err::LogErr;
+#[cfg(all(not(feature = "ffi"), feature = "all"))]
 use crate::source::wasm_store::ResponseData;
 use crate::{
     source::wasm_imports::net::{get_building_request, DEFAULT_USER_AGENT},

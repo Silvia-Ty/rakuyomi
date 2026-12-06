@@ -188,18 +188,9 @@ async fn start_oauth(
     StateExtractor(State { settings, .. }): StateExtractor<State>,
     Json(body): Json<StartOAuthRequest>,
 ) -> Result<Json<StartOAuthResponse>, AppError> {
-    let (server_url, chat_id, device_name, _api_token) = {
-        let s = settings.lock().await;
-        (
-            s.oauth_server_url.clone(),
-            s.cookie_sync_chat_id,
-            s.cookie_sync_device_name.clone(),
-            s.cookie_sync_api_token.clone(),
-        )
-    };
+    let server_url = settings.lock().await.oauth_server_url.clone();
 
-    let session =
-        usecases::start_oauth_session(&server_url, body.service, chat_id, device_name).await?;
+    let session = usecases::start_oauth_session(&server_url, body.service).await?;
 
     let bridge_url = format!(
         "{}{}",
@@ -234,12 +225,9 @@ async fn poll_oauth_status(
     }): StateExtractor<State>,
     Path(session_id): Path<String>,
 ) -> Result<Json<OAuthStatusResponse>, AppError> {
-    let (server_url, api_token) = {
-        let s = settings.lock().await;
-        (s.oauth_server_url.clone(), s.cookie_sync_api_token.clone())
-    };
+    let server_url = settings.lock().await.oauth_server_url.clone();
 
-    let resp = usecases::poll_oauth_status(&server_url, &session_id, api_token.as_deref()).await?;
+    let resp = usecases::poll_oauth_status(&server_url, &session_id).await?;
 
     match resp {
         usecases::oauth_bridge::PollSessionResponse::Pending { .. } => {

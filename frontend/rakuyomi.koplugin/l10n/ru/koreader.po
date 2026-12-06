@@ -89,8 +89,8 @@ msgstr "Поиск глав"
 
 #: ../ChapterListPopup.lua:359 ../ChapterListPopup.lua:389
 #: ../ChapterListing.lua:729 ../ChapterListing.lua:1262
-#: ../ChapterListing.lua:1339 ../CookieSyncView.lua:278
-#: ../CookieSyncView.lua:423 ../LibraryView.lua:791 ../LibraryView.lua:1173
+#: ../ChapterListing.lua:1339
+#: ../LibraryView.lua:791 ../LibraryView.lua:1173
 #: ../LibraryView.lua:1221 ../NotificationView.lua:162
 #: ../PlaylistDialog.lua:133 ../PlaylistDialog.lua:253 ../TrackingMenu.lua:239
 #: ../TrackingMenu.lua:374 ../widgets/SettingItemValue.lua:207
@@ -397,162 +397,9 @@ msgstr "Загрузка всех глав займет некоторое вр�
 msgid "Tap outside this message to cancel."
 msgstr "Нажмите за пределами этого сообщения, чтобы отменить."
 
-#: ../CookieSyncView.lua:58 ../LibraryView.lua:1025
-msgid "Cookie Sync"
-msgstr "Синхронизация файлов cookie"
-
-#: ../CookieSyncView.lua:164
-msgid "Unable to fetch cookie sync status."
-msgstr "Не удалось получить статус синхронизации файлов cookie."
-
-#: ../CookieSyncView.lua:183
-msgid "Device paired as: "
-msgstr "Устройство сопряжено как:"
-
-#: ../CookieSyncView.lua:185
-msgid "Chat ID: "
-msgstr "Идентификатор чата:"
-
-#: ../CookieSyncView.lua:187
-msgid "Cached domains: "
-msgstr "Кэшированные домены:"
-
-#: ../CookieSyncView.lua:190
-msgid "Not paired. Use 'Pair Device' to link this device to your Telegram bot."
-msgstr "Не парный. "
-
-#: ../CookieSyncView.lua:214
-msgid "Sync Cookies Now"
-msgstr "Синхронизировать файлы cookie сейчас"
-
-#: ../CookieSyncView.lua:225
-msgid "View Cached Cookies"
-msgstr "Просмотр кэшированных файлов cookie"
-
-#: ../CookieSyncView.lua:236
-msgid "Unpair Device"
-msgstr "Отсоединить устройство"
-
-#: ../CookieSyncView.lua:255
-msgid "Pair Device"
-msgstr "Сопряжение устройства"
-
-#: ../CookieSyncView.lua:270
-msgid "Enter Telegram Bot Server URL"
-msgstr "Введите URL-адрес сервера бота Telegram"
-
-#: ../CookieSyncView.lua:271
-msgid "Enter the URL of your Telegram Bot server. You will get a pairing code to send to the bot."
-msgstr ""
-
-#: ../CookieSyncView.lua:274
-msgid "https://your-bot.deno.dev"
-msgstr "https://ваш-бот.deno.dev"
-
-#: ../CookieSyncView.lua:284
-msgid "Generate Code"
-msgstr "Создать код"
-
-#: ../CookieSyncView.lua:305
-msgid "Generating pairing code..."
-msgstr "Генерация кода сопряжения..."
-
-#: ../CookieSyncView.lua:317
-msgid "Failed to generate pairing code: "
-msgstr "Не удалось сгенерировать код сопряжения:"
-
-#: ../CookieSyncView.lua:325
-msgid "Pairing Code: "
-msgstr "Код сопряжения:"
-
-#: ../CookieSyncView.lua:326
-msgid "1. Open Telegram on your Android phone"
-msgstr "1. Откройте Telegram на своем телефоне Android."
-
-#: ../CookieSyncView.lua:327
-msgid "2. Send this command to the bot:"
-msgstr "2. Отправьте боту эту команду:"
-
-#: ../CookieSyncView.lua:328
-msgid "DEVICE_NAME"
-msgstr "УСТРОЙСТВО_ИМЯ"
-
-#: ../CookieSyncView.lua:329
-msgid "(Replace DEVICE_NAME with a name for this device, e.g. kindle_bedroom)"
-msgstr "(Замените DEVICE_NAME именем этого устройства, например kindle_bedroom)"
-
-#: ../CookieSyncView.lua:330
-msgid "3. Come back here and tap 'Check Pairing'"
-msgstr "3. Вернитесь сюда и нажмите «Проверить сопряжение»."
-
-#: ../CookieSyncView.lua:334
-msgid "Check Pairing"
-msgstr "Проверьте сопряжение"
-
-#: ../CookieSyncView.lua:338 ../CookieSyncView.lua:375
 #: ../OfflineAlertDialog.lua:54
 msgid "Close"
 msgstr "Закрывать"
-
-#: ../CookieSyncView.lua:344
-msgid "Checking pairing status..."
-msgstr "Проверка статуса сопряжения..."
-
-#: ../CookieSyncView.lua:356
-msgid "Failed to check pairing: "
-msgstr "Не удалось проверить сопряжение:"
-
-#: ../CookieSyncView.lua:363
-msgid "Device paired successfully as: "
-msgstr "Устройство успешно сопряжено как:"
-
-#: ../CookieSyncView.lua:368
-msgid "Not paired yet. Make sure you sent the /link command to the Telegram bot. Try again?"
-msgstr ""
-
-#: ../CookieSyncView.lua:371
-msgid "Check Again"
-msgstr "Проверьте еще раз"
-
-#: ../CookieSyncView.lua:382 ../LibraryView.lua:1040
-msgid "Syncing cookies..."
-msgstr "Синхронизация файлов cookie..."
-
-#: ../CookieSyncView.lua:394 ../LibraryView.lua:1049
-msgid "Failed to sync cookies: "
-msgstr "Не удалось синхронизировать файлы cookie:"
-
-#: ../CookieSyncView.lua:401 ../LibraryView.lua:1055
-msgid " domain(s)."
-msgstr "домен(ы)."
-
-#: ../CookieSyncView.lua:401 ../LibraryView.lua:1055
-msgid "Synced cookies for "
-msgstr "Синхронизированные файлы cookie для"
-
-#: ../CookieSyncView.lua:408
-msgid "Unpair this device? This will clear all synced cookies."
-msgstr "Отключить это устройство? "
-
-#: ../CookieSyncView.lua:409
-msgid "Unpair"
-msgstr "Отсоединить"
-
-#: ../CookieSyncView.lua:414
-msgid "Failed to unpair: "
-msgstr "Не удалось разорвать пару:"
-
-#: ../CookieSyncView.lua:419
-msgid "Device unpaired."
-msgstr "Устройство не сопряжено."
-
-#: ../CookieSyncView.lua:432
-msgid "Failed to list cookies: "
-msgstr "Не удалось вывести список файлов cookie:"
-
-#: ../CookieSyncView.lua:445
-msgid "No cookies cached."
-msgstr "Никакие файлы cookie не кэшируются."
 
 #: ../DownloadUnreadChaptersJobDialog.lua:6
 msgid "Downloading chapters, this will take a while…"
@@ -745,10 +592,6 @@ msgstr "База данных синхронизирована с серверо
 #: ../LibraryView.lua:1014
 msgid "Sync completed!"
 msgstr "Синхронизация завершена!"
-
-#: ../LibraryView.lua:1032
-msgid "Sync Cookies"
-msgstr "Синхронизировать файлы cookie"
 
 #: ../LibraryView.lua:1062
 msgid "System resources"
@@ -1049,18 +892,6 @@ msgstr "Установить по умолчанию"
 #: ../MangaSearchResults.lua:30
 msgid "Search results..."
 msgstr "Результаты поиска..."
-
-#: ../MangaSearchResults.lua:158
-msgid "Next page"
-msgstr "Следующая страница"
-
-#: ../MangaSearchResults.lua:210 ../MangaSearchResults.lua:270
-msgid "Searching for"
-msgstr "Поиск"
-
-#: ../MangaSearchResults.lua:215 ../MangaSearchResults.lua:276
-msgid "Search cancelled."
-msgstr "Поиск отменен."
 
 #: ../NotificationView.lua:37
 msgid "Notification"
@@ -1427,10 +1258,6 @@ msgstr "HTTP, HTTPS или SOCKS5-прокси"
 msgid "Proxy URL must start with http://, https://, or socks5://"
 msgstr "URL-адрес прокси-сервера должен начинаться с http://, https:// или Socks5://."
 
-#: ../Settings.lua:469
-msgid "Sync & Updates"
-msgstr "Синхронизация и обновления"
-
 #: ../Settings.lua:475
 msgid "WebDAV Sync"
 msgstr "WebDAV-синхронизация"
@@ -1490,10 +1317,6 @@ msgstr "Показать ход загрузки главы"
 #: ../Settings.lua:540
 msgid "Logging"
 msgstr "Ведение журнала"
-
-#: ../Settings.lua:546
-msgid "Disable logging"
-msgstr "Отключить ведение журнала"
 
 #: ../Settings.lua:733
 msgid "Failed to test proxy"
@@ -1648,10 +1471,6 @@ msgstr "Вставить токен обновления Шикимори"
 msgid "Paste Bangumi refresh token"
 msgstr "Вставить токен обновления Bangumi"
 
-#: ../TrackingSettings.lua:128
-msgid "Paste MangaBaka refresh token"
-msgstr "Вставьте токен обновления MangaBaka"
-
 #: ../TrackingSettings.lua:129
 msgid "Paste MangaBaka API Key (mb-...)"
 msgstr "Вставьте API-ключ MangaBaka (mb-...)"
@@ -1744,11 +1563,6 @@ msgstr "Позже"
 #: ../UpdateChecker.lua:63
 msgid "Update Now"
 msgstr "Обновить сейчас"
-
-#: ../UpdateChecker.lua:73
-#, lua-format
-msgid "is available. You're currently running version "
-msgstr "доступен. "
 
 #: ../UpdateChecker.lua:74
 #, lua-format

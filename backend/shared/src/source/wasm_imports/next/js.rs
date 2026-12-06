@@ -33,16 +33,15 @@ pub fn register_js_imports(linker: &mut Linker<WasmStore>) -> Result<()> {
 type FFIResult = Result<i32>;
 
 /// The error of a host function this build does not provide; the source
-/// still gets -1 (`MissingResult`), the caller gets the reason.
+/// still gets -1, the caller gets the reason.
 #[cfg(feature = "all")]
 fn not_supported(function: &str) -> anyhow::Error {
     anyhow::anyhow!("von rakuyomi nicht unterstützt: Web-Ansicht (js.{function})")
 }
 
+#[allow(clippy::enum_variant_names)]
 enum ResultContext {
     // Success,
-    #[allow(clippy::enum_variant_names)]
-    MissingResult,
     InvalidContext,
     InvalidString,
     #[cfg(not(feature = "all"))]
@@ -55,7 +54,6 @@ impl From<ResultContext> for i32 {
     fn from(result: ResultContext) -> Self {
         match result {
             // Result::Success => 0,
-            ResultContext::MissingResult => -1,
             ResultContext::InvalidContext => -2,
             ResultContext::InvalidString => -3,
             #[cfg(not(feature = "all"))]

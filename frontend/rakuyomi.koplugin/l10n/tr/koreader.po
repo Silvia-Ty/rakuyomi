@@ -89,8 +89,8 @@ msgstr "Bölümleri ara"
 
 #: ../ChapterListPopup.lua:359 ../ChapterListPopup.lua:389
 #: ../ChapterListing.lua:729 ../ChapterListing.lua:1262
-#: ../ChapterListing.lua:1339 ../CookieSyncView.lua:278
-#: ../CookieSyncView.lua:423 ../LibraryView.lua:791 ../LibraryView.lua:1173
+#: ../ChapterListing.lua:1339
+#: ../LibraryView.lua:791 ../LibraryView.lua:1173
 #: ../LibraryView.lua:1221 ../NotificationView.lua:162
 #: ../PlaylistDialog.lua:133 ../PlaylistDialog.lua:253 ../TrackingMenu.lua:239
 #: ../TrackingMenu.lua:374 ../widgets/SettingItemValue.lua:207
@@ -397,162 +397,9 @@ msgstr "Tüm bölümlerin indirilmesi biraz zaman alacak… ("
 msgid "Tap outside this message to cancel."
 msgstr "İptal etmek için bu mesajın dışına dokunun."
 
-#: ../CookieSyncView.lua:58 ../LibraryView.lua:1025
-msgid "Cookie Sync"
-msgstr "Çerez Senkronizasyonu"
-
-#: ../CookieSyncView.lua:164
-msgid "Unable to fetch cookie sync status."
-msgstr "Çerez senkronizasyon durumu getirilemiyor."
-
-#: ../CookieSyncView.lua:183
-msgid "Device paired as: "
-msgstr "Cihaz şu şekilde eşlendi:"
-
-#: ../CookieSyncView.lua:185
-msgid "Chat ID: "
-msgstr "Sohbet kimliği:"
-
-#: ../CookieSyncView.lua:187
-msgid "Cached domains: "
-msgstr "Önbelleğe alınmış alanlar:"
-
-#: ../CookieSyncView.lua:190
-msgid "Not paired. Use 'Pair Device' to link this device to your Telegram bot."
-msgstr "Eşleştirilmedi. "
-
-#: ../CookieSyncView.lua:214
-msgid "Sync Cookies Now"
-msgstr "Çerezleri Şimdi Eşitle"
-
-#: ../CookieSyncView.lua:225
-msgid "View Cached Cookies"
-msgstr "Önbelleğe Alınmış Çerezleri Görüntüle"
-
-#: ../CookieSyncView.lua:236
-msgid "Unpair Device"
-msgstr "Cihazın Eşleşmesini Kaldır"
-
-#: ../CookieSyncView.lua:255
-msgid "Pair Device"
-msgstr "Cihazı Eşleştir"
-
-#: ../CookieSyncView.lua:270
-msgid "Enter Telegram Bot Server URL"
-msgstr "Telegram Bot Sunucusu URL'sini girin"
-
-#: ../CookieSyncView.lua:271
-msgid "Enter the URL of your Telegram Bot server. You will get a pairing code to send to the bot."
-msgstr ""
-
-#: ../CookieSyncView.lua:274
-msgid "https://your-bot.deno.dev"
-msgstr "https://botunuz.deno.dev"
-
-#: ../CookieSyncView.lua:284
-msgid "Generate Code"
-msgstr "Kod Oluştur"
-
-#: ../CookieSyncView.lua:305
-msgid "Generating pairing code..."
-msgstr "Eşleme kodu oluşturuluyor..."
-
-#: ../CookieSyncView.lua:317
-msgid "Failed to generate pairing code: "
-msgstr "Eşleştirme kodu oluşturulamadı:"
-
-#: ../CookieSyncView.lua:325
-msgid "Pairing Code: "
-msgstr "Eşleştirme Kodu:"
-
-#: ../CookieSyncView.lua:326
-msgid "1. Open Telegram on your Android phone"
-msgstr "1. Android telefonunuzda Telegram'ı açın"
-
-#: ../CookieSyncView.lua:327
-msgid "2. Send this command to the bot:"
-msgstr "2. Bu komutu bota gönderin:"
-
-#: ../CookieSyncView.lua:328
-msgid "DEVICE_NAME"
-msgstr "DEVICE_NAME"
-
-#: ../CookieSyncView.lua:329
-msgid "(Replace DEVICE_NAME with a name for this device, e.g. kindle_bedroom)"
-msgstr "(DEVICE_NAME yerine bu cihaz için bir ad verin; örneğin kindle_bedroom)"
-
-#: ../CookieSyncView.lua:330
-msgid "3. Come back here and tap 'Check Pairing'"
-msgstr "3. Buraya geri gelin ve 'Eşleştirmeyi Kontrol Et'e dokunun"
-
-#: ../CookieSyncView.lua:334
-msgid "Check Pairing"
-msgstr "Eşleştirmeyi Kontrol Et"
-
-#: ../CookieSyncView.lua:338 ../CookieSyncView.lua:375
 #: ../OfflineAlertDialog.lua:54
 msgid "Close"
 msgstr "Kapalı"
-
-#: ../CookieSyncView.lua:344
-msgid "Checking pairing status..."
-msgstr "Eşleştirme durumu kontrol ediliyor..."
-
-#: ../CookieSyncView.lua:356
-msgid "Failed to check pairing: "
-msgstr "Eşleştirme kontrol edilemedi:"
-
-#: ../CookieSyncView.lua:363
-msgid "Device paired successfully as: "
-msgstr "Cihaz şu şekilde başarıyla eşleştirildi:"
-
-#: ../CookieSyncView.lua:368
-msgid "Not paired yet. Make sure you sent the /link command to the Telegram bot. Try again?"
-msgstr ""
-
-#: ../CookieSyncView.lua:371
-msgid "Check Again"
-msgstr "Tekrar Kontrol Et"
-
-#: ../CookieSyncView.lua:382 ../LibraryView.lua:1040
-msgid "Syncing cookies..."
-msgstr "Çerezler senkronize ediliyor..."
-
-#: ../CookieSyncView.lua:394 ../LibraryView.lua:1049
-msgid "Failed to sync cookies: "
-msgstr "Çerezler senkronize edilemedi:"
-
-#: ../CookieSyncView.lua:401 ../LibraryView.lua:1055
-msgid " domain(s)."
-msgstr "etki alanları."
-
-#: ../CookieSyncView.lua:401 ../LibraryView.lua:1055
-msgid "Synced cookies for "
-msgstr "Şunun için senkronize edilmiş çerezler:"
-
-#: ../CookieSyncView.lua:408
-msgid "Unpair this device? This will clear all synced cookies."
-msgstr "Bu cihazın eşlemesi kaldırılsın mı? "
-
-#: ../CookieSyncView.lua:409
-msgid "Unpair"
-msgstr "Eşlemeyi kaldır"
-
-#: ../CookieSyncView.lua:414
-msgid "Failed to unpair: "
-msgstr "Eşleme kaldırılamadı:"
-
-#: ../CookieSyncView.lua:419
-msgid "Device unpaired."
-msgstr "Cihazın eşleşmesi kaldırıldı."
-
-#: ../CookieSyncView.lua:432
-msgid "Failed to list cookies: "
-msgstr "Çerezler listelenemedi:"
-
-#: ../CookieSyncView.lua:445
-msgid "No cookies cached."
-msgstr "Önbelleğe alınmış çerez yok."
 
 #: ../DownloadUnreadChaptersJobDialog.lua:6
 msgid "Downloading chapters, this will take a while…"
@@ -745,10 +592,6 @@ msgstr "Veritabanı sunucuyla senkronize edildi!"
 #: ../LibraryView.lua:1014
 msgid "Sync completed!"
 msgstr "Senkronizasyon tamamlandı!"
-
-#: ../LibraryView.lua:1032
-msgid "Sync Cookies"
-msgstr "Çerezleri Senkronize Et"
 
 #: ../LibraryView.lua:1062
 msgid "System resources"
@@ -1049,18 +892,6 @@ msgstr "Varsayılan olarak ayarla"
 #: ../MangaSearchResults.lua:30
 msgid "Search results..."
 msgstr "Arama sonuçları..."
-
-#: ../MangaSearchResults.lua:158
-msgid "Next page"
-msgstr "Sonraki sayfa"
-
-#: ../MangaSearchResults.lua:210 ../MangaSearchResults.lua:270
-msgid "Searching for"
-msgstr "Aranıyor"
-
-#: ../MangaSearchResults.lua:215 ../MangaSearchResults.lua:276
-msgid "Search cancelled."
-msgstr "Arama iptal edildi."
 
 #: ../NotificationView.lua:37
 msgid "Notification"
@@ -1427,10 +1258,6 @@ msgstr "HTTP, HTTPS veya SOCKS5 Proxy'si"
 msgid "Proxy URL must start with http://, https://, or socks5://"
 msgstr "Proxy URL'si http://, https:// veya socks5:// ile başlamalıdır"
 
-#: ../Settings.lua:469
-msgid "Sync & Updates"
-msgstr "Senkronizasyon ve Güncellemeler"
-
 #: ../Settings.lua:475
 msgid "WebDAV Sync"
 msgstr "WebDAV Senkronizasyonu"
@@ -1490,10 +1317,6 @@ msgstr "Bölüm indirme ilerlemesini göster"
 #: ../Settings.lua:540
 msgid "Logging"
 msgstr "Günlüğe kaydetme"
-
-#: ../Settings.lua:546
-msgid "Disable logging"
-msgstr "Günlüğe kaydetmeyi devre dışı bırak"
 
 #: ../Settings.lua:733
 msgid "Failed to test proxy"
@@ -1648,10 +1471,6 @@ msgstr "Shikimori yenileme belirtecini yapıştır"
 msgid "Paste Bangumi refresh token"
 msgstr "Bangumi yenileme jetonunu yapıştırın"
 
-#: ../TrackingSettings.lua:128
-msgid "Paste MangaBaka refresh token"
-msgstr "MangaBaka yenileme jetonunu yapıştırın"
-
 #: ../TrackingSettings.lua:129
 msgid "Paste MangaBaka API Key (mb-...)"
 msgstr "MangaBaka API Anahtarını Yapıştır (mb-...)"
@@ -1744,11 +1563,6 @@ msgstr "Daha sonra"
 #: ../UpdateChecker.lua:63
 msgid "Update Now"
 msgstr "Şimdi Güncelle"
-
-#: ../UpdateChecker.lua:73
-#, lua-format
-msgid "is available. You're currently running version "
-msgstr "mevcuttur. "
 
 #: ../UpdateChecker.lua:74
 #, lua-format

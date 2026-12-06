@@ -89,8 +89,8 @@ msgstr "챕터 검색"
 
 #: ../ChapterListPopup.lua:359 ../ChapterListPopup.lua:389
 #: ../ChapterListing.lua:729 ../ChapterListing.lua:1262
-#: ../ChapterListing.lua:1339 ../CookieSyncView.lua:278
-#: ../CookieSyncView.lua:423 ../LibraryView.lua:791 ../LibraryView.lua:1173
+#: ../ChapterListing.lua:1339
+#: ../LibraryView.lua:791 ../LibraryView.lua:1173
 #: ../LibraryView.lua:1221 ../NotificationView.lua:162
 #: ../PlaylistDialog.lua:133 ../PlaylistDialog.lua:253 ../TrackingMenu.lua:239
 #: ../TrackingMenu.lua:374 ../widgets/SettingItemValue.lua:207
@@ -397,162 +397,9 @@ msgstr "모든 챕터를 다운로드하는 데 시간이 좀 걸립니다… ("
 msgid "Tap outside this message to cancel."
 msgstr "취소하려면 이 메시지 바깥쪽을 탭하세요."
 
-#: ../CookieSyncView.lua:58 ../LibraryView.lua:1025
-msgid "Cookie Sync"
-msgstr "쿠키 동기화"
-
-#: ../CookieSyncView.lua:164
-msgid "Unable to fetch cookie sync status."
-msgstr "Unable to fetch cookie sync status."
-
-#: ../CookieSyncView.lua:183
-msgid "Device paired as: "
-msgstr "Device paired as: "
-
-#: ../CookieSyncView.lua:185
-msgid "Chat ID: "
-msgstr "채팅 ID:"
-
-#: ../CookieSyncView.lua:187
-msgid "Cached domains: "
-msgstr "캐시된 도메인:"
-
-#: ../CookieSyncView.lua:190
-msgid "Not paired. Use 'Pair Device' to link this device to your Telegram bot."
-msgstr "페어링되지 않았습니다. "
-
-#: ../CookieSyncView.lua:214
-msgid "Sync Cookies Now"
-msgstr "지금 쿠키 동기화"
-
-#: ../CookieSyncView.lua:225
-msgid "View Cached Cookies"
-msgstr "캐시된 쿠키 보기"
-
-#: ../CookieSyncView.lua:236
-msgid "Unpair Device"
-msgstr "장치 페어링 해제"
-
-#: ../CookieSyncView.lua:255
-msgid "Pair Device"
-msgstr "장치 페어링"
-
-#: ../CookieSyncView.lua:270
-msgid "Enter Telegram Bot Server URL"
-msgstr "텔레그램 봇 서버 URL을 입력하세요"
-
-#: ../CookieSyncView.lua:271
-msgid "Enter the URL of your Telegram Bot server. You will get a pairing code to send to the bot."
-msgstr ""
-
-#: ../CookieSyncView.lua:274
-msgid "https://your-bot.deno.dev"
-msgstr "https://your-bot.deno.dev"
-
-#: ../CookieSyncView.lua:284
-msgid "Generate Code"
-msgstr "코드 생성"
-
-#: ../CookieSyncView.lua:305
-msgid "Generating pairing code..."
-msgstr "페어링 코드 생성 중..."
-
-#: ../CookieSyncView.lua:317
-msgid "Failed to generate pairing code: "
-msgstr "페어링 코드 생성 실패:"
-
-#: ../CookieSyncView.lua:325
-msgid "Pairing Code: "
-msgstr "페어링 코드:"
-
-#: ../CookieSyncView.lua:326
-msgid "1. Open Telegram on your Android phone"
-msgstr "1. 안드로이드 폰에서 텔레그램을 엽니다"
-
-#: ../CookieSyncView.lua:327
-msgid "2. Send this command to the bot:"
-msgstr "2. 다음 명령을 봇에 보냅니다."
-
-#: ../CookieSyncView.lua:328
-msgid "DEVICE_NAME"
-msgstr "DEVICE_NAME"
-
-#: ../CookieSyncView.lua:329
-msgid "(Replace DEVICE_NAME with a name for this device, e.g. kindle_bedroom)"
-msgstr "(DEVICE_NAME을 이 기기의 이름(예: kindle_bedroom)으로 바꾸세요.)"
-
-#: ../CookieSyncView.lua:330
-msgid "3. Come back here and tap 'Check Pairing'"
-msgstr "3. 여기로 돌아와 '페어링 확인'을 탭하세요."
-
-#: ../CookieSyncView.lua:334
-msgid "Check Pairing"
-msgstr "페어링 확인"
-
-#: ../CookieSyncView.lua:338 ../CookieSyncView.lua:375
 #: ../OfflineAlertDialog.lua:54
 msgid "Close"
 msgstr "닫다"
-
-#: ../CookieSyncView.lua:344
-msgid "Checking pairing status..."
-msgstr "페어링 상태 확인 중..."
-
-#: ../CookieSyncView.lua:356
-msgid "Failed to check pairing: "
-msgstr "페어링 확인 실패:"
-
-#: ../CookieSyncView.lua:363
-msgid "Device paired successfully as: "
-msgstr "다음과 같이 장치가 성공적으로 페어링되었습니다."
-
-#: ../CookieSyncView.lua:368
-msgid "Not paired yet. Make sure you sent the /link command to the Telegram bot. Try again?"
-msgstr ""
-
-#: ../CookieSyncView.lua:371
-msgid "Check Again"
-msgstr "다시 확인하세요"
-
-#: ../CookieSyncView.lua:382 ../LibraryView.lua:1040
-msgid "Syncing cookies..."
-msgstr "쿠키 동기화 중..."
-
-#: ../CookieSyncView.lua:394 ../LibraryView.lua:1049
-msgid "Failed to sync cookies: "
-msgstr "쿠키 동기화 실패:"
-
-#: ../CookieSyncView.lua:401 ../LibraryView.lua:1055
-msgid " domain(s)."
-msgstr "도메인."
-
-#: ../CookieSyncView.lua:401 ../LibraryView.lua:1055
-msgid "Synced cookies for "
-msgstr "다음에 대한 동기화된 쿠키"
-
-#: ../CookieSyncView.lua:408
-msgid "Unpair this device? This will clear all synced cookies."
-msgstr "이 기기의 페어링을 해제하시겠습니까? "
-
-#: ../CookieSyncView.lua:409
-msgid "Unpair"
-msgstr "페어링 해제"
-
-#: ../CookieSyncView.lua:414
-msgid "Failed to unpair: "
-msgstr "페어링을 해제하지 못했습니다."
-
-#: ../CookieSyncView.lua:419
-msgid "Device unpaired."
-msgstr "장치가 페어링되지 않았습니다."
-
-#: ../CookieSyncView.lua:432
-msgid "Failed to list cookies: "
-msgstr "쿠키를 나열하지 못했습니다:"
-
-#: ../CookieSyncView.lua:445
-msgid "No cookies cached."
-msgstr "캐시된 쿠키가 없습니다."
 
 #: ../DownloadUnreadChaptersJobDialog.lua:6
 msgid "Downloading chapters, this will take a while…"
@@ -745,10 +592,6 @@ msgstr "데이터베이스가 서버에 동기화되었습니다!"
 #: ../LibraryView.lua:1014
 msgid "Sync completed!"
 msgstr "동기화가 완료되었습니다!"
-
-#: ../LibraryView.lua:1032
-msgid "Sync Cookies"
-msgstr "쿠키 동기화"
 
 #: ../LibraryView.lua:1062
 msgid "System resources"
@@ -1049,18 +892,6 @@ msgstr "기본값으로 설정"
 #: ../MangaSearchResults.lua:30
 msgid "Search results..."
 msgstr "검색결과..."
-
-#: ../MangaSearchResults.lua:158
-msgid "Next page"
-msgstr "다음 페이지"
-
-#: ../MangaSearchResults.lua:210 ../MangaSearchResults.lua:270
-msgid "Searching for"
-msgstr "검색 중"
-
-#: ../MangaSearchResults.lua:215 ../MangaSearchResults.lua:276
-msgid "Search cancelled."
-msgstr "검색이 취소되었습니다."
 
 #: ../NotificationView.lua:37
 msgid "Notification"
@@ -1427,10 +1258,6 @@ msgstr "HTTP, HTTPS 또는 SOCKS5 프록시"
 msgid "Proxy URL must start with http://, https://, or socks5://"
 msgstr "프록시 URL은 http://, https:// 또는 socks5://로 시작해야 합니다."
 
-#: ../Settings.lua:469
-msgid "Sync & Updates"
-msgstr "동기화 및 업데이트"
-
 #: ../Settings.lua:475
 msgid "WebDAV Sync"
 msgstr "WebDAV 동기화"
@@ -1490,10 +1317,6 @@ msgstr "챕터 다운로드 진행률 표시"
 #: ../Settings.lua:540
 msgid "Logging"
 msgstr "벌채 반출"
-
-#: ../Settings.lua:546
-msgid "Disable logging"
-msgstr "로깅 비활성화"
 
 #: ../Settings.lua:733
 msgid "Failed to test proxy"
@@ -1648,10 +1471,6 @@ msgstr "시키모리 리프레시 토큰 붙여넣기"
 msgid "Paste Bangumi refresh token"
 msgstr "반구미 리프레시 토큰 붙여넣기"
 
-#: ../TrackingSettings.lua:128
-msgid "Paste MangaBaka refresh token"
-msgstr "MangaBaka 새로고침 토큰 붙여넣기"
-
 #: ../TrackingSettings.lua:129
 msgid "Paste MangaBaka API Key (mb-...)"
 msgstr "MangaBaka API 키(mb-...) 붙여넣기"
@@ -1744,11 +1563,6 @@ msgstr "나중에"
 #: ../UpdateChecker.lua:63
 msgid "Update Now"
 msgstr "지금 업데이트"
-
-#: ../UpdateChecker.lua:73
-#, lua-format
-msgid "is available. You're currently running version "
-msgstr "사용할 수 있습니다. "
 
 #: ../UpdateChecker.lua:74
 #, lua-format

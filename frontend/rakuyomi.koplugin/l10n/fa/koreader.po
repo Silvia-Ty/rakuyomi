@@ -88,8 +88,8 @@ msgstr "جستجو در فصل ها"
 
 #: ../ChapterListPopup.lua:359 ../ChapterListPopup.lua:389
 #: ../ChapterListing.lua:729 ../ChapterListing.lua:1262
-#: ../ChapterListing.lua:1339 ../CookieSyncView.lua:278
-#: ../CookieSyncView.lua:423 ../LibraryView.lua:791 ../LibraryView.lua:1173
+#: ../ChapterListing.lua:1339
+#: ../LibraryView.lua:791 ../LibraryView.lua:1173
 #: ../LibraryView.lua:1221 ../NotificationView.lua:162
 #: ../PlaylistDialog.lua:133 ../PlaylistDialog.lua:253 ../TrackingMenu.lua:239
 #: ../TrackingMenu.lua:374 ../widgets/SettingItemValue.lua:207
@@ -396,162 +396,9 @@ msgstr "دانلود همه فصل‌ها، مدتی طول می‌کشد… ("
 msgid "Tap outside this message to cancel."
 msgstr "برای لغو، خارج از این پیام ضربه بزنید."
 
-#: ../CookieSyncView.lua:58 ../LibraryView.lua:1025
-msgid "Cookie Sync"
-msgstr "همگام سازی کوکی ها"
-
-#: ../CookieSyncView.lua:164
-msgid "Unable to fetch cookie sync status."
-msgstr "واکشی وضعیت همگام‌سازی کوکی امکان‌پذیر نیست."
-
-#: ../CookieSyncView.lua:183
-msgid "Device paired as: "
-msgstr "دستگاه جفت شده به عنوان:"
-
-#: ../CookieSyncView.lua:185
-msgid "Chat ID: "
-msgstr "شناسه چت:"
-
-#: ../CookieSyncView.lua:187
-msgid "Cached domains: "
-msgstr "دامنه های ذخیره شده در حافظه پنهان:"
-
-#: ../CookieSyncView.lua:190
-msgid "Not paired. Use 'Pair Device' to link this device to your Telegram bot."
-msgstr "جفت نشده است. "
-
-#: ../CookieSyncView.lua:214
-msgid "Sync Cookies Now"
-msgstr "اکنون کوکی ها را همگام سازی کنید"
-
-#: ../CookieSyncView.lua:225
-msgid "View Cached Cookies"
-msgstr "مشاهده کوکی های ذخیره شده"
-
-#: ../CookieSyncView.lua:236
-msgid "Unpair Device"
-msgstr "لغو جفت کردن دستگاه"
-
-#: ../CookieSyncView.lua:255
-msgid "Pair Device"
-msgstr "جفت کردن دستگاه"
-
-#: ../CookieSyncView.lua:270
-msgid "Enter Telegram Bot Server URL"
-msgstr "آدرس سرور ربات تلگرام را وارد کنید"
-
-#: ../CookieSyncView.lua:271
-msgid "Enter the URL of your Telegram Bot server. You will get a pairing code to send to the bot."
-msgstr ""
-
-#: ../CookieSyncView.lua:274
-msgid "https://your-bot.deno.dev"
-msgstr "https://your-bot.deno.dev"
-
-#: ../CookieSyncView.lua:284
-msgid "Generate Code"
-msgstr "کد تولید کنید"
-
-#: ../CookieSyncView.lua:305
-msgid "Generating pairing code..."
-msgstr "در حال ایجاد کد جفت سازی..."
-
-#: ../CookieSyncView.lua:317
-msgid "Failed to generate pairing code: "
-msgstr "کد جفت سازی ایجاد نشد:"
-
-#: ../CookieSyncView.lua:325
-msgid "Pairing Code: "
-msgstr "کد جفت شدن:"
-
-#: ../CookieSyncView.lua:326
-msgid "1. Open Telegram on your Android phone"
-msgstr "1. تلگرام را در گوشی اندرویدی خود باز کنید"
-
-#: ../CookieSyncView.lua:327
-msgid "2. Send this command to the bot:"
-msgstr "2. این دستور را به ربات ارسال کنید:"
-
-#: ../CookieSyncView.lua:328
-msgid "DEVICE_NAME"
-msgstr "DEVICE_NAME"
-
-#: ../CookieSyncView.lua:329
-msgid "(Replace DEVICE_NAME with a name for this device, e.g. kindle_bedroom)"
-msgstr "(به جای DEVICE_NAME یک نام برای این دستگاه جایگزین کنید، به عنوان مثال kindle_bedroom)"
-
-#: ../CookieSyncView.lua:330
-msgid "3. Come back here and tap 'Check Pairing'"
-msgstr "3. به اینجا برگردید و روی «Check Pairing» ضربه بزنید"
-
-#: ../CookieSyncView.lua:334
-msgid "Check Pairing"
-msgstr "جفت شدن را بررسی کنید"
-
-#: ../CookieSyncView.lua:338 ../CookieSyncView.lua:375
 #: ../OfflineAlertDialog.lua:54
 msgid "Close"
 msgstr "بستن"
-
-#: ../CookieSyncView.lua:344
-msgid "Checking pairing status..."
-msgstr "در حال بررسی وضعیت جفت شدن..."
-
-#: ../CookieSyncView.lua:356
-msgid "Failed to check pairing: "
-msgstr "جفت شدن بررسی نشد:"
-
-#: ../CookieSyncView.lua:363
-msgid "Device paired successfully as: "
-msgstr "دستگاه با موفقیت به عنوان:"
-
-#: ../CookieSyncView.lua:368
-msgid "Not paired yet. Make sure you sent the /link command to the Telegram bot. Try again?"
-msgstr ""
-
-#: ../CookieSyncView.lua:371
-msgid "Check Again"
-msgstr "دوباره چک کنید"
-
-#: ../CookieSyncView.lua:382 ../LibraryView.lua:1040
-msgid "Syncing cookies..."
-msgstr "در حال همگام سازی کوکی ها..."
-
-#: ../CookieSyncView.lua:394 ../LibraryView.lua:1049
-msgid "Failed to sync cookies: "
-msgstr "همگام سازی کوکی ها انجام نشد:"
-
-#: ../CookieSyncView.lua:401 ../LibraryView.lua:1055
-msgid " domain(s)."
-msgstr "دامنه (ها)."
-
-#: ../CookieSyncView.lua:401 ../LibraryView.lua:1055
-msgid "Synced cookies for "
-msgstr "کوکی‌های همگام‌سازی شده برای"
-
-#: ../CookieSyncView.lua:408
-msgid "Unpair this device? This will clear all synced cookies."
-msgstr "این دستگاه لغو جفت شود؟ "
-
-#: ../CookieSyncView.lua:409
-msgid "Unpair"
-msgstr "لغو جفت کردن"
-
-#: ../CookieSyncView.lua:414
-msgid "Failed to unpair: "
-msgstr "لغو جفت شدن انجام نشد:"
-
-#: ../CookieSyncView.lua:419
-msgid "Device unpaired."
-msgstr "دستگاه لغو جفت نشد."
-
-#: ../CookieSyncView.lua:432
-msgid "Failed to list cookies: "
-msgstr "لیست کوکی ها ناموفق بود:"
-
-#: ../CookieSyncView.lua:445
-msgid "No cookies cached."
-msgstr "هیچ کوکی ذخیره نشده است."
 
 #: ../DownloadUnreadChaptersJobDialog.lua:6
 msgid "Downloading chapters, this will take a while…"
@@ -744,10 +591,6 @@ msgstr "پایگاه داده با سرور همگام سازی شده است!"
 #: ../LibraryView.lua:1014
 msgid "Sync completed!"
 msgstr "همگام سازی کامل شد!"
-
-#: ../LibraryView.lua:1032
-msgid "Sync Cookies"
-msgstr "همگام سازی کوکی ها"
 
 #: ../LibraryView.lua:1062
 msgid "System resources"
@@ -1048,18 +891,6 @@ msgstr "به عنوان پیش فرض تنظیم کنید"
 #: ../MangaSearchResults.lua:30
 msgid "Search results..."
 msgstr "نتایج جستجو..."
-
-#: ../MangaSearchResults.lua:158
-msgid "Next page"
-msgstr "صفحه بعدی"
-
-#: ../MangaSearchResults.lua:210 ../MangaSearchResults.lua:270
-msgid "Searching for"
-msgstr "جستجو برای"
-
-#: ../MangaSearchResults.lua:215 ../MangaSearchResults.lua:276
-msgid "Search cancelled."
-msgstr "جستجو لغو شد."
 
 #: ../NotificationView.lua:37
 msgid "Notification"
@@ -1426,10 +1257,6 @@ msgstr "پروکسی HTTP، HTTPS یا SOCKS5"
 msgid "Proxy URL must start with http://, https://, or socks5://"
 msgstr "URL پروکسی باید با http://، https://، یا socks5:// شروع شود"
 
-#: ../Settings.lua:469
-msgid "Sync & Updates"
-msgstr "همگام سازی و به روز رسانی"
-
 #: ../Settings.lua:475
 msgid "WebDAV Sync"
 msgstr "WebDAV Sync"
@@ -1489,10 +1316,6 @@ msgstr "نمایش پیشرفت دانلود فصل"
 #: ../Settings.lua:540
 msgid "Logging"
 msgstr "ورود به سیستم"
-
-#: ../Settings.lua:546
-msgid "Disable logging"
-msgstr "غیرفعال کردن ورود به سیستم"
 
 #: ../Settings.lua:733
 msgid "Failed to test proxy"
@@ -1647,10 +1470,6 @@ msgstr "رمز نوسازی شیکیموری را بچسبانید"
 msgid "Paste Bangumi refresh token"
 msgstr "رمز نوسازی Bangumi را بچسبانید"
 
-#: ../TrackingSettings.lua:128
-msgid "Paste MangaBaka refresh token"
-msgstr "رمز بازخوانی MangaBaka را بچسبانید"
-
 #: ../TrackingSettings.lua:129
 msgid "Paste MangaBaka API Key (mb-...)"
 msgstr "جای‌گذاری کلید MangaBaka API (mb-...)"
@@ -1743,11 +1562,6 @@ msgstr "بعدا"
 #: ../UpdateChecker.lua:63
 msgid "Update Now"
 msgstr "اکنون به روز رسانی کنید"
-
-#: ../UpdateChecker.lua:73
-#, lua-format
-msgid "is available. You're currently running version "
-msgstr "موجود است. "
 
 #: ../UpdateChecker.lua:74
 #, lua-format

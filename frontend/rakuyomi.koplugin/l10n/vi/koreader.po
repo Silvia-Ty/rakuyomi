@@ -94,8 +94,8 @@ msgstr "Tìm kiếm chương"
 
 #: ../ChapterListPopup.lua:359 ../ChapterListPopup.lua:389
 #: ../ChapterListing.lua:729 ../ChapterListing.lua:1262
-#: ../ChapterListing.lua:1339 ../CookieSyncView.lua:278
-#: ../CookieSyncView.lua:423 ../LibraryView.lua:791 ../LibraryView.lua:1173
+#: ../ChapterListing.lua:1339
+#: ../LibraryView.lua:791 ../LibraryView.lua:1173
 #: ../LibraryView.lua:1221 ../NotificationView.lua:162
 #: ../PlaylistDialog.lua:133 ../PlaylistDialog.lua:253 ../TrackingMenu.lua:239
 #: ../TrackingMenu.lua:374 ../widgets/SettingItemValue.lua:207
@@ -402,162 +402,9 @@ msgstr "Đang tải tất cả chương, quá trình này sẽ mất một lúc�
 msgid "Tap outside this message to cancel."
 msgstr "Nhấn bên ngoài thông báo này để hủy."
 
-#: ../CookieSyncView.lua:58 ../LibraryView.lua:1025
-msgid "Cookie Sync"
-msgstr "Đồng bộ hóa cookie"
-
-#: ../CookieSyncView.lua:164
-msgid "Unable to fetch cookie sync status."
-msgstr "Không thể tìm nạp trạng thái đồng bộ hóa cookie."
-
-#: ../CookieSyncView.lua:183
-msgid "Device paired as: "
-msgstr "Thiết bị được ghép nối dưới dạng:"
-
-#: ../CookieSyncView.lua:185
-msgid "Chat ID: "
-msgstr "ID trò chuyện:"
-
-#: ../CookieSyncView.lua:187
-msgid "Cached domains: "
-msgstr "Tên miền được lưu trong bộ nhớ đệm:"
-
-#: ../CookieSyncView.lua:190
-msgid "Not paired. Use 'Pair Device' to link this device to your Telegram bot."
-msgstr "Không được ghép nối. "
-
-#: ../CookieSyncView.lua:214
-msgid "Sync Cookies Now"
-msgstr "Đồng bộ hóa cookie ngay bây giờ"
-
-#: ../CookieSyncView.lua:225
-msgid "View Cached Cookies"
-msgstr "Xem cookie được lưu trong bộ nhớ đệm"
-
-#: ../CookieSyncView.lua:236
-msgid "Unpair Device"
-msgstr "Hủy ghép nối thiết bị"
-
-#: ../CookieSyncView.lua:255
-msgid "Pair Device"
-msgstr "Ghép nối thiết bị"
-
-#: ../CookieSyncView.lua:270
-msgid "Enter Telegram Bot Server URL"
-msgstr "Nhập URL máy chủ Telegram Bot"
-
-#: ../CookieSyncView.lua:271
-msgid "Enter the URL of your Telegram Bot server. You will get a pairing code to send to the bot."
-msgstr ""
-
-#: ../CookieSyncView.lua:274
-msgid "https://your-bot.deno.dev"
-msgstr "https://your-bot.deno.dev"
-
-#: ../CookieSyncView.lua:284
-msgid "Generate Code"
-msgstr "Tạo mã"
-
-#: ../CookieSyncView.lua:305
-msgid "Generating pairing code..."
-msgstr "Đang tạo mã ghép nối..."
-
-#: ../CookieSyncView.lua:317
-msgid "Failed to generate pairing code: "
-msgstr "Không tạo được mã ghép nối:"
-
-#: ../CookieSyncView.lua:325
-msgid "Pairing Code: "
-msgstr "Mã ghép nối:"
-
-#: ../CookieSyncView.lua:326
-msgid "1. Open Telegram on your Android phone"
-msgstr "1. Mở Telegram trên điện thoại Android của bạn"
-
-#: ../CookieSyncView.lua:327
-msgid "2. Send this command to the bot:"
-msgstr "2. Gửi lệnh này tới bot:"
-
-#: ../CookieSyncView.lua:328
-msgid "DEVICE_NAME"
-msgstr "DEVICE_NAME"
-
-#: ../CookieSyncView.lua:329
-msgid "(Replace DEVICE_NAME with a name for this device, e.g. kindle_bedroom)"
-msgstr "(Thay thế DEVICE_NAME bằng tên cho thiết bị này, ví dụ: kindle_phòng ngủ)"
-
-#: ../CookieSyncView.lua:330
-msgid "3. Come back here and tap 'Check Pairing'"
-msgstr "3. Quay lại đây và nhấn vào 'Kiểm tra ghép nối'"
-
-#: ../CookieSyncView.lua:334
-msgid "Check Pairing"
-msgstr "Kiểm tra ghép nối"
-
-#: ../CookieSyncView.lua:338 ../CookieSyncView.lua:375
 #: ../OfflineAlertDialog.lua:54
 msgid "Close"
 msgstr "Đóng"
-
-#: ../CookieSyncView.lua:344
-msgid "Checking pairing status..."
-msgstr "Đang kiểm tra trạng thái ghép nối..."
-
-#: ../CookieSyncView.lua:356
-msgid "Failed to check pairing: "
-msgstr "Không thể kiểm tra ghép nối:"
-
-#: ../CookieSyncView.lua:363
-msgid "Device paired successfully as: "
-msgstr "Thiết bị được ghép nối thành công dưới dạng:"
-
-#: ../CookieSyncView.lua:368
-msgid "Not paired yet. Make sure you sent the /link command to the Telegram bot. Try again?"
-msgstr ""
-
-#: ../CookieSyncView.lua:371
-msgid "Check Again"
-msgstr "Kiểm tra lại"
-
-#: ../CookieSyncView.lua:382 ../LibraryView.lua:1040
-msgid "Syncing cookies..."
-msgstr "Đang đồng bộ hóa cookie..."
-
-#: ../CookieSyncView.lua:394 ../LibraryView.lua:1049
-msgid "Failed to sync cookies: "
-msgstr "Không thể đồng bộ hóa cookie:"
-
-#: ../CookieSyncView.lua:401 ../LibraryView.lua:1055
-msgid " domain(s)."
-msgstr "(các) tên miền."
-
-#: ../CookieSyncView.lua:401 ../LibraryView.lua:1055
-msgid "Synced cookies for "
-msgstr "Cookie được đồng bộ hóa cho"
-
-#: ../CookieSyncView.lua:408
-msgid "Unpair this device? This will clear all synced cookies."
-msgstr "Hủy ghép nối thiết bị này? "
-
-#: ../CookieSyncView.lua:409
-msgid "Unpair"
-msgstr "Hủy ghép nối"
-
-#: ../CookieSyncView.lua:414
-msgid "Failed to unpair: "
-msgstr "Không thể hủy ghép nối:"
-
-#: ../CookieSyncView.lua:419
-msgid "Device unpaired."
-msgstr "Đã hủy ghép nối thiết bị."
-
-#: ../CookieSyncView.lua:432
-msgid "Failed to list cookies: "
-msgstr "Không liệt kê được cookie:"
-
-#: ../CookieSyncView.lua:445
-msgid "No cookies cached."
-msgstr "Không có cookie nào được lưu vào bộ nhớ đệm."
 
 #: ../DownloadUnreadChaptersJobDialog.lua:6
 msgid "Downloading chapters, this will take a while…"
@@ -750,10 +597,6 @@ msgstr "Cơ sở dữ liệu đã được đồng bộ lên máy chủ!"
 #: ../LibraryView.lua:1014
 msgid "Sync completed!"
 msgstr "Đồng bộ hoàn tất!"
-
-#: ../LibraryView.lua:1032
-msgid "Sync Cookies"
-msgstr "Đồng bộ hóa cookie"
 
 #: ../LibraryView.lua:1062
 msgid "System resources"
@@ -1055,18 +898,6 @@ msgstr "Đặt làm mặc định"
 #: ../MangaSearchResults.lua:30
 msgid "Search results..."
 msgstr "Kết quả tìm kiếm..."
-
-#: ../MangaSearchResults.lua:158
-msgid "Next page"
-msgstr "Trang tiếp theo"
-
-#: ../MangaSearchResults.lua:210 ../MangaSearchResults.lua:270
-msgid "Searching for"
-msgstr "Đang tìm kiếm"
-
-#: ../MangaSearchResults.lua:215 ../MangaSearchResults.lua:276
-msgid "Search cancelled."
-msgstr "Đã hủy tìm kiếm."
 
 #: ../NotificationView.lua:37
 msgid "Notification"
@@ -1433,10 +1264,6 @@ msgstr "Proxy HTTP, HTTPS hoặc SOCKS5"
 msgid "Proxy URL must start with http://, https://, or socks5://"
 msgstr "URL proxy phải bắt đầu bằng http://, https:// hoặc socks5://"
 
-#: ../Settings.lua:469
-msgid "Sync & Updates"
-msgstr "Đồng bộ & Cập nhật"
-
 #: ../Settings.lua:475
 msgid "WebDAV Sync"
 msgstr "Đồng bộ WebDAV"
@@ -1496,10 +1323,6 @@ msgstr "Hiển thị tiến trình tải xuống chương"
 #: ../Settings.lua:540
 msgid "Logging"
 msgstr "Ghi nhật ký"
-
-#: ../Settings.lua:546
-msgid "Disable logging"
-msgstr "Vô hiệu hóa ghi nhật ký"
 
 #: ../Settings.lua:733
 msgid "Failed to test proxy"
@@ -1654,10 +1477,6 @@ msgstr "Dán mã thông báo làm mới Shikimori"
 msgid "Paste Bangumi refresh token"
 msgstr "Dán mã thông báo làm mới Bangumi"
 
-#: ../TrackingSettings.lua:128
-msgid "Paste MangaBaka refresh token"
-msgstr "Dán mã thông báo làm mới MangaBaka"
-
 #: ../TrackingSettings.lua:129
 msgid "Paste MangaBaka API Key (mb-...)"
 msgstr "Dán khóa API MangaBaka (mb-...)"
@@ -1750,11 +1569,6 @@ msgstr "Để sau"
 #: ../UpdateChecker.lua:63
 msgid "Update Now"
 msgstr "Cập nhật ngay"
-
-#: ../UpdateChecker.lua:73
-#, lua-format
-msgid "is available. You're currently running version "
-msgstr "đã có sẵn. Bạn đang chạy phiên bản "
 
 #: ../UpdateChecker.lua:74
 #, lua-format

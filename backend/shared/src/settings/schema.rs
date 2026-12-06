@@ -269,22 +269,6 @@ pub struct Settings {
     #[serde(default = "default_ram_storage_size_mb")]
     pub ram_storage_size_mb: usize,
 
-    /// Cookie sync server URL (Telegram Bot Deno server).
-    #[serde(default)]
-    pub cookie_sync_server_url: Option<String>,
-
-    /// Device name after pairing with the cookie sync bot.
-    #[serde(default)]
-    pub cookie_sync_device_name: Option<String>,
-
-    /// Telegram chat_id after pairing.
-    #[serde(default)]
-    pub cookie_sync_chat_id: Option<i64>,
-
-    /// API token for authenticating with the cookie sync bot.
-    #[serde(default)]
-    pub cookie_sync_api_token: Option<String>,
-
     /// An optional HTTP/HTTPS/SOCKS5 proxy URL used for all outgoing requests.
     /// Examples: `http://proxy.local:8080`, `socks5://127.0.0.1:1080`
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -597,33 +581,23 @@ mod tests {
     #[test]
     fn test_migrate_deprecated_bot_url() {
         let json = r#"{
-            "oauth_server_url": "https://rakuyomi.tachibana-shin.deno.net/",
-            "cookie_sync_server_url": "https://rakuyomi.tachibana-shin.deno.net"
+            "oauth_server_url": "https://rakuyomi.tachibana-shin.deno.net/"
         }"#;
         let mut settings: Settings = serde_json::from_str(json).unwrap();
         settings.migrate_deprecated_bot_url();
 
         assert_eq!(settings.oauth_server_url, default_oauth_server_url());
-        assert_eq!(
-            settings.cookie_sync_server_url.as_deref(),
-            Some(default_oauth_server_url().as_str())
-        );
     }
 
     #[test]
     fn test_migrate_deprecated_bot_url_keeps_self_hosted() {
         let json = r#"{
-            "oauth_server_url": "https://bot.example.com/",
-            "cookie_sync_server_url": "https://bot.example.com/"
+            "oauth_server_url": "https://bot.example.com/"
         }"#;
         let mut settings: Settings = serde_json::from_str(json).unwrap();
         settings.migrate_deprecated_bot_url();
 
         assert_eq!(settings.oauth_server_url, "https://bot.example.com/");
-        assert_eq!(
-            settings.cookie_sync_server_url.as_deref(),
-            Some("https://bot.example.com/")
-        );
     }
 
     #[test]

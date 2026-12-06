@@ -89,8 +89,8 @@ msgstr "Zoek hoofdstukken"
 
 #: ../ChapterListPopup.lua:359 ../ChapterListPopup.lua:389
 #: ../ChapterListing.lua:729 ../ChapterListing.lua:1262
-#: ../ChapterListing.lua:1339 ../CookieSyncView.lua:278
-#: ../CookieSyncView.lua:423 ../LibraryView.lua:791 ../LibraryView.lua:1173
+#: ../ChapterListing.lua:1339
+#: ../LibraryView.lua:791 ../LibraryView.lua:1173
 #: ../LibraryView.lua:1221 ../NotificationView.lua:162
 #: ../PlaylistDialog.lua:133 ../PlaylistDialog.lua:253 ../TrackingMenu.lua:239
 #: ../TrackingMenu.lua:374 ../widgets/SettingItemValue.lua:207
@@ -397,162 +397,9 @@ msgstr "Alle hoofdstukken downloaden, dit zal even duren... ("
 msgid "Tap outside this message to cancel."
 msgstr "Tik buiten dit bericht om te annuleren."
 
-#: ../CookieSyncView.lua:58 ../LibraryView.lua:1025
-msgid "Cookie Sync"
-msgstr "Cookie-synchronisatie"
-
-#: ../CookieSyncView.lua:164
-msgid "Unable to fetch cookie sync status."
-msgstr "Kan de cookie-synchronisatiestatus niet ophalen."
-
-#: ../CookieSyncView.lua:183
-msgid "Device paired as: "
-msgstr "Apparaat gekoppeld als:"
-
-#: ../CookieSyncView.lua:185
-msgid "Chat ID: "
-msgstr "Chat-ID:"
-
-#: ../CookieSyncView.lua:187
-msgid "Cached domains: "
-msgstr "In cache opgeslagen domeinen:"
-
-#: ../CookieSyncView.lua:190
-msgid "Not paired. Use 'Pair Device' to link this device to your Telegram bot."
-msgstr "Niet gepaard. "
-
-#: ../CookieSyncView.lua:214
-msgid "Sync Cookies Now"
-msgstr "Synchroniseer cookies nu"
-
-#: ../CookieSyncView.lua:225
-msgid "View Cached Cookies"
-msgstr "Bekijk in cache opgeslagen cookies"
-
-#: ../CookieSyncView.lua:236
-msgid "Unpair Device"
-msgstr "Apparaat ontkoppelen"
-
-#: ../CookieSyncView.lua:255
-msgid "Pair Device"
-msgstr "Koppel apparaat"
-
-#: ../CookieSyncView.lua:270
-msgid "Enter Telegram Bot Server URL"
-msgstr "Voer de Telegram Bot Server-URL in"
-
-#: ../CookieSyncView.lua:271
-msgid "Enter the URL of your Telegram Bot server. You will get a pairing code to send to the bot."
-msgstr ""
-
-#: ../CookieSyncView.lua:274
-msgid "https://your-bot.deno.dev"
-msgstr "https://uw-bot.deno.dev"
-
-#: ../CookieSyncView.lua:284
-msgid "Generate Code"
-msgstr "Code genereren"
-
-#: ../CookieSyncView.lua:305
-msgid "Generating pairing code..."
-msgstr "Koppelingscode genereren..."
-
-#: ../CookieSyncView.lua:317
-msgid "Failed to generate pairing code: "
-msgstr "Kan koppelingscode niet genereren:"
-
-#: ../CookieSyncView.lua:325
-msgid "Pairing Code: "
-msgstr "Koppelingscode:"
-
-#: ../CookieSyncView.lua:326
-msgid "1. Open Telegram on your Android phone"
-msgstr "1. Open Telegram op je Android-telefoon"
-
-#: ../CookieSyncView.lua:327
-msgid "2. Send this command to the bot:"
-msgstr "2. Stuur deze opdracht naar de bot:"
-
-#: ../CookieSyncView.lua:328
-msgid "DEVICE_NAME"
-msgstr "DEVICE_NAME"
-
-#: ../CookieSyncView.lua:329
-msgid "(Replace DEVICE_NAME with a name for this device, e.g. kindle_bedroom)"
-msgstr "(Vervang DEVICE_NAME door een naam voor dit apparaat, bijvoorbeeld kindle_bedroom)"
-
-#: ../CookieSyncView.lua:330
-msgid "3. Come back here and tap 'Check Pairing'"
-msgstr "3. Kom hier terug en tik op 'Controleer koppeling'"
-
-#: ../CookieSyncView.lua:334
-msgid "Check Pairing"
-msgstr "Controleer Koppelen"
-
-#: ../CookieSyncView.lua:338 ../CookieSyncView.lua:375
 #: ../OfflineAlertDialog.lua:54
 msgid "Close"
 msgstr "Dichtbij"
-
-#: ../CookieSyncView.lua:344
-msgid "Checking pairing status..."
-msgstr "Koppelingsstatus controleren..."
-
-#: ../CookieSyncView.lua:356
-msgid "Failed to check pairing: "
-msgstr "Kan de koppeling niet controleren:"
-
-#: ../CookieSyncView.lua:363
-msgid "Device paired successfully as: "
-msgstr "Apparaat succesvol gekoppeld als:"
-
-#: ../CookieSyncView.lua:368
-msgid "Not paired yet. Make sure you sent the /link command to the Telegram bot. Try again?"
-msgstr ""
-
-#: ../CookieSyncView.lua:371
-msgid "Check Again"
-msgstr "Controleer opnieuw"
-
-#: ../CookieSyncView.lua:382 ../LibraryView.lua:1040
-msgid "Syncing cookies..."
-msgstr "Cookies synchroniseren..."
-
-#: ../CookieSyncView.lua:394 ../LibraryView.lua:1049
-msgid "Failed to sync cookies: "
-msgstr "Synchroniseren van cookies is mislukt:"
-
-#: ../CookieSyncView.lua:401 ../LibraryView.lua:1055
-msgid " domain(s)."
-msgstr "domein(en)."
-
-#: ../CookieSyncView.lua:401 ../LibraryView.lua:1055
-msgid "Synced cookies for "
-msgstr "Gesynchroniseerde cookies voor"
-
-#: ../CookieSyncView.lua:408
-msgid "Unpair this device? This will clear all synced cookies."
-msgstr "Dit apparaat ontkoppelen? "
-
-#: ../CookieSyncView.lua:409
-msgid "Unpair"
-msgstr "Ontkoppelen"
-
-#: ../CookieSyncView.lua:414
-msgid "Failed to unpair: "
-msgstr "Kan niet ontkoppelen:"
-
-#: ../CookieSyncView.lua:419
-msgid "Device unpaired."
-msgstr "Apparaat ontkoppeld."
-
-#: ../CookieSyncView.lua:432
-msgid "Failed to list cookies: "
-msgstr "Kan cookies niet weergeven:"
-
-#: ../CookieSyncView.lua:445
-msgid "No cookies cached."
-msgstr "Er zijn geen cookies in de cache opgeslagen."
 
 #: ../DownloadUnreadChaptersJobDialog.lua:6
 msgid "Downloading chapters, this will take a while…"
@@ -745,10 +592,6 @@ msgstr "Database is gesynchroniseerd met de server!"
 #: ../LibraryView.lua:1014
 msgid "Sync completed!"
 msgstr "Synchronisatie voltooid!"
-
-#: ../LibraryView.lua:1032
-msgid "Sync Cookies"
-msgstr "Synchroniseer cookies"
 
 #: ../LibraryView.lua:1062
 msgid "System resources"
@@ -1049,18 +892,6 @@ msgstr "Als standaard instellen"
 #: ../MangaSearchResults.lua:30
 msgid "Search results..."
 msgstr "Zoekresultaten..."
-
-#: ../MangaSearchResults.lua:158
-msgid "Next page"
-msgstr "Volgende pagina"
-
-#: ../MangaSearchResults.lua:210 ../MangaSearchResults.lua:270
-msgid "Searching for"
-msgstr "Zoeken naar"
-
-#: ../MangaSearchResults.lua:215 ../MangaSearchResults.lua:276
-msgid "Search cancelled."
-msgstr "Zoekopdracht geannuleerd."
 
 #: ../NotificationView.lua:37
 msgid "Notification"
@@ -1427,10 +1258,6 @@ msgstr "HTTP-, HTTPS- of SOCKS5-proxy"
 msgid "Proxy URL must start with http://, https://, or socks5://"
 msgstr "Proxy-URL moet beginnen met http://, https:// of socks5://"
 
-#: ../Settings.lua:469
-msgid "Sync & Updates"
-msgstr "Synchronisatie en updates"
-
 #: ../Settings.lua:475
 msgid "WebDAV Sync"
 msgstr "WebDAV-synchronisatie"
@@ -1490,10 +1317,6 @@ msgstr "Toon de voortgang van het downloaden van hoofdstukken"
 #: ../Settings.lua:540
 msgid "Logging"
 msgstr "Loggen"
-
-#: ../Settings.lua:546
-msgid "Disable logging"
-msgstr "Schakel logboekregistratie uit"
 
 #: ../Settings.lua:733
 msgid "Failed to test proxy"
@@ -1648,10 +1471,6 @@ msgstr "Plak het Shikimori-vernieuwingstoken"
 msgid "Paste Bangumi refresh token"
 msgstr "Plak het Bangumi-vernieuwingstoken"
 
-#: ../TrackingSettings.lua:128
-msgid "Paste MangaBaka refresh token"
-msgstr "Plak het MangaBaka-vernieuwingstoken"
-
 #: ../TrackingSettings.lua:129
 msgid "Paste MangaBaka API Key (mb-...)"
 msgstr "Plak MangaBaka API-sleutel (mb-...)"
@@ -1744,11 +1563,6 @@ msgstr "Later"
 #: ../UpdateChecker.lua:63
 msgid "Update Now"
 msgstr "Nu bijwerken"
-
-#: ../UpdateChecker.lua:73
-#, lua-format
-msgid "is available. You're currently running version "
-msgstr "is beschikbaar. "
 
 #: ../UpdateChecker.lua:74
 #, lua-format
