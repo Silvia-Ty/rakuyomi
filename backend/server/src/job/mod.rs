@@ -7,6 +7,8 @@ mod refresh_library_details;
 mod routes;
 mod search;
 mod state;
+mod watch;
 
 pub use routes::routes;
 pub use state::State;
+pub use watch::spawn_watchdog;

@@ -114,11 +114,14 @@ macro_rules! wrap_blocking_source_fn {
         pub async fn $fn_name(&self, $($param: $type),*) -> $return_type {
             let started_at = std::time::Instant::now();
             let usage = self.usage.clone();
+            // Source calls leave the async task here; see `CheckContext`.
+            let check = crate::cloudflare::CheckContext::of_task();
             let result: ::std::result::Result<($return_type, String), _> = match &self.backend {
                 SourceBackend::Aidoku(blocking_source) => {
                     let blocking_source = blocking_source.clone();
                     let usage = usage.clone();
                     ::tokio::task::spawn_blocking(move || {
+                        let _check = check.enter();
                         let mut guard = blocking_source
                             .lock()
                             .unwrap_or_else(|e| e.into_inner());
@@ -140,6 +143,7 @@ macro_rules! wrap_blocking_source_fn {
                 SourceBackend::LnReader(lnreader) => {
                     let lnreader = lnreader.clone();
                     ::tokio::task::spawn_blocking(move || {
+                        let _check = check.enter();
                         let result = lnreader.$fn_name($($param),*);
                         (result, lnreader.manifest().info.id.clone())
                     }).await
@@ -147,6 +151,7 @@ macro_rules! wrap_blocking_source_fn {
                 SourceBackend::Mangayomi(mangayomi) => {
                     let mangayomi = mangayomi.clone();
                     ::tokio::task::spawn_blocking(move || {
+                        let _check = check.enter();
                         let result = mangayomi.$fn_name($($param),*);
                         (result, mangayomi.manifest().info.id.clone())
                     }).await
@@ -154,6 +159,7 @@ macro_rules! wrap_blocking_source_fn {
                 SourceBackend::Keiyoushi(keiyoushi) => {
                     let keiyoushi = keiyoushi.clone();
                     ::tokio::task::spawn_blocking(move || {
+                        let _check = check.enter();
                         let result = keiyoushi.$fn_name($($param),*);
                         (result, keiyoushi.manifest.info.id.clone())
                     }).await
@@ -182,9 +188,20 @@ macro_rules! wrap_blocking_source_fn {
                         Err(format!("worker task failed: {e}")),
                         started_at.elapsed(),
                     );
+                    ::log::info!(
+                        "source {source_id} {} failed in {} ms",
+                        stringify!($fn_name),
+                        started_at.elapsed().as_millis()
+                    );
                     return Err(::anyhow::anyhow!("worker task failed: {e:#}"));
                 }
             };
+            ::log::info!(
+                "source {source_id} {} {} in {} ms",
+                stringify!($fn_name),
+                if result.is_ok() { "done" } else { "failed" },
+                started_at.elapsed().as_millis()
+            );
             usage.record(
                 &source_id,
                 match &result {
@@ -444,16 +461,26 @@ impl Source {
     pub async fn fetch_page_image(&self, chapter_id: &str, url: &str) -> Result<Vec<u8>, String> {
         match &self.backend {
             SourceBackend::Keiyoushi(keiyoushi) => {
+                let started_at = std::time::Instant::now();
+                let source_id = keiyoushi.manifest.info.id.clone();
                 let keiyoushi = keiyoushi.clone();
                 let chapter_id = chapter_id.to_string();
                 let url = url.to_string();
-                tokio::task::spawn_blocking(move || {
+                let check = crate::cloudflare::CheckContext::of_task();
+                let result = tokio::task::spawn_blocking(move || {
+                    let _check = check.enter();
                     keiyoushi
                         .fetch_page_image(&chapter_id, &url)
                         .map_err(|err| err.to_string())
                 })
                 .await
-                .unwrap_or_else(|err| Err(err.to_string()))
+                .unwrap_or_else(|err| Err(err.to_string()));
+                log::info!(
+                    "source {source_id} fetch_page_image {} in {} ms",
+                    if result.is_ok() { "done" } else { "failed" },
+                    started_at.elapsed().as_millis()
+                );
+                result
             }
             _ => Err("fetch_page_image is only supported by keiyoushi sources".to_string()),
         }

@@ -1,5 +1,5 @@
 use anyhow::{anyhow, Result};
-use tokio::time::{timeout, Duration};
+use tokio::time::Duration;
 use tokio_util::sync::CancellationToken;
 
 use crate::{
@@ -31,7 +31,7 @@ pub async fn refresh_manga_details(
     };
 
     let source_id = id.source_id().value();
-    let manga_details = match timeout(duration, fetch_task).await {
+    let manga_details = match crate::cloudflare::timeout(duration, fetch_task).await {
         Ok(Ok(manga)) => {
             record_source_request(db, source_id, RequestOutcome::Ok, None, token).await;
             manga

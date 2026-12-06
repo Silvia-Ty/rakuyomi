@@ -5,6 +5,9 @@
 //!   later.
 //! * Info and debug messages are only written to `rakuyomi.log` while the
 //!   "save all logs" setting is on. Otherwise they stay temporary (stderr).
+//!   Once `rakuyomi.log` reaches [`ALL_FILE_LIMIT`] bytes it is renamed to
+//!   `rakuyomi.log.1` (replacing the older one) and a new file is begun, so
+//!   it never takes more than twice that space.
 
 use std::fs::{self, File, OpenOptions};
 use std::io::Write;
@@ -17,6 +20,8 @@ use log::{Level, LevelFilter, Record};
 
 const ERRORS_FILE: &str = "errors.log";
 const ALL_FILE: &str = "rakuyomi.log";
+const ALL_FILE_PREVIOUS: &str = "rakuyomi.log.1";
+const ALL_FILE_LIMIT: u64 = 5 * 1024 * 1024;
 
 /// Crates whose debug messages are written when everything is saved. Debug
 /// output of third-party crates (HTTP client, runtime, ...) is far too noisy.
@@ -26,11 +31,28 @@ static FILES: OnceLock<Mutex<LogFiles>> = OnceLock::new();
 static SAVE_ALL: AtomicBool = AtomicBool::new(false);
 static BASE_LEVEL: OnceLock<LevelFilter> = OnceLock::new();
 
-#[derive(Default)]
+/// An open log file and how many bytes it holds.
+struct OpenLog {
+    file: File,
+    size: u64,
+}
+
 struct LogFiles {
     directory: Option<PathBuf>,
-    errors: Option<File>,
-    all: Option<File>,
+    errors: Option<OpenLog>,
+    all: Option<OpenLog>,
+    all_limit: u64,
+}
+
+impl Default for LogFiles {
+    fn default() -> Self {
+        Self {
+            directory: None,
+            errors: None,
+            all: None,
+            all_limit: ALL_FILE_LIMIT,
+        }
+    }
 }
 
 impl LogFiles {
@@ -52,23 +74,37 @@ impl LogFiles {
             Self::append(&mut self.errors, &directory, ERRORS_FILE, line);
         }
         if save_all {
+            let full = self
+                .all
+                .as_ref()
+                .is_some_and(|open| open.size >= self.all_limit);
+            if full {
+                self.all = None;
+                let _ = fs::rename(directory.join(ALL_FILE), directory.join(ALL_FILE_PREVIOUS));
+            }
             Self::append(&mut self.all, &directory, ALL_FILE, line);
         }
     }
 
-    fn append(file: &mut Option<File>, directory: &std::path::Path, name: &str, line: &str) {
+    fn append(file: &mut Option<OpenLog>, directory: &std::path::Path, name: &str, line: &str) {
         if file.is_none() {
             *file = OpenOptions::new()
                 .create(true)
                 .append(true)
                 .open(directory.join(name))
-                .ok();
+                .ok()
+                .map(|file| OpenLog {
+                    size: file.metadata().map(|m| m.len()).unwrap_or(0),
+                    file,
+                });
         }
 
-        if let Some(open_file) = file {
-            if open_file.write_all(line.as_bytes()).is_err() {
+        if let Some(open) = file {
+            if open.file.write_all(line.as_bytes()).is_err() {
                 // Reopen on the next message.
                 *file = None;
+            } else {
+                open.size += line.len() as u64;
             }
         }
     }
@@ -212,6 +248,58 @@ mod tests {
             fs::read_to_string(directory.join(ALL_FILE)).unwrap(),
             "second error\ninfo line\n"
         );
+
+        let _ = fs::remove_dir_all(&directory);
+    }
+
+    #[test]
+    fn full_log_is_moved_aside_and_errors_are_never_capped() {
+        let directory = std::env::temp_dir().join(format!(
+            "rakuyomi-file-log-rotate-{}-{}",
+            std::process::id(),
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+
+        let mut files = LogFiles {
+            all_limit: 10,
+            ..LogFiles::default()
+        };
+        files.set_directory(directory.clone());
+
+        files.write(true, true, "123456789\n");
+        files.write(true, true, "second\n");
+        files.write(false, true, "third\n");
+
+        assert_eq!(
+            fs::read_to_string(directory.join(ALL_FILE_PREVIOUS)).unwrap(),
+            "123456789\n"
+        );
+        assert_eq!(
+            fs::read_to_string(directory.join(ALL_FILE)).unwrap(),
+            "second\nthird\n"
+        );
+        assert_eq!(
+            fs::read_to_string(directory.join(ERRORS_FILE)).unwrap(),
+            "123456789\nsecond\n"
+        );
+
+        // A file that was already full when it was opened is moved aside
+        // after the next line.
+        let mut reopened = LogFiles {
+            all_limit: 10,
+            ..LogFiles::default()
+        };
+        reopened.set_directory(directory.clone());
+        reopened.write(false, true, "x\n");
+        reopened.write(false, true, "y\n");
+        assert_eq!(
+            fs::read_to_string(directory.join(ALL_FILE_PREVIOUS)).unwrap(),
+            "second\nthird\nx\n"
+        );
+        assert_eq!(fs::read_to_string(directory.join(ALL_FILE)).unwrap(), "y\n");
 
         let _ = fs::remove_dir_all(&directory);
     }

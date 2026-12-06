@@ -344,6 +344,14 @@ pub fn record_host_error(function_name: &str, err: &anyhow::Error) {
     LAST_HOST_ERROR.with(|last| *last.borrow_mut() = Some(cause));
 }
 
+/// Keeps a cause the source cannot report itself (e.g. that the site
+/// answered with a browser check instead of the page), attached like a
+/// host error if the source call then fails.
+pub fn note_host_cause(cause: String) {
+    log::info!("noted cause: {cause}");
+    LAST_HOST_ERROR.with(|last| *last.borrow_mut() = Some(cause));
+}
+
 /// Takes the cause kept by [`record_host_error`]; called before a source
 /// call to start empty and after a failed one to attach the cause.
 pub fn take_host_error() -> Option<String> {

@@ -18,6 +18,7 @@
 //! with a timeout, and a wedged worker is restarted on the next call.
 
 pub mod model;
+mod natives;
 
 use crate::log_err::LogErr;
 use std::{
@@ -146,7 +147,18 @@ struct KeiyoushiEngine {
 /// Request dispatched to the engine worker thread.
 struct WorkerRequest {
     kind: RequestKind,
-    reply: Sender<Result<KeiyoushiReply, String>>,
+    reply: Sender<WorkerReply>,
+    /// How browser checks are handled; taken from the calling thread.
+    check: crate::cloudflare::CheckContext,
+}
+
+/// Answer of the engine worker to one request.
+struct WorkerReply {
+    result: Result<KeiyoushiReply, String>,
+    /// The call was aborted inside the extension (a missing method or
+    /// field), so its cleanup (`finally`, unlocks, "in progress" flags)
+    /// never ran and the worker must be replaced.
+    aborted: bool,
 }
 
 /// The typed engine call to execute on the worker.
@@ -255,8 +267,15 @@ fn boot_engine(
 ) -> Result<KeiyoushiEngine> {
     let bytes = fs::read(apk_path)
         .with_context(|| format!("failed to read extension file {}", apk_path.display()))?;
+    natives::register();
     let mut ext =
         Keiyoushi::new(&bytes).map_err(|e| anyhow!("failed to boot keiyoushi extension: {e:#}"))?;
+    natives::complete_class_hierarchy(ext.ctx().vm()).map_err(|e| {
+        anyhow!(
+            "failed to boot keiyoushi extension: {}",
+            describe_error(&mut ext, &e)
+        )
+    })?;
 
     let client = crate::tls::blocking_client_builder()
         .timeout(HTTP_TIMEOUT)
@@ -342,12 +361,13 @@ fn worker_loop(
         usage.record_wasm_memory(source_id, vm_memory_estimate(&mut engine));
     }
     while let Ok(request) = rx.recv() {
+        let _check = request.check.enter();
         *engine.last_url.borrow_mut() = None;
-        let result = handle_request(&mut engine, source_id, request.kind);
+        let (result, aborted) = handle_request(&mut engine, source_id, request.kind);
         if result.is_ok() && usage.is_active() {
             usage.record_wasm_memory(source_id, vm_memory_estimate(&mut engine));
         }
-        let _ = request.reply.send(result);
+        let _ = request.reply.send(WorkerReply { result, aborted });
     }
     Ok(())
 }
@@ -381,12 +401,14 @@ fn vm_memory_estimate(engine: &mut KeiyoushiEngine) -> u64 {
 }
 
 /// Executes one typed engine call, absolutising the extension's results
-/// against the URL of its last request.
+/// against the URL of its last request. The flag tells whether the call
+/// was aborted inside the extension (a missing method or field), which
+/// leaves the extension's state half-updated.
 fn handle_request(
     engine: &mut KeiyoushiEngine,
     source_id: &str,
     kind: RequestKind,
-) -> Result<KeiyoushiReply, String> {
+) -> (Result<KeiyoushiReply, String>, bool) {
     let result = match kind {
         RequestKind::MangaList { use_latest } => if use_latest {
             call_fallback(
@@ -543,12 +565,14 @@ fn handle_request(
             })
         }
     };
-    result.map_err(|e| {
+    let aborted = matches!(result, Err(JvmError::Resolution(_)));
+    let result = result.map_err(|e| {
         format!(
             "keiyoushi extension call failed: {}",
             describe_error(&mut engine.ext, &e)
         )
-    })
+    });
+    (result, aborted)
 }
 
 /// Parses the URL of the last request the extension made, used to
@@ -716,7 +740,7 @@ impl KeiyoushiSource {
         let mut attempts = 0;
         let mut timeouts = 0;
         loop {
-            let reply_rx = {
+            let (reply_rx, worker_thread) = {
                 let mut worker = self.worker.lock().unwrap_or_else(|e| e.into_inner());
                 let needs_restart = worker
                     .as_ref()
@@ -740,21 +764,44 @@ impl KeiyoushiSource {
                     .send(WorkerRequest {
                         kind: kind.clone(),
                         reply: reply_tx,
+                        check: crate::cloudflare::CheckContext::of_thread(),
                     })
                     .context("failed to send request to keiyoushi worker")?;
-                reply_rx
+                (reply_rx, worker.as_ref().unwrap().thread.thread().id())
             };
 
-            match reply_rx.recv_timeout(limit) {
-                Ok(result) => return result.map_err(anyhow::Error::msg),
+            match crate::cloudflare::recv_timeout(&reply_rx, limit) {
+                Ok(reply) => {
+                    if reply.aborted {
+                        // Dropping the worker closes its channel, so the
+                        // thread ends; the next call starts a fresh one.
+                        log::warn!(
+                            "keiyoushi call aborted inside the extension; restarting the worker"
+                        );
+                        self.take_worker_if(worker_thread);
+                    }
+                    return reply.result.map_err(anyhow::Error::msg);
+                }
                 Err(RecvTimeoutError::Disconnected) => {
                     // The worker thread died while handling this call (a
                     // panic, written to the log by the panic hook). Drop it
                     // so the next call starts a fresh one; retrying this
                     // call would only crash the same way.
-                    let mut worker = self.worker.lock().unwrap_or_else(|e| e.into_inner());
-                    *worker = None;
-                    bail!("keiyoushi extension crashed");
+                    let crashed = self.take_worker_if(worker_thread);
+                    // The panic message is the cause; the thread has ended
+                    // (or is ending), so joining it returns at once.
+                    let cause = crashed
+                        .and_then(|w| w.thread.join().err())
+                        .and_then(|payload| {
+                            payload
+                                .downcast_ref::<&str>()
+                                .map(|s| s.to_string())
+                                .or_else(|| payload.downcast_ref::<String>().cloned())
+                        });
+                    match cause {
+                        Some(cause) => bail!("keiyoushi extension crashed: {cause}"),
+                        None => bail!("keiyoushi extension crashed"),
+                    }
                 }
                 Err(RecvTimeoutError::Timeout) => {
                     // The worker is stuck (e.g. a dexvm bug or a pathological
@@ -793,6 +840,20 @@ impl KeiyoushiSource {
     /// Spawns the engine worker thread. The engine boots inside it (the
     /// dexvm VM is `!Send`), so the APK bytes, VM state and per-call
     /// bookkeeping never leave this thread.
+    /// Removes the current worker if it is still the one on the given
+    /// thread; a call that already started a fresh worker keeps it.
+    fn take_worker_if(&self, thread: std::thread::ThreadId) -> Option<WorkerHandle> {
+        let mut worker = self.worker.lock().unwrap_or_else(|e| e.into_inner());
+        if worker
+            .as_ref()
+            .is_some_and(|w| w.thread.thread().id() == thread)
+        {
+            worker.take()
+        } else {
+            None
+        }
+    }
+
     fn start_worker(&self) -> Result<()> {
         let apk_path = self.apk_path.clone();
         let source_index = self.source_index;
@@ -1071,7 +1132,10 @@ fn manga_to_aidoku(manga: Manga) -> aidoku::Manga {
 fn probe_apk(bytes: &[u8]) -> Result<ApkProbe> {
     // No shared-preferences path is set, so the boot stays read-only and
     // preferences remain in memory.
+    natives::register();
     let mut ext = Keiyoushi::new(bytes).map_err(|e| anyhow!("failed to boot extension: {e:#}"))?;
+    natives::complete_class_hierarchy(ext.ctx().vm())
+        .map_err(|e| anyhow!("failed to boot extension: {}", describe_error(&mut ext, &e)))?;
     let manifest = ext.manifest();
     let package_id = manifest
         .as_ref()
@@ -1205,7 +1269,20 @@ fn execute_request(
             }
         }
     };
-    match client.execute(request) {
+    // Kept for sending the request once more after a Cloudflare check.
+    let retry = request.try_clone();
+    let result = match client.execute(request) {
+        Ok(response) => crate::cloudflare::pass_check(response, || {
+            let mut retry = retry.context("the request cannot be sent again")?;
+            if let Some(host) = retry.url().host_str().map(String::from) {
+                crate::cookie_store::apply_host_headers(&host, retry.headers_mut());
+            }
+            client.execute(retry).context("network error")
+        })
+        .map_err(|err| format!("{err:#}")),
+        Err(err) => Err(format!("network error: {err}")),
+    };
+    match result {
         Ok(response) => {
             // After redirects the final URL is the document base the
             // extension parses relative URLs against.
@@ -1243,9 +1320,9 @@ fn execute_request(
                 body,
             }
         }
-        Err(_) => HttpResp {
+        Err(message) => HttpResp {
             code: 0,
-            message: "network error".to_string(),
+            message,
             headers: Vec::new(),
             body: None,
         },

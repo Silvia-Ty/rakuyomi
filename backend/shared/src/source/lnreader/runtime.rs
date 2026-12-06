@@ -10,7 +10,7 @@ use std::{
         Arc, Mutex,
     },
     thread::JoinHandle,
-    time::{Duration, Instant},
+    time::Duration,
 };
 
 use crate::resource_usage::ResourceRegistry;
@@ -50,6 +50,8 @@ struct WorkerRequest {
     method: String,
     args: String,
     reply: Sender<Result<String>>,
+    /// How browser checks are handled; taken from the calling thread.
+    check: crate::cloudflare::CheckContext,
 }
 
 /// Handles a single LNReader plugin inside a dedicated thread running a
@@ -148,12 +150,13 @@ impl LnReaderRuntime {
                         method: method.to_string(),
                         args: args.to_string(),
                         reply: reply_tx,
+                        check: crate::cloudflare::CheckContext::of_thread(),
                     })
                     .context("failed to send request to plugin worker")?;
                 reply_rx
             };
 
-            match reply_rx.recv_timeout(self.timeout) {
+            match crate::cloudflare::recv_timeout(&reply_rx, self.timeout) {
                 Ok(result) => return result,
                 Err(_) => {
                     // The worker is stuck (e.g. a plugin entered an infinite
@@ -242,15 +245,13 @@ fn worker_loop(
     usage: ResourceRegistry,
 ) -> Result<()> {
     let runtime = Runtime::new().context("failed to create QuickJS runtime")?;
-    let interrupt_deadline: Arc<Mutex<Option<Instant>>> = Arc::new(Mutex::new(None));
+    let interrupt_deadline: Arc<Mutex<Option<crate::cloudflare::Deadline>>> =
+        Arc::new(Mutex::new(None));
     {
         let deadline = interrupt_deadline.clone();
-        runtime.set_interrupt_handler(Some(Box::new(move || {
-            matches!(
-                *deadline.lock().unwrap(),
-                Some(d) if Instant::now() >= d
-            )
-        })));
+        runtime.set_interrupt_handler(Some(Box::new(
+            move || matches!(*deadline.lock().unwrap(), Some(d) if d.has_passed()),
+        )));
     }
 
     let context = Context::full(&runtime).context("failed to create QuickJS context")?;
@@ -274,13 +275,15 @@ fn worker_loop(
         );
     }
     while let Ok(request) = rx.recv() {
+        let _check = request.check.enter();
         let result = context.with(|ctx| {
             let deadline = if timeout > INTERRUPT_LEEWAY {
                 timeout - INTERRUPT_LEEWAY
             } else {
                 timeout
             };
-            *interrupt_deadline.lock().unwrap() = Some(Instant::now() + deadline);
+            *interrupt_deadline.lock().unwrap() =
+                Some(crate::cloudflare::Deadline::after(deadline));
             let result = invoke_method(&ctx, &request.method, &request.args);
             *interrupt_deadline.lock().unwrap() = None;
             result
@@ -520,8 +523,18 @@ fn do_fetch(url: String, init_json: &str) -> Result<String> {
 
     // `client.execute` synchronously sets up the per-request timeout timers,
     // so it must run inside the reactor too.
+    let retry = request.try_clone();
+    let retry_client = client.clone();
     let response = block_on_reactor(async move { client.execute(request).await })
         .with_context(|| format!("request to {} failed", url))?;
+    let response = crate::cloudflare::pass_check(response, || {
+        let mut retry = retry.context("the request cannot be sent again")?;
+        if let Some(host) = retry.url().host_str().map(String::from) {
+            crate::cookie_store::apply_host_headers(&host, retry.headers_mut());
+        }
+        block_on_reactor(async move { retry_client.execute(retry).await })
+            .with_context(|| format!("request to {} failed", url))
+    })?;
     let status = response.status().as_u16();
     let ok = response.status().is_success();
     let final_url = response.url().to_string();
@@ -715,6 +728,35 @@ fn decode_bytes(bytes: &[u8], encoding: &str) -> Result<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Plugins of the LightNovelWP family call cheerio's static `.html()`
+    /// without options, which cheerio renders through parse5's
+    /// `serializeOuter`.
+    #[test]
+    fn cheerio_static_html_without_options_renders() {
+        let plugin = r#"
+            const cheerio = require("cheerio");
+            exports.default = {
+                id: "t", name: "t", site: "https://t.example/", version: "1.0.0",
+                popularNovels() {
+                    const html = cheerio.load('<p class="a">ä &amp; b</p>').html();
+                    return [{ name: html, path: "/x" }];
+                },
+            };
+        "#;
+        let runtime = LnReaderRuntime::new(
+            "t".into(),
+            plugin.into(),
+            "https://t.example/".into(),
+            "test".into(),
+            Duration::from_secs(30),
+            ResourceRegistry::default(),
+        )
+        .unwrap();
+        let out = runtime.invoke("popular", "[1, {}, false]").unwrap();
+        let items: Value = serde_json::from_str(&out).unwrap();
+        assert_eq!(items[0]["name"], r#"<p class="a">ä &amp; b</p>"#);
+    }
 
     #[test]
     fn atob_btoa_roundtrip() {

@@ -15,6 +15,8 @@ use shared::{
 };
 use tokio_util::sync::CancellationToken;
 
+use super::watch::Watch;
+
 use crate::model::{resolve_manga_covers, Manga, SourceInformation};
 
 #[derive(Default)]
@@ -61,6 +63,7 @@ pub struct SearchProgress {
 /// can simply be repeated with the same `since`.
 pub struct SearchJob {
     cancellation_token: CancellationToken,
+    watch: Watch,
     status: Arc<Mutex<Status>>,
 }
 
@@ -79,12 +82,14 @@ impl SearchJob {
         page: i32,
     ) -> Self {
         let cancellation_token = CancellationToken::new();
+        let watch = Watch::new(&cancellation_token);
         let status = Arc::new(Mutex::new(Status {
             total: sources.len(),
             ..Default::default()
         }));
 
         let token = cancellation_token.clone();
+        let window_token = watch.window_token();
         let task_status = status.clone();
         tokio::spawn(async move {
             let resolve_covers = settings.search_view_mode != SearchViewMode::Base;
@@ -100,7 +105,8 @@ impl SearchJob {
                     })
                     .collect();
             }
-            search_sources(
+            let in_one_source = sources.len() == 1;
+            let search = search_sources(
                 sources,
                 &database,
                 &chapter_storage,
@@ -132,8 +138,14 @@ impl SearchJob {
                         serde_json::to_value(Manga::from(m)).log_ok("serializing manga")
                     }));
                 },
-            )
-            .await;
+            );
+            // Browser windows only open when a single source is searched (a
+            // skipped source tapped, or the next page of one source).
+            if in_one_source {
+                shared::cloudflare::with_window(window_token, search).await;
+            } else {
+                shared::cloudflare::without_window(search).await;
+            }
             task_status
                 .lock()
                 .unwrap_or_else(|e| e.into_inner())
@@ -142,8 +154,13 @@ impl SearchJob {
 
         Self {
             cancellation_token,
+            watch,
             status,
         }
+    }
+
+    pub fn watch(&self) -> &Watch {
+        &self.watch
     }
 
     /// Stops starting further sources.

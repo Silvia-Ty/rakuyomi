@@ -279,9 +279,19 @@ fn host_http(message: &str, args: &Value) -> Result<String> {
         }
     }
 
+    let retry = request.try_clone();
     let response = client
         .execute(request)
         .with_context(|| format!("request to {url} failed"))?;
+    let response = crate::cloudflare::pass_check(response, || {
+        let mut retry = retry.context("the request cannot be sent again")?;
+        if let Some(host) = retry.url().host_str().map(String::from) {
+            crate::cookie_store::apply_host_headers(&host, retry.headers_mut());
+        }
+        client
+            .execute(retry)
+            .with_context(|| format!("request to {url} failed"))
+    })?;
     let status_code = response.status().as_u16();
     let is_redirect = response.status().is_redirection();
     let reason_phrase = response

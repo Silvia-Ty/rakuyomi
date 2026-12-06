@@ -11,6 +11,8 @@ use std::sync::Arc;
 use tokio::sync::Mutex;
 use tokio_util::sync::CancellationToken;
 
+use super::watch::Watch;
+
 use super::state::{Job, JobState};
 use crate::{AppError, ErrorResponse};
 
@@ -24,6 +26,7 @@ pub enum SerializableProgress {
 
 pub struct DownloadScanlatorChaptersJob {
     cancellation_token: CancellationToken,
+    watch: Watch,
     output: Arc<Mutex<Option<Result<(), ErrorResponse>>>>,
     progress: Arc<Mutex<SerializableProgress>>,
 }
@@ -35,6 +38,10 @@ pub struct ScanlatorFilter {
 }
 
 impl DownloadScanlatorChaptersJob {
+    pub fn watch(&self) -> &Watch {
+        &self.watch
+    }
+
     #[allow(clippy::too_many_arguments)]
     pub fn spawn_new(
         source: Source,
@@ -48,6 +55,8 @@ impl DownloadScanlatorChaptersJob {
         chapter_title_format: ChapterTitleFormat,
     ) -> Self {
         let cancellation_token = CancellationToken::new();
+        let watch = Watch::new(&cancellation_token);
+        let window_token = watch.window_token();
         let output: Arc<Mutex<Option<Result<(), ErrorResponse>>>> = Default::default();
         let progress: Arc<Mutex<SerializableProgress>> =
             Arc::new(Mutex::new(SerializableProgress::Initializing));
@@ -56,7 +65,7 @@ impl DownloadScanlatorChaptersJob {
         let progress_clone = progress.clone();
         let cancellation_token_clone = cancellation_token.clone();
 
-        tokio::spawn(async move {
+        tokio::spawn(shared::cloudflare::with_window(window_token, async move {
             // Create the filter for the batch fetch function
             let filter = Filter::ScanlatorChapters {
                 scanlator: scanlator_filter.scanlator,
@@ -106,10 +115,11 @@ impl DownloadScanlatorChaptersJob {
                     }
                 }
             }
-        });
+        }));
 
         Self {
             cancellation_token,
+            watch,
             output,
             progress,
         }

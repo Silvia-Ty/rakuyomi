@@ -38,6 +38,8 @@ const POSTER_DOWNLOAD_TIMEOUT_SECS: u64 = 10;
 pub struct SearchError {
     pub source_id: String,
     pub source_name: String,
+    /// The error text, or `timeout` or `cloudflare` (a Cloudflare check is
+    /// needed), which the plugin names in its own words.
     pub reason: String,
 }
 
@@ -200,7 +202,9 @@ async fn fetch_search(
     if let SourceBackend::Keiyoushi(keiyoushi) = &source.backend {
         let keiyoushi = keiyoushi.clone();
         let query = query.to_string();
+        let check = crate::cloudflare::CheckContext::of_task();
         let result = tokio::task::spawn_blocking(move || {
+            let _check = check.enter();
             keiyoushi.search_mangas_within(query, page, limit, 1)
         })
         .await
@@ -210,7 +214,7 @@ async fn fetch_search(
             result => Some(result),
         };
     }
-    timeout(limit, source.search_mangas(token, query.to_string(), page))
+    crate::cloudflare::timeout(limit, source.search_mangas(token, query.to_string(), page))
         .await
         .ok()
 }
@@ -283,7 +287,12 @@ async fn search_one_source(
                 Some(SearchError {
                     source_id: source_id.clone(),
                     source_name: source_information.name.clone(),
-                    reason: format!("{e:#}"),
+                    // Shown by the plugin in its own words.
+                    reason: if crate::cloudflare::is_check_needed(&e) {
+                        "cloudflare".to_string()
+                    } else {
+                        format!("{e:#}")
+                    },
                 }),
             )
         }

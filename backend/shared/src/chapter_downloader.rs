@@ -85,6 +85,8 @@ pub async fn ensure_chapter_is_in_storage(
     }
 
     // FIXME like downloaderror is a really bad name??
+    // The page list comes from the source; its failures are the source's
+    // (site blocks, changed pages, extension errors), not network failures.
     let pages = source
         .get_page_list(
             token.clone(),
@@ -94,10 +96,10 @@ pub async fn ensure_chapter_is_in_storage(
         )
         .await
         .with_context(|| "Failed to get page list")
-        .map_err(Error::DownloadError)?;
+        .map_err(Error::Other)?;
 
     if pages.is_empty() {
-        return Err(Error::DownloadError(anyhow!(
+        return Err(Error::Other(anyhow!(
             "No pages found for chapter {}",
             chapter.id.value()
         )));

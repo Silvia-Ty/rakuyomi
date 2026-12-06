@@ -445,6 +445,8 @@ function formatSearchErrors(errors, skipped)
     local reason = err.reason
     if reason == "timeout" then
       reason = _("Timed out")
+    elseif reason == "cloudflare" then
+      reason = _("Cloudflare check needed")
     end
     table.insert(lines, (err.source_name or err.source_id) .. " | " .. reason)
   end

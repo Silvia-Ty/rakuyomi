@@ -1,8 +1,10 @@
 use log::warn;
 use once_cell::sync::Lazy;
 use rustls::client::danger::{HandshakeSignatureValid, ServerCertVerified, ServerCertVerifier};
+use rustls::client::WebPkiServerVerifier;
 use rustls::crypto::{verify_tls12_signature, verify_tls13_signature, WebPkiSupportedAlgorithms};
 use rustls::pki_types::{CertificateDer, ServerName, UnixTime};
+use rustls::CertificateError;
 use rustls::SignatureScheme;
 use std::sync::{Arc, RwLock};
 
@@ -78,11 +80,189 @@ fn base_tls_config() -> rustls::ClientConfig {
     static CONFIG: Lazy<rustls::ClientConfig> = Lazy::new(|| {
         let mut root_store = rustls::RootCertStore::empty();
         root_store.roots = webpki_roots::TLS_SERVER_ROOTS.to_vec();
+        let webpki = WebPkiServerVerifier::builder_with_provider(
+            Arc::new(root_store),
+            Arc::new(rustls::crypto::ring::default_provider()),
+        )
+        .build()
+        .expect("the WebPKI roots form a valid root store");
         base_config_builder()
-            .with_root_certificates(root_store)
+            .dangerous()
+            .with_custom_certificate_verifier(Arc::new(IssuerFetchingVerifier { webpki }))
             .with_no_client_auth()
     });
     CONFIG.clone()
+}
+
+/// How many missing issuer certificates are fetched for one server at most.
+const MAX_FETCHED_ISSUERS: usize = 3;
+
+/// Verifies server certificates against the WebPKI roots like rustls does,
+/// and, like browsers, fetches issuer certificates the server did not send.
+///
+/// Servers are supposed to send every certificate between their own and a
+/// root. Many leave one out; browsers then download it from the address in
+/// the certificate's "Authority Information Access" extension. Example:
+/// sites with Let's Encrypt's YE1/YE2 certificates send them signed by
+/// "ISRG Root YE", which is not a trusted root yet; the certificate of that
+/// name signed by the trusted "ISRG Root X2" is only available at
+/// `http://ye.i.lencr.org/`. The fetched certificates are only used as
+/// intermediates, so the chain still has to end at a trusted root.
+#[derive(Debug)]
+struct IssuerFetchingVerifier {
+    webpki: Arc<WebPkiServerVerifier>,
+}
+
+impl ServerCertVerifier for IssuerFetchingVerifier {
+    fn verify_server_cert(
+        &self,
+        end_entity: &CertificateDer<'_>,
+        intermediates: &[CertificateDer<'_>],
+        server_name: &ServerName<'_>,
+        ocsp_response: &[u8],
+        now: UnixTime,
+    ) -> Result<ServerCertVerified, rustls::Error> {
+        let first = self.webpki.verify_server_cert(
+            end_entity,
+            intermediates,
+            server_name,
+            ocsp_response,
+            now,
+        );
+        if !is_unknown_issuer(&first) {
+            return first;
+        }
+        let mut chain: Vec<CertificateDer<'_>> = intermediates.to_vec();
+        for _ in 0..MAX_FETCHED_ISSUERS {
+            let last = chain.last().unwrap_or(end_entity);
+            let Some(url) = ca_issuers_url(last) else {
+                return first;
+            };
+            let issuer = match fetch_issuer_certificate(&url) {
+                Ok(issuer) => issuer,
+                Err(e) => {
+                    warn!("could not fetch the missing issuer certificate {url} for {server_name:?}: {e:#}");
+                    return first;
+                }
+            };
+            if chain.iter().any(|c| c.as_ref() == issuer.as_ref()) {
+                return first;
+            }
+            chain.push(issuer);
+            let result =
+                self.webpki
+                    .verify_server_cert(end_entity, &chain, server_name, ocsp_response, now);
+            if !is_unknown_issuer(&result) {
+                if result.is_ok() {
+                    log::info!(
+                        "verified {server_name:?} with the fetched issuer certificate {url}"
+                    );
+                }
+                return result;
+            }
+        }
+        first
+    }
+
+    fn verify_tls12_signature(
+        &self,
+        message: &[u8],
+        cert: &CertificateDer<'_>,
+        dss: &rustls::DigitallySignedStruct,
+    ) -> Result<HandshakeSignatureValid, rustls::Error> {
+        self.webpki.verify_tls12_signature(message, cert, dss)
+    }
+
+    fn verify_tls13_signature(
+        &self,
+        message: &[u8],
+        cert: &CertificateDer<'_>,
+        dss: &rustls::DigitallySignedStruct,
+    ) -> Result<HandshakeSignatureValid, rustls::Error> {
+        self.webpki.verify_tls13_signature(message, cert, dss)
+    }
+
+    fn supported_verify_schemes(&self) -> Vec<SignatureScheme> {
+        self.webpki.supported_verify_schemes()
+    }
+}
+
+fn is_unknown_issuer(result: &Result<ServerCertVerified, rustls::Error>) -> bool {
+    matches!(
+        result,
+        Err(rustls::Error::InvalidCertificate(
+            CertificateError::UnknownIssuer
+        ))
+    )
+}
+
+/// The "CA Issuers" address in the Authority Information Access extension
+/// of a DER certificate: the OID id-ad-caIssuers (1.3.6.1.5.5.7.48.2)
+/// followed by a URI (context tag 6).
+fn ca_issuers_url(cert: &[u8]) -> Option<String> {
+    const CA_ISSUERS_OID: [u8; 10] = [0x06, 0x08, 0x2b, 0x06, 0x01, 0x05, 0x05, 0x07, 0x30, 0x02];
+    let start = cert
+        .windows(CA_ISSUERS_OID.len())
+        .position(|w| w == CA_ISSUERS_OID)?
+        + CA_ISSUERS_OID.len();
+    let rest = cert.get(start..)?;
+    if *rest.first()? != 0x86 {
+        return None;
+    }
+    let (len, header) = match *rest.get(1)? {
+        n if n < 0x80 => (n as usize, 2),
+        0x81 => (*rest.get(2)? as usize, 3),
+        0x82 => (((*rest.get(2)? as usize) << 8) | *rest.get(3)? as usize, 4),
+        _ => return None,
+    };
+    let url = std::str::from_utf8(rest.get(header..header + len)?).ok()?;
+    // Issuer certificates are published over plain HTTP (RFC 5280); an
+    // https address would need this very check again.
+    url.starts_with("http://").then(|| url.to_string())
+}
+
+/// Fetched issuer certificates by address; they are the same for every
+/// server that uses them.
+static FETCHED_ISSUERS: Lazy<
+    std::sync::Mutex<std::collections::HashMap<String, CertificateDer<'static>>>,
+> = Lazy::new(Default::default);
+
+/// Downloads an issuer certificate (DER or PEM). Runs on its own thread,
+/// as certificate checks also happen inside async runtimes, where the
+/// blocking client may not run.
+fn fetch_issuer_certificate(url: &str) -> anyhow::Result<CertificateDer<'static>> {
+    if let Some(cert) = FETCHED_ISSUERS
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .get(url)
+    {
+        return Ok(cert.clone());
+    }
+    let owned_url = url.to_string();
+    let body = std::thread::spawn(move || -> anyhow::Result<Vec<u8>> {
+        let client = blocking_client_builder()
+            .timeout(std::time::Duration::from_secs(10))
+            .build()?;
+        let response = client.get(&owned_url).send()?.error_for_status()?;
+        Ok(response.bytes()?.to_vec())
+    })
+    .join()
+    .map_err(|_| anyhow::anyhow!("the download thread panicked"))??;
+
+    let der = match std::str::from_utf8(&body) {
+        Ok(text) if text.contains("-----BEGIN CERTIFICATE-----") => {
+            use rustls::pki_types::pem::PemObject;
+            CertificateDer::from_pem_slice(text.as_bytes())
+                .map_err(|e| anyhow::anyhow!("not a PEM certificate: {e:?}"))?
+                .into_owned()
+        }
+        _ => CertificateDer::from(body),
+    };
+    FETCHED_ISSUERS
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .insert(url.to_string(), der.clone());
+    Ok(der)
 }
 
 fn base_config_builder() -> rustls::ConfigBuilder<rustls::ClientConfig, rustls::WantsVerifier> {
@@ -250,6 +430,27 @@ mod tests {
                 Some(v) => std::env::set_var("SSL_CERT_FILE", v),
                 None => std::env::remove_var("SSL_CERT_FILE"),
             }
+        }
+    }
+
+    /// These sites send their Let's Encrypt YE1/YE2 certificate without the
+    /// "ISRG Root YE" certificate signed by the trusted ISRG Root X2.
+    #[tokio::test]
+    #[ignore] // requires network
+    async fn missing_issuer_certificate_is_fetched() {
+        // The sites close the connection for the "rakuyomi/..." User-Agent.
+        let client = client_builder()
+            .user_agent(crate::util::DEFAULT_USER_AGENT)
+            .timeout(std::time::Duration::from_secs(20))
+            .build()
+            .expect("failed to build client");
+        for url in ["https://pandamtl.com", "https://rainofsnow.com"] {
+            let resp = client
+                .get(url)
+                .send()
+                .await
+                .unwrap_or_else(|e| panic!("{url}: {e:?}"));
+            println!("{url} status {}", resp.status());
         }
     }
 

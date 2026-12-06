@@ -7,7 +7,7 @@ use std::collections::HashMap;
 use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use anyhow::{anyhow, bail, Context as _, Result};
 use rquickjs::{Context, Ctx, Exception, Function, Promise, Runtime, Value as JsValue};
@@ -36,6 +36,8 @@ struct WorkerRequest {
     method: String,
     args: String,
     reply: Sender<Result<String>>,
+    /// How browser checks are handled; taken from the calling thread.
+    check: crate::cloudflare::CheckContext,
 }
 
 /// Runs one MangaYomi JavaScript extension. All calls are synchronous from
@@ -116,12 +118,13 @@ impl MangayomiJsRuntime {
                         method: method.to_string(),
                         args: serde_json::to_string(&args).unwrap_or_else(|_| "[]".to_string()),
                         reply: reply_tx,
+                        check: crate::cloudflare::CheckContext::of_thread(),
                     })
                     .context("failed to send request to extension worker")?;
                 reply_rx
             };
 
-            match reply_rx.recv_timeout(self.timeout) {
+            match crate::cloudflare::recv_timeout(&reply_rx, self.timeout) {
                 Ok(result) => {
                     let json = result?;
                     return serde_json::from_str(&json).context("extension returned invalid JSON");
@@ -212,15 +215,13 @@ fn worker_loop(
     usage: ResourceRegistry,
 ) -> Result<()> {
     let runtime = Runtime::new().context("failed to create QuickJS runtime")?;
-    let interrupt_deadline: Arc<Mutex<Option<Instant>>> = Arc::new(Mutex::new(None));
+    let interrupt_deadline: Arc<Mutex<Option<crate::cloudflare::Deadline>>> =
+        Arc::new(Mutex::new(None));
     {
         let deadline = interrupt_deadline.clone();
-        runtime.set_interrupt_handler(Some(Box::new(move || {
-            matches!(
-                *deadline.lock().unwrap(),
-                Some(d) if Instant::now() >= d
-            )
-        })));
+        runtime.set_interrupt_handler(Some(Box::new(
+            move || matches!(*deadline.lock().unwrap(), Some(d) if d.has_passed()),
+        )));
     }
 
     let source_json = msource_json(metadata);
@@ -255,13 +256,15 @@ fn worker_loop(
     }
 
     while let Ok(request) = rx.recv() {
+        let _check = request.check.enter();
         let result = context.with(|ctx| {
             let deadline = if timeout > INTERRUPT_LEEWAY {
                 timeout - INTERRUPT_LEEWAY
             } else {
                 timeout
             };
-            *interrupt_deadline.lock().unwrap() = Some(Instant::now() + deadline);
+            *interrupt_deadline.lock().unwrap() =
+                Some(crate::cloudflare::Deadline::after(deadline));
             let result = invoke_method(&ctx, &request.method, &request.args, &source_json);
             *interrupt_deadline.lock().unwrap() = None;
             result

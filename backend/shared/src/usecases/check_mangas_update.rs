@@ -34,14 +34,19 @@ pub async fn check_mangas_update(
         }
     };
 
-    for (manga, status) in mangas_library {
-        if let Err(error) =
-            check_manga_update(token, db, chapter_storage, source_manager, &manga, &status).await
-        {
-            log::warn!("Warn[{}]: {}", manga.value(), error);
-            continue;
+    // An action over the sources of the whole library: no browser windows.
+    crate::cloudflare::without_window(async {
+        for (manga, status) in mangas_library {
+            if let Err(error) =
+                check_manga_update(token, db, chapter_storage, source_manager, &manga, &status)
+                    .await
+            {
+                log::warn!("Warn[{}]: {}", manga.value(), error);
+                continue;
+            }
         }
-    }
+    })
+    .await
 }
 
 async fn check_manga_update(

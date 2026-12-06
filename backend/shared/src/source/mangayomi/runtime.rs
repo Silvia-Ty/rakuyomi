@@ -38,6 +38,8 @@ struct WorkerRequest {
     method: String,
     args: String,
     reply: Sender<Result<String>>,
+    /// How browser checks are handled; taken from the calling thread.
+    check: crate::cloudflare::CheckContext,
 }
 
 /// Runs one MangaYomi extension. All calls are synchronous from the outside;
@@ -124,12 +126,13 @@ impl MangayomiRuntime {
                         method: method.to_string(),
                         args: serde_json::to_string(&args).unwrap_or_else(|_| "[]".to_string()),
                         reply: reply_tx,
+                        check: crate::cloudflare::CheckContext::of_thread(),
                     })
                     .context("failed to send request to extension worker")?;
                 reply_rx
             };
 
-            match reply_rx.recv_timeout(self.timeout) {
+            match crate::cloudflare::recv_timeout(&reply_rx, self.timeout) {
                 Ok(result) => {
                     let json = result?;
                     return serde_json::from_str(&json).context("extension returned invalid JSON");
@@ -230,6 +233,7 @@ fn worker_loop(
     }
 
     while let Ok(request) = rx.recv() {
+        let _check = request.check.enter();
         let result = invoke_method(&mut ctx, &request.method, &request.args);
         if result.is_ok() && usage.is_active() {
             usage.record_wasm_memory(source_id, context_memory_estimate(&ctx));

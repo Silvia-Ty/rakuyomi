@@ -59,6 +59,24 @@ fn build_js_assets(project: &JsProject) {
         format!("{}/tsconfig.json", project.dir),
         format!("{}/src", project.dir),
     ];
+    // Local packages copied into node_modules by `bun install` (the parse5
+    // stubs of the LNReader runtime) are bundled too.
+    if let Ok(stubs) = fs::read_dir(js_dir.join("stubs")) {
+        for stub in stubs.flatten() {
+            if let Ok(files) = fs::read_dir(stub.path()) {
+                for file in files.flatten() {
+                    if file.file_type().is_ok_and(|t| t.is_file()) {
+                        inputs.push(format!(
+                            "{}/stubs/{}/{}",
+                            project.dir,
+                            stub.file_name().to_string_lossy(),
+                            file.file_name().to_string_lossy()
+                        ));
+                    }
+                }
+            }
+        }
+    }
     if let Ok(entries) = fs::read_dir(js_dir.join("src")) {
         for entry in entries.flatten() {
             if entry.file_type().is_ok_and(|t| t.is_file()) {

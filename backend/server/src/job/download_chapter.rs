@@ -14,6 +14,8 @@ use tokio::sync::{watch, Semaphore};
 use tokio::task::JoinHandle;
 use tokio_util::sync::CancellationToken;
 
+use super::watch::Watch;
+
 use crate::{AppError, ErrorResponse};
 
 use super::state::{Job, JobState};
@@ -39,9 +41,14 @@ pub struct DownloadChapterJob {
     progress_rx: ProgressReceiver,
     handle: JoinHandle<()>,
     cancellation_token: CancellationToken,
+    watch: Watch,
 }
 
 impl DownloadChapterJob {
+    pub fn watch(&self) -> &Watch {
+        &self.watch
+    }
+
     #[allow(clippy::too_many_arguments)]
     pub fn spawn_new(
         source_manager: Arc<tokio::sync::Mutex<SourceManager>>,
@@ -62,10 +69,14 @@ impl DownloadChapterJob {
         let (progress_tx, progress_rx) = watch::channel(Progress::Initializing);
 
         let cancellation_token = CancellationToken::new();
+
+        let watch = Watch::new(&cancellation_token);
+
+        let window_token = watch.window_token();
         let tx_clone = tx.clone();
         let progress_tx_clone = progress_tx.clone();
         let token_clone = cancellation_token.clone();
-        let handle = tokio::spawn(async move {
+        let handle = tokio::spawn(shared::cloudflare::with_window(window_token, async move {
             let _permit = download_semaphore.acquire().await;
             let result = Self::do_job(
                 token_clone,
@@ -84,7 +95,7 @@ impl DownloadChapterJob {
             .map(Arc::new);
 
             let _ = tx_clone.send_replace(Some(result));
-        });
+        }));
 
         Self {
             tx,
@@ -92,6 +103,7 @@ impl DownloadChapterJob {
             progress_rx,
             handle,
             cancellation_token,
+            watch,
         }
     }
 

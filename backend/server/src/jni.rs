@@ -107,7 +107,7 @@ pub async fn bridge_net_send(
             .as_ref()
             .map(|m| m.to_string())
             .unwrap_or_else(|| "GET".to_string()),
-        headers: req.headers.clone(),
+        headers: with_stored_user_agent(req),
         body: req.body.clone(),
     };
 
@@ -168,6 +168,139 @@ pub async fn bridge_net_send(
         body: res.body,
         bytes_read: 0,
     })
+}
+
+/// The request headers, with the User-Agent stored for the host in place
+/// of the one the source set (e.g. the one of the browser that passed a
+/// Cloudflare check, as the clearance cookie only counts with it). The
+/// cookies come from the WebView cookie store the Bridge shares.
+fn with_stored_user_agent(
+    req: &shared::source::wasm_store::RequestBuildingState,
+) -> std::collections::HashMap<String, String> {
+    let mut headers = req.headers.clone();
+    let host = req.url.as_ref().and_then(|url| url.host_str());
+    if let Some((Some(user_agent), _)) =
+        host.map(shared::cookie_store::get_user_agent_and_cookie_header)
+    {
+        headers.retain(|name, _| !name.eq_ignore_ascii_case("user-agent"));
+        headers.insert("User-Agent".to_string(), user_agent);
+    }
+    headers
+}
+
+type ChallengeTx = std::sync::mpsc::Sender<Result<shared::cloudflare::SolvedChallenge, String>>;
+
+static CHALLENGE_PENDING: OnceLock<StdMutex<std::collections::HashMap<u64, ChallengeTx>>> =
+    OnceLock::new();
+
+/// Longest wait for the Bridge window of a Cloudflare check. The window
+/// closes itself earlier; this only ends the wait if the Bridge never
+/// answers.
+const CHALLENGE_WAIT: Duration = Duration::from_secs(5 * 60);
+
+/// How often a wait for the Bridge window looks whether its action was
+/// cancelled meanwhile.
+const CHALLENGE_CANCEL_CHECK: Duration = Duration::from_millis(200);
+
+fn challenge_pending() -> &'static StdMutex<std::collections::HashMap<u64, ChallengeTx>> {
+    CHALLENGE_PENDING.get_or_init(|| StdMutex::new(std::collections::HashMap::new()))
+}
+
+/// Has the Bridge open the URL in a visible browser window so the
+/// Cloudflare check passes, and returns the browser's cookies and
+/// User-Agent. Blocks until the window is closed; closes it once `watch`
+/// is cancelled.
+fn bridge_solve_challenge(
+    url: &str,
+    watch: &tokio_util::sync::CancellationToken,
+) -> anyhow::Result<shared::cloudflare::SolvedChallenge> {
+    let id = REQ_ID_COUNTER.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+    let (tx, rx) = std::sync::mpsc::channel();
+    challenge_pending()
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .insert(id, tx);
+
+    let result = call_on_solve_challenge(id, url).and_then(|()| wait_for_challenge(id, &rx, watch));
+    challenge_pending()
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .remove(&id);
+    result?.map_err(anyhow::Error::msg)
+}
+
+/// Waits for the answer of the Bridge window `id`.
+fn wait_for_challenge(
+    id: u64,
+    rx: &std::sync::mpsc::Receiver<Result<shared::cloudflare::SolvedChallenge, String>>,
+    watch: &tokio_util::sync::CancellationToken,
+) -> anyhow::Result<Result<shared::cloudflare::SolvedChallenge, String>> {
+    let deadline = std::time::Instant::now() + CHALLENGE_WAIT;
+    loop {
+        match rx.recv_timeout(CHALLENGE_CANCEL_CHECK) {
+            Ok(answer) => return Ok(answer),
+            Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => {
+                anyhow::bail!("the answer of the Bridge got lost")
+            }
+            Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {
+                if watch.is_cancelled() {
+                    if let Err(err) = call_on_close_challenge(id) {
+                        log::warn!("{err:#}");
+                    }
+                    anyhow::bail!("the action was cancelled; the Cloudflare window was closed");
+                }
+                if std::time::Instant::now() >= deadline {
+                    anyhow::bail!(
+                        "the Bridge did not answer within {} minutes",
+                        CHALLENGE_WAIT.as_secs() / 60
+                    );
+                }
+            }
+        }
+    }
+}
+
+fn call_on_solve_challenge(id: u64, url: &str) -> anyhow::Result<()> {
+    let vm = JAVA_VM
+        .get()
+        .ok_or_else(|| anyhow::anyhow!("the Bridge is not connected"))?;
+    let class = SERVER_CLASS
+        .get()
+        .ok_or_else(|| anyhow::anyhow!("the Bridge is not connected"))?;
+    vm.attach_current_thread(|env| {
+        let jstr = env.new_string(url)?;
+        env.call_static_method(
+            class,
+            jni::jni_str!("onSolveChallenge"),
+            jni::jni_sig!("(JLjava/lang/String;)V"),
+            &[
+                jni::objects::JValue::Long(id as jlong),
+                jni::objects::JValue::Object(&jstr.into()),
+            ],
+        )?;
+        Ok::<(), jni::errors::Error>(())
+    })
+    .map_err(|e| anyhow::anyhow!("failed to ask the Bridge to open the browser: {e}"))
+}
+
+/// Has the Bridge close the window `id` without an answer.
+fn call_on_close_challenge(id: u64) -> anyhow::Result<()> {
+    let vm = JAVA_VM
+        .get()
+        .ok_or_else(|| anyhow::anyhow!("the Bridge is not connected"))?;
+    let class = SERVER_CLASS
+        .get()
+        .ok_or_else(|| anyhow::anyhow!("the Bridge is not connected"))?;
+    vm.attach_current_thread(|env| {
+        env.call_static_method(
+            class,
+            jni::jni_str!("onCloseChallenge"),
+            jni::jni_sig!("(J)V"),
+            &[jni::objects::JValue::Long(id as jlong)],
+        )?;
+        Ok::<(), jni::errors::Error>(())
+    })
+    .map_err(|e| anyhow::anyhow!("failed to ask the Bridge to close the browser: {e}"))
 }
 
 static LOG_QUEUE: OnceLock<StdMutex<Vec<String>>> = OnceLock::new();
@@ -253,6 +386,8 @@ pub extern "system" fn Java_git_shin_rakuyomi_1bridge_RakuyomiServer_nativeStart
     let _ = shared::source::wasm_imports::net::NET_SEND.set(|_token, builder| {
         tokio::runtime::Handle::current().block_on(bridge_net_send(builder))
     });
+
+    let _ = shared::cloudflare::SOLVER.set(bridge_solve_challenge);
 
     let home_path_str: String = unowned_env
         .with_env(|_env| -> jni::errors::Result<String> {
@@ -471,6 +606,42 @@ pub extern "system" fn Java_git_shin_rakuyomi_1bridge_RakuyomiServer_nativeSendN
         if let Some(tx) = pending.remove(&(request_id as u64)) {
             let _ = tx.send(Err(err));
         }
+    }
+}
+
+/// Result of a Cloudflare check window: the cookies and User-Agent of the
+/// browser, or the reason it was not passed (`error` not null).
+#[no_mangle]
+pub extern "system" fn Java_git_shin_rakuyomi_1bridge_RakuyomiServer_nativeSendChallengeResult<
+    'caller,
+>(
+    mut unowned_env: EnvUnowned<'caller>,
+    _class: JClass<'caller>,
+    request_id: jlong,
+    cookies: JString<'caller>,
+    user_agent: JString<'caller>,
+    error_msg: JString<'caller>,
+) {
+    let result = unowned_env
+        .with_env(|_env| {
+            let text = |s: &JString<'_>| (!s.is_null()).then(|| s.to_string());
+            Ok::<_, jni::errors::Error>(Some(match text(&error_msg) {
+                Some(err) => Err(err),
+                None => Ok(shared::cloudflare::SolvedChallenge {
+                    cookies: text(&cookies).unwrap_or_default(),
+                    user_agent: text(&user_agent).unwrap_or_default(),
+                }),
+            }))
+        })
+        .resolve::<LogErrorAndDefault>()
+        .unwrap_or_else(|| Err("failed to read the answer of the Bridge".to_string()));
+
+    if let Some(tx) = challenge_pending()
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .remove(&(request_id as u64))
+    {
+        let _ = tx.send(result);
     }
 }
 

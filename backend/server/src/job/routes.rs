@@ -82,7 +82,7 @@ async fn create_download_chapter_job(
     StateExtractor(State { job_registry }): StateExtractor<State>,
     Json(body): Json<CreateDownloadChapterJobBody>,
 ) -> Result<Json<Uuid>, AppError> {
-    let id = Uuid::new_v4();
+    let id = Uuid::now_v7();
     // let chapter_num = body.chapter_num;
     let chapter_storage = chapter_storage.lock().await.clone();
     let settings = settings.lock().await;
@@ -158,7 +158,7 @@ async fn create_download_unread_chapters_job(
     };
     let settings = settings.lock().await;
 
-    let id = Uuid::new_v4();
+    let id = Uuid::now_v7();
     let job = DownloadUnreadChaptersJob::spawn_new(
         source,
         database,
@@ -223,7 +223,7 @@ async fn create_download_specific_chapters_job(
     };
     let settings = settings.lock().await;
 
-    let id = Uuid::new_v4();
+    let id = Uuid::now_v7();
     let job = DownloadUnreadChaptersJob::spawn_new(
         source,
         database,
@@ -287,7 +287,7 @@ async fn create_download_scanlator_chapters_job(
     };
     let settings = settings.lock().await;
 
-    let id = Uuid::new_v4();
+    let id = Uuid::now_v7();
     let job = DownloadScanlatorChaptersJob::spawn_new(
         source,
         database,
@@ -316,7 +316,7 @@ async fn create_refresh_library_chapters_job(
     }): StateExtractor<AppState>,
     StateExtractor(State { job_registry }): StateExtractor<State>,
 ) -> Result<Json<Uuid>, AppError> {
-    let id = Uuid::new_v4();
+    let id = Uuid::now_v7();
     let job = RefreshLibraryChaptersJob::spawn_new(source_manager, database);
 
     job_registry
@@ -336,7 +336,7 @@ async fn create_refresh_library_details_job(
     }): StateExtractor<AppState>,
     StateExtractor(State { job_registry }): StateExtractor<State>,
 ) -> Result<Json<Uuid>, AppError> {
-    let id = Uuid::new_v4();
+    let id = Uuid::now_v7();
     let chapter_storage = chapter_storage.lock().await.clone();
     let job = RefreshLibraryDetailsJob::spawn_new(source_manager, database, chapter_storage);
 
@@ -370,13 +370,38 @@ async fn get_job(
         .remove(&id)
         .ok_or_else(|| anyhow!("couldn't find job"))?;
 
+    let kind = job.kind();
+    if let Some(watch) = job.watch() {
+        watch.polled();
+    }
     let (detail, incomplete_job) = JobDetail::from_job(job, since.unwrap_or(0)).await;
+    log_finished_job(&id, kind, &detail);
 
     if let Some(incomplete_job) = incomplete_job {
         job_registry.lock().await.insert(id, incomplete_job);
     }
 
     Ok(Json(detail))
+}
+
+/// Writes how long a job took once the plugin gets its result. Job ids are
+/// time-based (UUID v7), so the start time comes from the id itself.
+fn log_finished_job(id: &Uuid, kind: &str, detail: &JobDetail) {
+    let outcome = match detail {
+        JobDetail::Pending(_) => return,
+        JobDetail::Completed(_) => "done",
+        JobDetail::Error(_) => "failed",
+    };
+    let elapsed_ms = id
+        .get_timestamp()
+        .and_then(|timestamp| {
+            let (secs, nanos) = timestamp.to_unix();
+            let started = std::time::UNIX_EPOCH + std::time::Duration::new(secs, nanos);
+            std::time::SystemTime::now().duration_since(started).ok()
+        })
+        .map(|elapsed| elapsed.as_millis().to_string())
+        .unwrap_or_else(|| "?".into());
+    log::info!("job {kind} {id} {outcome} after {elapsed_ms} ms");
 }
 
 async fn cancel_job(
@@ -462,7 +487,7 @@ async fn create_search_job(
 
     // Sources asked for by name are searched even when they do not work.
     let skip_failing = only.is_none();
-    let id = Uuid::new_v4();
+    let id = Uuid::now_v7();
     let job = SearchJob::spawn_new(
         sources,
         skip_failing,

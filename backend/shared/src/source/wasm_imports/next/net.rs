@@ -176,9 +176,12 @@ fn send_all(mut caller: Caller<'_, WasmStore>, rd: i32, len: i32) -> FFIResult {
     #[cfg(all(not(feature = "ffi"), feature = "all"))]
     let client = store.http_client().clone();
 
-    let has_internet_connection =
+    // `None` means the request was cancelled while checking.
+    let Some(has_internet_connection) =
         executor::block_on(cancellation_token.run_until_cancelled(has_internet_connection()))
-            .context("failed to check internet connection")?;
+    else {
+        anyhow::bail!("request was cancelled");
+    };
     if !has_internet_connection {
         anyhow::bail!("no internet connection available");
     }
@@ -248,6 +251,23 @@ fn send_all(mut caller: Caller<'_, WasmStore>, rd: i32, len: i32) -> FFIResult {
             })
             .context("failed to execute request")?;
 
+        #[cfg(all(not(feature = "ffi"), feature = "all"))]
+        let resend = || {
+            crate::source::wasm_imports::net::send_with_overrides(
+                &client,
+                &*request_builder,
+                &cancellation_token,
+            )
+        };
+        #[cfg(any(feature = "ffi", not(feature = "all")))]
+        let resend = || {
+            (crate::source::wasm_imports::net::NET_SEND
+                .get()
+                .context("Please set NET_SEND")?)(&cancellation_token, &*request_builder)
+            .context("failed to execute request")
+        };
+        let response_data =
+            crate::source::wasm_imports::net::pass_cloudflare_challenge(response_data, resend)?;
         *store
             .get_mut_request(request_descriptor_i32)
             .context("failed to get request state")? = RequestState::Sent(response_data);

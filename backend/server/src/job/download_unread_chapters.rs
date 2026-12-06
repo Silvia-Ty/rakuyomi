@@ -16,6 +16,8 @@ use shared::{
 };
 use tokio_util::sync::CancellationToken;
 
+use super::watch::Watch;
+
 use crate::{AppError, ErrorResponse};
 
 use super::state::{Job, JobState};
@@ -36,10 +38,15 @@ pub enum Progress {
 
 pub struct DownloadUnreadChaptersJob {
     cancellation_token: CancellationToken,
+    watch: Watch,
     status: Arc<Mutex<Status>>,
 }
 
 impl DownloadUnreadChaptersJob {
+    pub fn watch(&self) -> &Watch {
+        &self.watch
+    }
+
     #[allow(clippy::too_many_arguments)]
     pub fn spawn_new(
         source: Source,
@@ -53,12 +60,14 @@ impl DownloadUnreadChaptersJob {
         chapter_title_format: ChapterTitleFormat,
     ) -> Self {
         let cancellation_token = CancellationToken::new();
+        let watch = Watch::new(&cancellation_token);
+        let window_token = watch.window_token();
         let cancellation_token_clone = cancellation_token.clone();
 
         let status: Arc<Mutex<Status>> = Default::default();
         let status_clone = status.clone();
 
-        tokio::spawn(async move {
+        tokio::spawn(shared::cloudflare::with_window(window_token, async move {
             let status = status_clone;
             let cancellation_token = cancellation_token_clone;
             let db_clone = database.clone();
@@ -93,10 +102,11 @@ impl DownloadUnreadChaptersJob {
                     break;
                 }
             }
-        });
+        }));
 
         Self {
             cancellation_token,
+            watch,
             status,
         }
     }

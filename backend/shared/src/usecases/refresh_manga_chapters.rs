@@ -1,5 +1,5 @@
 use anyhow::{anyhow, Result};
-use tokio::time::{timeout, Duration};
+use tokio::time::Duration;
 use tokio_util::sync::CancellationToken;
 
 use crate::{
@@ -27,7 +27,7 @@ pub async fn refresh_manga_chapters<'a>(
     };
 
     let source_id = id.source_id().value();
-    let fresh_chapter_informations = match timeout(duration, fetch_task).await {
+    let fresh_chapter_informations = match crate::cloudflare::timeout(duration, fetch_task).await {
         Ok(Ok(list)) => {
             // A manga without chapters means the source failed to read it.
             let (outcome, reason) = if list.is_empty() {

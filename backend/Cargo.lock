@@ -4362,6 +4362,7 @@ dependencies = [
  "dexvm",
  "dom_query",
  "epub-builder",
+ "fancy-regex",
  "flate2",
  "font-kit",
  "futures",

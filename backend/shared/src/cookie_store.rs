@@ -171,6 +171,18 @@ pub fn get_user_agent_and_cookie_header(host: &str) -> (Option<String>, Option<S
         .unwrap_or((None, None))
 }
 
+/// Sets the stored User-Agent and Cookie header of `host` on request
+/// headers, replacing the ones there (nothing stored: left as they are).
+pub fn apply_host_headers(host: &str, headers: &mut reqwest::header::HeaderMap) {
+    let (user_agent, cookies) = get_user_agent_and_cookie_header(host);
+    if let Some(value) = user_agent.and_then(|v| reqwest::header::HeaderValue::from_str(&v).ok()) {
+        headers.insert(reqwest::header::USER_AGENT, value);
+    }
+    if let Some(value) = cookies.and_then(|v| reqwest::header::HeaderValue::from_str(&v).ok()) {
+        headers.insert(reqwest::header::COOKIE, value);
+    }
+}
+
 /// URL-aware variant of [`get_user_agent_and_cookie_header`] used by the
 /// image-request builders. The User-Agent override is still matched by host
 /// alone (unconditional, exactly like the `net.send` path), but cookies are
@@ -473,6 +485,18 @@ pub fn recompute_sync_hash() {
 
 pub fn global_cookie_store() -> Option<&'static RwLock<CookieStoreData>> {
     COOKIE_STORE.get()
+}
+
+/// Stores the User-Agent to send to `host` (it must match the browser that
+/// got the host's cookies) and saves the store.
+pub fn set_user_agent_for_host(host: &str, user_agent: &str) {
+    {
+        let Some(Ok(mut store)) = global_cookie_store().map(|s| s.write()) else {
+            return;
+        };
+        store.set_user_agent(host.to_string(), user_agent.to_string());
+    }
+    save_cookies_to_disk();
 }
 
 pub fn save_cookies_to_disk() {

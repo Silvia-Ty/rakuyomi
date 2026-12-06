@@ -209,11 +209,55 @@ pub(crate) fn register_bridge(ctx: &mut d4rt_rs::Context, bridge_state: StateRef
     }
     ctx.register_package_library("package:mangayomi/bridge_lib.dart", all.clone());
     ctx.register_bridged_enum(status_enum.clone());
+    ctx.register_bridged_class(Arc::new(uri_with_dart_parse()));
 
     let st = state();
     register_top_level_functions(ctx, &st);
 
     BridgeClasses { msource }
+}
+
+/// The `Uri` class of `dart:core` with `Uri.parse` and `Uri.tryParse`
+/// behaving like in Dart: characters that may not stand in a URI as they
+/// are (spaces, `"`, `<`, `|`, ...) are percent-encoded instead of being
+/// rejected. Extensions build search URLs with the query as typed, e.g.
+/// `"$baseUrl/?s=$query"`, which Dart accepts; d4rt's own `Uri.parse`
+/// throws "Invalid URI" for them.
+fn uri_with_dart_parse() -> BridgedClassDef {
+    let mut uri = d4rt_rs::stdlib::core::uri::uri_definition();
+    for name in ["parse", "tryParse"] {
+        let Some(original) = uri.static_methods.remove(name) else {
+            continue;
+        };
+        uri.static_methods.insert(
+            name.into(),
+            helpers::static_method(move |v, mut args, named| {
+                if let Some(s) = args.first().and_then(helpers::as_str) {
+                    let encoded = percent_encode_uri_chars(s);
+                    args[0] = helpers::str(encoded);
+                }
+                original(v, args, named)
+            }),
+        );
+    }
+    uri
+}
+
+/// Percent-encodes the characters Dart's `Uri.parse` encodes and d4rt
+/// rejects, leaving everything else (including existing `%XX`) unchanged.
+fn percent_encode_uri_chars(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    for c in s.chars() {
+        if c.is_whitespace() || matches!(c, '<' | '>' | '"' | '{' | '}' | '|' | '\\' | '^' | '`') {
+            let mut buf = [0u8; 4];
+            for b in c.encode_utf8(&mut buf).bytes() {
+                out.push_str(&format!("%{b:02X}"));
+            }
+        } else {
+            out.push(c);
+        }
+    }
+    out
 }
 
 /// Registers a bridged class whose instances are plain maps: the constructor
@@ -1252,9 +1296,27 @@ fn client_request(
         }
     }
 
-    let resp: BlockingResponse = builder
-        .send()
+    let client = state().borrow().client.clone();
+    let mut request = builder
+        .build()
+        .map_err(|e| InterpError::runtime(format!("invalid request {method} {url}: {e}")))?;
+    // Per-domain user-agent / cookie overrides, uniform with the other
+    // backends (e.g. the clearance cookie of a passed Cloudflare check).
+    if let Some(host) = request.url().host_str().map(String::from) {
+        crate::cookie_store::apply_host_headers(&host, request.headers_mut());
+    }
+    let retry = request.try_clone();
+    let resp: BlockingResponse = client
+        .execute(request)
         .map_err(|e| InterpError::runtime(format!("request {method} {url} failed: {e}")))?;
+    let resp = crate::cloudflare::pass_check(resp, || {
+        let mut retry = retry.ok_or_else(|| anyhow::anyhow!("the request cannot be sent again"))?;
+        if let Some(host) = retry.url().host_str().map(String::from) {
+            crate::cookie_store::apply_host_headers(&host, retry.headers_mut());
+        }
+        client.execute(retry).map_err(anyhow::Error::from)
+    })
+    .map_err(|e| InterpError::runtime(format!("request {method} {url} failed: {e:#}")))?;
     let status = resp.status();
     let headers_out = resp.headers().clone();
     // `Set-Cookie` headers land in the shared RakuYomi store (the single
@@ -1828,6 +1890,23 @@ fn setting_to_value(value: SourceSettingValue) -> Value {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn uri_parse_encodes_spaces_like_dart() {
+        let mut ctx = d4rt_rs::Context::new();
+        ctx.register_bridged_class(Arc::new(uri_with_dart_parse()));
+        let parsed = ctx
+            .eval_expression(r#"Uri.parse("https://a.example/?s=kumo desu|x").toString()"#)
+            .expect("Uri.parse must accept a space");
+        assert_eq!(
+            helpers::as_str(&parsed),
+            Some("https://a.example/?s=kumo%20desu%7Cx")
+        );
+        let tried = ctx
+            .eval_expression(r#"Uri.tryParse("https://a.example/?s=a b") == null"#)
+            .expect("Uri.tryParse must run");
+        assert!(matches!(tried, Value::Bool(false)));
+    }
 
     #[test]
     fn substring_before_returns_whole_text_when_pattern_missing() {

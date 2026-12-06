@@ -37,6 +37,32 @@ pub enum RunningJob {
     Search(SearchJob),
 }
 
+impl RunningJob {
+    /// A short name of the job, for the log.
+    pub fn kind(&self) -> &'static str {
+        match self {
+            RunningJob::Chapter(_) => "download-chapter",
+            RunningJob::UnreadChapters(_) => "download-chapters",
+            RunningJob::ScanlatorChapters(_) => "download-scanlator-chapters",
+            RunningJob::LibraryChapters(_) => "refresh-library-chapters",
+            RunningJob::LibraryDetails(_) => "refresh-library-details",
+            RunningJob::Search(_) => "search",
+        }
+    }
+
+    /// The watch of the job, see [`super::watch`]. The library jobs have none:
+    /// they work over many sources and never open browser windows.
+    pub fn watch(&self) -> Option<&super::watch::Watch> {
+        match self {
+            RunningJob::Chapter(job) => Some(job.watch()),
+            RunningJob::UnreadChapters(job) => Some(job.watch()),
+            RunningJob::ScanlatorChapters(job) => Some(job.watch()),
+            RunningJob::LibraryChapters(_) | RunningJob::LibraryDetails(_) => None,
+            RunningJob::Search(job) => Some(job.watch()),
+        }
+    }
+}
+
 #[derive(Default, Clone)]
 pub struct State {
     pub job_registry: Arc<Mutex<HashMap<Uuid, RunningJob>>>,

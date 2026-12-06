@@ -11,11 +11,8 @@ use anyhow::{Context, Result};
 use log::{info, warn, LevelFilter, Log, Metadata, Record};
 use tokio::sync::{Mutex, Semaphore};
 
-#[cfg(feature = "ffi")]
 use axum::extract::Request;
-#[cfg(feature = "ffi")]
 use axum::middleware::{self, Next};
-#[cfg(feature = "ffi")]
 use axum::response::Response;
 use axum::{routing::get, Json, Router};
 use shared::chapter_storage::ChapterStorage;
@@ -194,25 +191,29 @@ pub fn build_router(state: State) -> Router {
         .merge(source::routes())
         .merge(update::routes())
         .merge(system::routes());
-    #[cfg(feature = "ffi")]
-    let router = router
-        .layer(middleware::from_fn(request_logger))
-        .with_state(state);
-    #[cfg(not(feature = "ffi"))]
-    let router = router.with_state(state);
     router
+        .layer(middleware::from_fn(browser_check_window))
+        .layer(middleware::from_fn(request_logger))
+        .with_state(state)
 }
 
-#[cfg(feature = "ffi")]
+/// Writes every request of the plugin with its status and duration to the
+/// log, so slow or failing actions can be found in `rakuyomi.log`.
 async fn request_logger(req: Request, next: Next) -> Response {
     let method = req.method().to_string();
     let path = req.uri().path().to_string();
+    let path_and_query = req
+        .uri()
+        .path_and_query()
+        .map(|p| p.as_str().to_string())
+        .unwrap_or_else(|| path.clone());
     let start = std::time::Instant::now();
 
     let response = next.run(req).await;
 
     let duration = start.elapsed().as_millis();
     let status = response.status().as_u16();
+    info!("request {method} {path_and_query} -> {status} in {duration} ms");
 
     #[cfg(all(target_os = "android", feature = "ffi"))]
     {
@@ -223,6 +224,17 @@ async fn request_logger(req: Request, next: Next) -> Response {
     }
 
     response
+}
+
+/// Every request of the plugin is a user action KOReader waits for: a
+/// Cloudflare check met in it may open a browser window (one at a time,
+/// see `shared::cloudflare`). The window closes when the request ends or
+/// KOReader drops it, e.g. because KOReader was closed. Actions over many
+/// sources mark themselves with `shared::cloudflare::without_window`.
+async fn browser_check_window(req: Request, next: Next) -> Response {
+    let watch = tokio_util::sync::CancellationToken::new();
+    let _closes_window = watch.clone().drop_guard();
+    shared::cloudflare::with_window(watch, next.run(req)).await
 }
 
 async fn health_check() -> Json<()> {
@@ -309,13 +321,16 @@ pub async fn build_state(home_path: PathBuf) -> Result<State> {
         });
     }
 
+    let job_state = job::State::default();
+    job::spawn_watchdog(&job_state);
+
     let state = State {
         source_manager: Arc::new(Mutex::new(source_manager)),
         database: Arc::new(database),
         chapter_storage: Arc::new(Mutex::new(chapter_storage)),
         settings: Arc::new(Mutex::new(settings)),
         settings_path,
-        job_state: Default::default(),
+        job_state,
         cancel_token_store: Arc::new(Mutex::new(HashMap::new())),
         download_semaphore: Arc::new(Semaphore::new(3)),
         startup_log,

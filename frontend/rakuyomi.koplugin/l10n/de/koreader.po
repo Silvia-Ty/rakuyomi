@@ -2246,6 +2246,9 @@ msgstr "Quelle erkunden"
 msgid "Timed out"
 msgstr "Zeit abgelaufen"
 
+msgid "Cloudflare check needed"
+msgstr "Cloudflare-Prüfung nötig"
+
 #: ../MangaSearchResults.lua
 msgid "Searching · %1 of %2 sources · %3 errors"
 msgstr "Suche läuft · %1 von %2 Quellen · %3 Fehler"
@@ -2316,3 +2319,15 @@ msgstr "Trotzdem suchen: %1"
 #: ../MangaSearchResults.lua
 msgid "Skipped"
 msgstr "übersprungen"
+
+msgid "Sort installed sources"
+msgstr "Installierte Quellen sortieren"
+
+msgid "Name"
+msgstr "Name"
+
+msgid "Points (best first)"
+msgstr "Punkte (beste zuerst)"
+
+msgid "Language"
+msgstr "Sprache"

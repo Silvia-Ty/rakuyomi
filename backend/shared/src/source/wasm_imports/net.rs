@@ -207,9 +207,12 @@ pub fn send(mut caller: Caller<'_, WasmStore>, request_descriptor_i32: i32) -> R
     // with our lives; but DNS resolution takes forever (~5s or so) when we have no connection
     // available - due to musl's `getaddrinfo()` call not realizing we have no connection and
     // timing out (EAI_AGAIN). The overhead of checking for a connection here seems worth it.
-    let has_internet_connection =
+    // `None` means the request was cancelled while checking.
+    let Some(has_internet_connection) =
         executor::block_on(cancellation_token.run_until_cancelled(has_internet_connection()))
-            .context("failed to check internet connection")?;
+    else {
+        anyhow::bail!("request was cancelled");
+    };
     if !has_internet_connection {
         anyhow::bail!("no internet connection available");
     }
@@ -393,10 +396,88 @@ pub fn send(mut caller: Caller<'_, WasmStore>, request_descriptor_i32: i32) -> R
             })
             .context("failed to execute request")?;
 
+    #[cfg(not(any(feature = "ffi", not(feature = "all"))))]
+    let resend = || send_with_overrides(&client, &*request_builder, &cancellation_token);
+    #[cfg(any(feature = "ffi", not(feature = "all")))]
+    let resend = || {
+        (NET_SEND.get().context("Please set NET_SEND")?)(&cancellation_token, &*request_builder)
+            .context("failed to execute request")
+    };
+    let response_data = pass_cloudflare_challenge(response_data, resend)?;
     *wasm_store
         .get_mut_request(request_descriptor_i32)
         .context("failed to get request state")? = RequestState::Sent(response_data);
     Ok(())
+}
+
+/// When the response is a Cloudflare browser check, has the browser pass
+/// it and sends the request once more with `resend`. If the check cannot
+/// be passed, the response stays as it is and the reason is noted as the
+/// cause of the error the source then reports.
+pub(crate) fn pass_cloudflare_challenge(
+    response: ResponseData,
+    resend: impl FnOnce() -> Result<ResponseData>,
+) -> Result<ResponseData> {
+    if !crate::cloudflare::is_challenge(&response.headers) {
+        return Ok(response);
+    }
+    if let Err(err) = crate::cloudflare::solve(&response.url) {
+        log::warn!("{err:#}");
+        wasm_shared::note_host_cause(format!(
+            "{} answered with a Cloudflare browser check: {err:#}",
+            response.url
+        ));
+        return Ok(response);
+    }
+    let response = resend()?;
+    note_cloudflare_challenge(&response);
+    Ok(response)
+}
+
+/// Sends a request with the stored User-Agent and cookies of its host and
+/// reads the whole response.
+#[cfg(not(any(feature = "ffi", not(feature = "all"))))]
+pub(crate) fn send_with_overrides(
+    client: &reqwest::Client,
+    request_builder: &crate::source::wasm_store::RequestBuildingState,
+    cancellation_token: &tokio_util::sync::CancellationToken,
+) -> Result<ResponseData> {
+    let mut request =
+        reqwest::Request::try_from(request_builder).context("failed to build request")?;
+    if let Some(host) = request.url().host_str().map(String::from) {
+        crate::cookie_store::apply_host_headers(&host, request.headers_mut());
+    }
+    let response =
+        executor::block_on(cancellation_token.run_until_cancelled(client.execute(request)))
+            .context("request was cancelled")?
+            .context("failed to execute request")?;
+    crate::cookie_store::record_response_cookies(&response);
+    let url = response.url().clone();
+    let headers = response.headers().clone();
+    let status_code = response.status();
+    let body = executor::block_on(cancellation_token.run_until_cancelled(response.bytes()))
+        .context("request was cancelled while reading the body")?
+        .context("failed to read response bytes")?
+        .to_vec();
+    Ok(ResponseData {
+        url,
+        headers,
+        status_code,
+        body: Some(body),
+        bytes_read: 0,
+    })
+}
+
+/// Cloudflare marks its browser check with `cf-mitigated: challenge`. The
+/// source only sees an unexpected page, so the real cause is noted for
+/// the error the source reports.
+fn note_cloudflare_challenge(response: &ResponseData) {
+    if crate::cloudflare::is_challenge(&response.headers) {
+        wasm_shared::note_host_cause(format!(
+            "{} answered with a Cloudflare browser check instead of the page",
+            response.url
+        ));
+    }
 }
 
 #[aidoku_wasm_function]
@@ -499,10 +580,13 @@ pub fn get_header(
         };
 
         let header_name = name.context("header name required")?;
-        response
-            .headers
-            .get(&header_name)
-            .context("header not found")?
+        // A missing header is an answer, not a failure: sources ask for
+        // optional headers, and recording it as an error would show it as
+        // the cause of a later, unrelated source error.
+        let Some(value) = response.headers.get(&header_name) else {
+            return Ok(-1);
+        };
+        value
             .to_str()
             .context("header value not valid utf-8")?
             .to_string()

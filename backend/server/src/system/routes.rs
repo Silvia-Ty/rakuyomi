@@ -2,10 +2,10 @@ use std::fs;
 use std::path::Path;
 
 use axum::extract::State as StateExtractor;
-use axum::routing::get;
+use axum::routing::{get, post};
 use axum::{Json, Router};
 use log::warn;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use tokio::time::{sleep, Duration};
 
 use crate::state::State;
@@ -14,6 +14,46 @@ pub fn routes() -> Router<State> {
     Router::<State>::new()
         .route("/system/stats", get(system_stats))
         .route("/system/startup-log", get(startup_log))
+        .route("/system/plugin-log", post(plugin_log))
+}
+
+#[derive(Deserialize)]
+struct PluginLogLine {
+    /// `error`, `warn` or `info`.
+    level: String,
+    message: String,
+    /// When the plugin wrote the line, in seconds since the Unix epoch.
+    time: Option<u64>,
+}
+
+#[derive(Deserialize)]
+struct PluginLogBody {
+    lines: Vec<PluginLogLine>,
+}
+
+/// Writes log lines of the KOReader plugin into the server's log files, so
+/// what the plugin did and what the server did are in one place. The plugin
+/// collects its lines and sends them later, also after the server was down;
+/// a line sent later than it was written says how much earlier.
+async fn plugin_log(Json(PluginLogBody { lines }): Json<PluginLogBody>) -> Json<()> {
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
+    for line in lines {
+        let level = match line.level.as_str() {
+            "error" => log::Level::Error,
+            "warn" => log::Level::Warn,
+            _ => log::Level::Info,
+        };
+        let delay = line.time.map(|time| now.saturating_sub(time)).unwrap_or(0);
+        if delay > 2 {
+            log::log!(target: "plugin", level, "{} (written {delay} s earlier)", line.message);
+        } else {
+            log::log!(target: "plugin", level, "{}", line.message);
+        }
+    }
+    Json(())
 }
 
 #[derive(Serialize)]

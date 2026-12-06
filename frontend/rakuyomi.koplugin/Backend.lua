@@ -28,6 +28,92 @@ local SERVER_STARTUP_ABSOLUTE_TIMEOUT_SECONDS = tonumber(os.getenv('RAKUYOMI_SER
 --- @field private server Server
 local Backend = {}
 
+-- Warnings and errors written by the plugin also go into the server's log
+-- files (rakuyomi.log, and errors.log for errors), next to what the server
+-- did. They are collected here and sent with the next request that reaches
+-- the server, so lines written while the server was down are not lost.
+local MAX_PENDING_LOG_LINES = 200
+local pending_log_lines = {}
+local sending_log_lines = false
+
+local function formatLogMessage(...)
+  local parts = {}
+  for i = 1, select("#", ...) do
+    local value = select(i, ...)
+    if type(value) == "table" then
+      local ok, dumped = pcall(require("dump"), value, 4)
+      parts[#parts + 1] = ok and dumped or tostring(value)
+    else
+      parts[#parts + 1] = tostring(value)
+    end
+  end
+  return table.concat(parts, " ")
+end
+
+local function keepPendingLogLine(line)
+  if #pending_log_lines >= MAX_PENDING_LOG_LINES then
+    table.remove(pending_log_lines, 1)
+  end
+  pending_log_lines[#pending_log_lines + 1] = line
+end
+
+--- Lets `logger.warn` and `logger.err` calls made from the plugin's own files
+--- also collect the line for the server's log. Calls from the rest of
+--- KOReader are left alone.
+local function capturePluginLogLines()
+  -- The original functions are kept on the logger, so loading this module
+  -- again does not wrap them twice.
+  local originals = rawget(logger, "_rakuyomi_originals")
+  if originals == nil then
+    originals = { warn = logger.warn, err = logger.err }
+    rawset(logger, "_rakuyomi_originals", originals)
+  end
+
+  for name, level in pairs({ warn = "warn", err = "error" }) do
+    local original = originals[name]
+    logger[name] = function(...)
+      if not sending_log_lines then
+        local caller = debug.getinfo(2, "S")
+        if caller and caller.source and caller.source:find("rakuyomi.koplugin", 1, true) then
+          keepPendingLogLine({ level = level, message = formatLogMessage(...), time = os.time() })
+        end
+      end
+      return original(...)
+    end
+  end
+end
+
+capturePluginLogLines()
+
+--- Sends the collected log lines to the server. Lines stay collected only
+--- when the server could not be reached at all.
+local function sendPendingLogLines()
+  if #pending_log_lines == 0 or sending_log_lines or Backend.server == nil then
+    return
+  end
+
+  sending_log_lines = true
+  local lines = pending_log_lines
+  pending_log_lines = {}
+  local body = rapidjson.encode({ lines = lines })
+  local ok, response = pcall(Backend.server.request, Backend.server, {
+    path = "/system/plugin-log",
+    method = "POST",
+    headers = {
+      ["Content-Type"] = "application/json",
+      ["Content-Length"] = tostring(body:len()),
+    },
+    body = body,
+    timeout_seconds = 5,
+  })
+  if not ok or response.type == 'ERROR' then
+    for _, line in ipairs(lines) do
+      keepPendingLogLine(line)
+    end
+  end
+  sending_log_lines = false
+end
+
 local function replaceRapidJsonNullWithNilRecursively(maybeTable)
   if type(maybeTable) ~= "table" then
     return maybeTable
@@ -142,6 +228,9 @@ function Backend.requestJson(request)
     logger.err("backend request failed", path_and_query, msg)
     return response
   end
+
+  -- The server is reachable: hand over what the plugin logged meanwhile.
+  sendPendingLogLines()
 
   -- Under normal conditions, we should always have a request body, even when the status code
   -- is not 2xx. Should that ever change (e.g. a rejection body produced by the HTTP
