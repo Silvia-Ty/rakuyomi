@@ -1,3 +1,10 @@
+# [1.48.0](https://github.com/Silvia-Ty/rakuyomi/compare/v1.47.0...v1.48.0) (2026-12-06)
+
+
+### Features
+
+* remove the Telegram cookie sync and unused code ([4549e44](https://github.com/Silvia-Ty/rakuyomi/commit/4549e44a2acdbf4f2a95cc7667a16c46b6e1e819))
+
 # [1.47.0](https://github.com/Silvia-Ty/rakuyomi/compare/v1.46.0...v1.47.0) (2026-12-06)
 
 
