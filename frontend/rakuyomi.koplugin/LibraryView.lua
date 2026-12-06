@@ -37,7 +37,7 @@ local DataStorage = require("datastorage")
 local LuaSettings = require("luasettings")
 local NotificationView = require("NotificationView")
 local CookieSyncView = require("CookieSyncView")
-local RadioButtonWidget = require("ui/widget/radiobuttonwidget")
+local SortChoice = require("widgets/SortChoice")
 
 local LoadingDialog = require("LoadingDialog")
 local MangaInfoWidget = require("MangaInfoWidget")
@@ -225,35 +225,22 @@ function LibraryView:showSortDialog()
     local key = "library_sorting_mode"
     local tuple = findEntries(Settings.setting_value_definitions, key)
 
-    local radio_buttons = {}
-    for __, option in ipairs(tuple.options) do
-      table.insert(radio_buttons, {
-        {
-          text = option.label,
-          provider = option.value,
-          checked = settings[key] == option.value,
-        },
-      })
-    end
-
-    local dialog
-    dialog = RadioButtonWidget:new {
-      title_text = tuple.title,
-      radio_buttons = radio_buttons,
-      callback = function(radio)
-        UIManager:close(dialog)
-
-        settings[key] = radio.provider
+    SortChoice.show {
+      title = tuple.title,
+      options = tuple.options,
+      current = settings[key],
+      on_choose = function(value)
+        settings[key] = value
 
         local response_s = Backend.setSettings(settings)
         if response_s.type == 'ERROR' then
           ErrorDialog:show(response_s.message)
-          return
+          return false
         end
 
         local mangas = self:fetchMangas()
         if not mangas then
-          return
+          return false
         end
 
         self.mangas_raw = mangas
@@ -261,12 +248,8 @@ function LibraryView:showSortDialog()
         self.mangas = mangas
 
         self:updateItems()
-
-        UIManager:show(dialog)
-      end
+      end,
     }
-
-    UIManager:show(dialog)
   end)
 end
 

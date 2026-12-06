@@ -15,6 +15,7 @@ local ListMenuItem = require("widgets/ListMenuItem")
 local MangaSearchResults = require("MangaSearchResults")
 local MenuCustom = require("patch/MenuCustom")
 local ErrorDialog = require("ErrorDialog")
+local SortChoice = require("widgets/SortChoice")
 local SourceRow = require("widgets/SourceRow")
 local SourceSettings = require("SourceSettings")
 local Testing = require("testing")
@@ -58,7 +59,10 @@ end
 function InstalledSourcesListing:titleButtons()
   local right = ListMarking.buttons(self)
   return {
-    left = { { icon = "plus", callback = function() self:openAvailableSourcesListing() end } },
+    left = {
+      { icon = "plus",         callback = function() self:openAvailableSourcesListing() end },
+      { icon = "align.center", callback = function() self:showSortChoice() end },
+    },
     right = right,
   }
 end
@@ -86,6 +90,68 @@ function InstalledSourcesListing:holdMenu(item)
   }
 end
 
+--- Where the chosen order of the installed sources is kept.
+local SORTING_SETTING = "rakuyomi_installed_sources_sorting"
+
+--- The orders the installed sources can be listed in; the first one is the
+--- default.
+local SORTING_ORDERS = {
+  { label = _("Name"),                value = "name" },
+  { label = _("Points (best first)"), value = "score" },
+  { label = _("Language"),            value = "language" },
+}
+
+--- @private
+function InstalledSourcesListing:showSortChoice()
+  SortChoice.show {
+    title = _("Sort installed sources"),
+    options = SORTING_ORDERS,
+    current = G_reader_settings:readSetting(SORTING_SETTING, SORTING_ORDERS[1].value),
+    on_choose = function(value)
+      G_reader_settings:saveSetting(SORTING_SETTING, value)
+      self:updateItems()
+    end,
+  }
+end
+
+--- The installed sources in the chosen order. Sources that are equal in
+--- it are ordered by name, then as the backend listed them.
+--- @private
+--- @return SourceInformation[]
+function InstalledSourcesListing:sortedSources()
+  local order = G_reader_settings:readSetting(SORTING_SETTING, SORTING_ORDERS[1].value)
+  local sources, position = {}, {}
+  for i, source in ipairs(self.installed_sources) do
+    sources[i] = source
+    position[source] = i
+  end
+
+  table.sort(sources, function(a, b)
+    if order == "score" then
+      local score_a, score_b = self:scoreOf(a).score, self:scoreOf(b).score
+      if score_a ~= score_b then
+        return score_a > score_b
+      end
+    elseif order == "language" then
+      -- Sources without a language come last.
+      local lang_a, lang_b = (a.languages or {})[1], (b.languages or {})[1]
+      if lang_a ~= lang_b then
+        if lang_a == nil or lang_b == nil then
+          return lang_b == nil
+        end
+        return lang_a < lang_b
+      end
+    end
+
+    local name_a, name_b = a.name:lower(), b.name:lower()
+    if name_a ~= name_b then
+      return name_a < name_b
+    end
+    return position[a] < position[b]
+  end)
+  return sources
+end
+
 --- The score of a source; one nothing is known about has 0.
 --- @return SourceScore
 function InstalledSourcesListing:scoreOf(source)
@@ -97,7 +163,7 @@ end
 function InstalledSourcesListing:updateItems(select_number, no_recalculate_dimen)
   if #self.installed_sources > 0 then
     self.item_table = {}
-    for __, source in ipairs(self.installed_sources) do
+    for __, source in ipairs(self:sortedSources()) do
       table.insert(self.item_table, SourceRow.item(source, Icons.FA_CHECK, self:scoreOf(source)))
     end
   else
