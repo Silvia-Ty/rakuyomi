@@ -1,3 +1,19 @@
+# [1.46.0](https://github.com/Silvia-Ty/rakuyomi/compare/v1.45.1...v1.46.0) (2026-12-06)
+
+
+### Bug Fixes
+
+* rows fit the list width; opened details give no points ([b4af32f](https://github.com/Silvia-Ty/rakuyomi/commit/b4af32f98b3d373bb7f4b1c815dc16a378f0a85d))
+
+
+### Features
+
+* check for plugin updates automatically and regroup the settings ([80c28c4](https://github.com/Silvia-Ty/rakuyomi/commit/80c28c475abb8752b3b13326213ddeae86cb2f93))
+* mark chapters with missing pages in the chapter list ([d0bc1b2](https://github.com/Silvia-Ty/rakuyomi/commit/d0bc1b2aac15eba6bfe0902dc16d20c92063c88d))
+* open Rakuyomi when KOReader starts, without startrakuyomi ([10d9ed3](https://github.com/Silvia-Ty/rakuyomi/commit/10d9ed3448f9ff84be8caa0d89391a35494944d3))
+* source score, search jobs, list widgets and clearer source errors ([d31875f](https://github.com/Silvia-Ty/rakuyomi/commit/d31875f041ddce2d6777a7ea47a448e74def535c))
+* warn when the Rakuyomi Bridge is outdated ([5e1a4aa](https://github.com/Silvia-Ty/rakuyomi/commit/5e1a4aaa3db2d963351828df9ea30a66d5fa48a8))
+
 ## [1.45.1](https://github.com/Silvia-Ty/rakuyomi/compare/v1.45.0...v1.45.1) (2026-12-04)
 
 
