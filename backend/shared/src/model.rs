@@ -430,6 +430,21 @@ pub enum InstallOutcome {
     },
 }
 
+/// The result of a preview request (see `usecases::preview_source`).
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
+#[serde(tag = "type", rename_all = "snake_case")]
+pub enum PreviewOutcome {
+    /// The source is loaded; `source_ids` are the sources to look at.
+    Previewed { source_ids: Vec<SourceId> },
+    /// A multi-source keiyoushi APK asks which languages to load first.
+    SelectionRequired {
+        /// Display name of the extension, for the selection dialog title.
+        name: String,
+        /// Languages bundled in the APK, one entry per language.
+        languages: Vec<String>,
+    },
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

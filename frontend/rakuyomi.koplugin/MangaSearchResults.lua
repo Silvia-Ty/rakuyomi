@@ -23,6 +23,7 @@ local MangaInfoWidget = require("MangaInfoWidget")
 local calcLastReadText = require("utils/calcLastReadText")
 local Trapper = require("ui/trapper")
 local format_languages = require("utils/formatLanguages")
+local SourceSearch = require("widgets/SourceSearch")
 
 --- How often a running search is asked for new hits (and the list redrawn).
 local REFRESH_INTERVAL_SECONDS = 2.5
@@ -573,8 +574,23 @@ function MangaSearchResults:titleButtons()
         enabled = #errors + #self:allSkipped() > 0,
         callback = function() self:showErrors() end,
       },
+      { icon = "appbar.search", callback = function() self:showNewSearch() end },
     },
   }
+end
+
+--- Asks for another title and searches it in the same sources, replacing
+--- the current results.
+--- @private
+function MangaSearchResults:showNewSearch()
+  SourceSearch.askQuery(self.source_name or _("Manga search..."), self.search_text, function(query)
+    if self.job then
+      self.job:delete()
+      self.job = nil
+    end
+    self.search_text = query
+    self:restartSearch()
+  end)
 end
 
 --- @private

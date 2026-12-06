@@ -1746,3 +1746,39 @@ msgstr "Ongeldige waarde"
 
 #~ msgid "Title manga descending"
 #~ msgstr "Titel manga aflopend"
+
+#: ../AvailableSourcesListing.lua
+msgid "Preview"
+msgstr "Voorbeeld"
+
+#: ../AvailableSourcesListing.lua
+msgid "Loading source..."
+msgstr "Bron laden..."
+
+#: ../AvailableSourcesListing.lua
+msgid "Not installed. Adding a manga to the library or downloading chapters installs the source."
+msgstr "Niet geïnstalleerd. Een manga aan de bibliotheek toevoegen of hoofdstukken downloaden installeert de bron."
+
+#: ../AvailableSourcesListing.lua
+msgid "The source was installed."
+msgstr "De bron is geïnstalleerd."
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "Search installed sources"
+msgstr "Zoeken in geïnstalleerde bronnen"
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "Search results"
+msgstr "Zoekresultaten"
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "No matching sources found."
+msgstr "Geen overeenkomende bronnen gevonden."
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "Name, version, language or repository"
+msgstr "Naam, versie, taal of repository"
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "Reset"
+msgstr "Herstellen"

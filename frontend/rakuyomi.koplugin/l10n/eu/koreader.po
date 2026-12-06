@@ -1745,3 +1745,39 @@ msgstr "Balio baliogabea"
 
 #~ msgid "Title manga descending"
 #~ msgstr "Izenburua manga beherantz"
+
+#: ../AvailableSourcesListing.lua
+msgid "Preview"
+msgstr "Aurrebista"
+
+#: ../AvailableSourcesListing.lua
+msgid "Loading source..."
+msgstr "Iturria kargatzen..."
+
+#: ../AvailableSourcesListing.lua
+msgid "Not installed. Adding a manga to the library or downloading chapters installs the source."
+msgstr "Ez dago instalatuta. Manga bat liburutegira gehitzeak edo kapituluak deskargatzeak iturria instalatzen du."
+
+#: ../AvailableSourcesListing.lua
+msgid "The source was installed."
+msgstr "Iturria instalatu da."
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "Search installed sources"
+msgstr "Bilatu instalatutako iturrietan"
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "Search results"
+msgstr "Bilaketaren emaitzak"
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "No matching sources found."
+msgstr "Ez da bat datorren iturririk aurkitu."
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "Name, version, language or repository"
+msgstr "Izena, bertsioa, hizkuntza edo biltegia"
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "Reset"
+msgstr "Berrezarri"

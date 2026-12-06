@@ -31,6 +31,11 @@ pub async fn install_source(
     languages: Option<Vec<String>>,
     language_filter: Option<Vec<String>>,
 ) -> Result<InstallOutcome> {
+    // A source being looked at is already on disk: installing it keeps it.
+    if arc_manager.lock().await.keep_preview(&source_id) {
+        return Ok(InstallOutcome::Installed);
+    }
+
     let (source_list, source_list_item, source_of_source) = stream::iter(
         source_lists
             .iter()

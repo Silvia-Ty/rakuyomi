@@ -1746,3 +1746,39 @@ msgstr "Neplatná hodnota"
 
 #~ msgid "Title manga descending"
 #~ msgstr "Název manga sestupně"
+
+#: ../AvailableSourcesListing.lua
+msgid "Preview"
+msgstr "Náhled"
+
+#: ../AvailableSourcesListing.lua
+msgid "Loading source..."
+msgstr "Načítání zdroje..."
+
+#: ../AvailableSourcesListing.lua
+msgid "Not installed. Adding a manga to the library or downloading chapters installs the source."
+msgstr "Není nainstalováno. Přidání mangy do knihovny nebo stažení kapitol zdroj nainstaluje."
+
+#: ../AvailableSourcesListing.lua
+msgid "The source was installed."
+msgstr "Zdroj byl nainstalován."
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "Search installed sources"
+msgstr "Hledat v nainstalovaných zdrojích"
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "Search results"
+msgstr "Výsledky hledání"
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "No matching sources found."
+msgstr "Nebyly nalezeny žádné odpovídající zdroje."
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "Name, version, language or repository"
+msgstr "Název, verze, jazyk nebo repozitář"
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "Reset"
+msgstr "Obnovit"

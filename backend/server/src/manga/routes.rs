@@ -363,7 +363,12 @@ async fn add_manga_to_library(
 
     let settings = settings.lock().await;
 
-    usecases::add_manga_to_library(&database, manga_id).await?;
+    usecases::add_manga_to_library(&database, manga_id.clone()).await?;
+    // Adding a manga of a source being looked at installs the source.
+    source_manager
+        .lock()
+        .await
+        .keep_preview(manga_id.source_id());
 
     if settings.enabled_cron_check_mangas_update {
         let db = database.clone();

@@ -7,7 +7,7 @@ use axum::{
 };
 use serde::Deserialize;
 use shared::{
-    model::{ChapterId, MangaId},
+    model::{ChapterId, MangaId, SourceId},
     source_collection::SourceCollection,
     usecases::fetch_manga_chapters_in_batch::Filter as ChaptersToDownloadFilter,
 };
@@ -151,7 +151,9 @@ async fn create_download_unread_chapters_job(
 
     let chapter_storage = chapter_storage.lock().await.clone();
     let source = {
-        let sm = source_manager.lock().await;
+        let mut sm = source_manager.lock().await;
+        // Downloading from a source being looked at installs it.
+        sm.keep_preview(manga_id.source_id());
         sm.get_by_id(manga_id.source_id())
             .ok_or(AppError::SourceNotFound)?
             .clone()
@@ -216,7 +218,9 @@ async fn create_download_specific_chapters_job(
 
     let chapter_storage = chapter_storage.lock().await.clone();
     let source = {
-        let sm = source_manager.lock().await;
+        let mut sm = source_manager.lock().await;
+        // Downloading from a source being looked at installs it.
+        sm.keep_preview(manga_id.source_id());
         sm.get_by_id(manga_id.source_id())
             .ok_or(AppError::SourceNotFound)?
             .clone()
@@ -280,7 +284,9 @@ async fn create_download_scanlator_chapters_job(
 
     let chapter_storage = chapter_storage.lock().await.clone();
     let source = {
-        let sm = source_manager.lock().await;
+        let mut sm = source_manager.lock().await;
+        // Downloading from a source being looked at installs it.
+        sm.keep_preview(manga_id.source_id());
         sm.get_by_id(manga_id.source_id())
             .ok_or(AppError::SourceNotFound)?
             .clone()
@@ -463,14 +469,20 @@ async fn create_search_job(
     let settings = settings.lock().await.clone();
     let sources: Vec<_> = {
         let source_manager = source_manager.lock().await;
-        source_manager
-            .sources()
+        // Named sources are looked up by id, so a source being looked at
+        // before installing it (not part of `sources()`) can be searched.
+        let candidates = match &only {
+            Some(only) => only
+                .iter()
+                .filter_map(|id| source_manager.get_by_id(&SourceId::new(id.clone())))
+                .collect(),
+            None => source_manager.sources(),
+        };
+        candidates
             .into_iter()
             .filter(|source| {
                 let id = &source.manifest().info.id;
-                let excluded = exclude.as_ref().is_some_and(|e| e.contains(id));
-                let wanted = only.as_ref().map_or(true, |o| o.contains(id));
-                wanted && !excluded
+                !exclude.as_ref().is_some_and(|e| e.contains(id))
             })
             .cloned()
             .collect()

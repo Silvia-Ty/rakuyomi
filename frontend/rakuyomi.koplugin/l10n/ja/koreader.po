@@ -1755,3 +1755,39 @@ msgstr "無効な値"
 
 #~ msgid "Title manga descending"
 #~ msgstr "タイトル 降順"
+
+#: ../AvailableSourcesListing.lua
+msgid "Preview"
+msgstr "プレビュー"
+
+#: ../AvailableSourcesListing.lua
+msgid "Loading source..."
+msgstr "ソースを読み込み中..."
+
+#: ../AvailableSourcesListing.lua
+msgid "Not installed. Adding a manga to the library or downloading chapters installs the source."
+msgstr "未インストールです。マンガをライブラリに追加するか、チャプターをダウンロードするとソースがインストールされます。"
+
+#: ../AvailableSourcesListing.lua
+msgid "The source was installed."
+msgstr "ソースがインストールされました。"
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "Search installed sources"
+msgstr "インストール済みソースを検索"
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "Search results"
+msgstr "検索結果"
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "No matching sources found."
+msgstr "一致するソースが見つかりません。"
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "Name, version, language or repository"
+msgstr "名前、バージョン、言語、またはリポジトリ"
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "Reset"
+msgstr "リセット"

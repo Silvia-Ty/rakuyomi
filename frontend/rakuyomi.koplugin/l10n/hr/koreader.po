@@ -1746,3 +1746,39 @@ msgstr "Nevažeća vrijednost"
 
 #~ msgid "Title manga descending"
 #~ msgstr "Silazni naslov mange"
+
+#: ../AvailableSourcesListing.lua
+msgid "Preview"
+msgstr "Pregled"
+
+#: ../AvailableSourcesListing.lua
+msgid "Loading source..."
+msgstr "Učitavanje izvora..."
+
+#: ../AvailableSourcesListing.lua
+msgid "Not installed. Adding a manga to the library or downloading chapters installs the source."
+msgstr "Nije instalirano. Dodavanje mange u knjižnicu ili preuzimanje poglavlja instalira izvor."
+
+#: ../AvailableSourcesListing.lua
+msgid "The source was installed."
+msgstr "Izvor je instaliran."
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "Search installed sources"
+msgstr "Pretraži instalirane izvore"
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "Search results"
+msgstr "Rezultati pretraživanja"
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "No matching sources found."
+msgstr "Nisu pronađeni odgovarajući izvori."
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "Name, version, language or repository"
+msgstr "Naziv, verzija, jezik ili repozitorij"
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "Reset"
+msgstr "Poništi"

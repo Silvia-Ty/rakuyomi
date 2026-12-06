@@ -16,6 +16,22 @@ use crate::{
     source_collection::SourceCollection,
 };
 
+/// The file in the sources folder that names the source file of the current
+/// preview, so a preview left behind by a crash is removed at the next start.
+const PREVIEW_FILE: &str = ".preview";
+
+/// A source loaded to be looked at before installing it: its file lies in
+/// the sources folder like an installed one, but its sources are left out
+/// of [`SourceCollection::sources`] and the file is removed again unless the
+/// preview is kept.
+#[derive(Clone)]
+struct Preview {
+    /// The source file of the preview.
+    file: PathBuf,
+    /// The sources registered from that file.
+    ids: Vec<SourceId>,
+}
+
 #[derive(Clone)]
 pub struct SourceManager {
     sources_folder: PathBuf,
@@ -23,6 +39,7 @@ pub struct SourceManager {
     pub settings: Settings,
     #[cfg(not(feature = "all"))]
     pub file_sources: HashMap<String, String>,
+    preview: Option<Preview>,
 }
 
 impl SourceManager {
@@ -37,6 +54,7 @@ impl SourceManager {
             settings,
             #[cfg(not(feature = "all"))]
             file_sources: HashMap::new(),
+            preview: None,
         }
     }
 
@@ -49,7 +67,105 @@ impl SourceManager {
             settings,
             #[cfg(not(feature = "all"))]
             file_sources: HashMap::new(),
+            preview: None,
         })
+    }
+
+    /// The installed source file a source id belongs to, if any.
+    pub fn installed_file_of(&self, id: &SourceId) -> Option<PathBuf> {
+        self.source_file_for_id(id)
+    }
+
+    /// Turns the just installed source `id` into a preview and returns the
+    /// sources registered from its file. Any earlier preview must have been
+    /// discarded first.
+    pub fn mark_preview(&mut self, id: &SourceId) -> Result<Vec<SourceId>> {
+        let file = self
+            .source_file_for_id(id)
+            .with_context(|| format!("the preview of '{}' has no source file", id.value()))?;
+        let ids: Vec<SourceId> = self
+            .sources_by_id
+            .keys()
+            .filter(|key| self.source_file_for_id(key).as_deref() == Some(file.as_path()))
+            .cloned()
+            .collect();
+        fs::write(
+            self.sources_folder.join(PREVIEW_FILE),
+            file.to_string_lossy().as_bytes(),
+        )
+        .context("while writing the preview file")?;
+        self.preview = Some(Preview {
+            file,
+            ids: ids.clone(),
+        });
+
+        Ok(ids)
+    }
+
+    /// Keeps the preview when `id` belongs to it: its sources count as
+    /// installed from now on. Returns whether a preview was kept.
+    pub fn keep_preview(&mut self, id: &SourceId) -> bool {
+        let belongs = self.preview.as_ref().is_some_and(|preview| {
+            preview.ids.contains(id)
+                || self.source_file_for_id(id).as_deref() == Some(preview.file.as_path())
+        });
+        if !belongs {
+            return false;
+        }
+        self.preview = None;
+        fs::remove_file(self.sources_folder.join(PREVIEW_FILE)).log_err("removing preview file");
+        log::info!("kept the preview of {} as installed source", id.value());
+
+        true
+    }
+
+    /// Removes the source of the current preview, if there is one.
+    pub fn discard_preview(&mut self) -> Result<()> {
+        if let Some(preview) = self.preview.take() {
+            self.remove_preview_file(&preview.file)?;
+        }
+
+        Ok(())
+    }
+
+    /// Removes the source of a preview a crash left behind. Called once
+    /// after the sources were loaded at startup.
+    pub fn discard_stale_preview(&mut self) -> Result<()> {
+        let marker = self.sources_folder.join(PREVIEW_FILE);
+        let Ok(file) = fs::read_to_string(&marker) else {
+            return Ok(());
+        };
+        self.remove_preview_file(Path::new(file.trim()))
+    }
+
+    /// Uninstalls every source of the preview file `file` and removes the
+    /// preview marker.
+    fn remove_preview_file(&mut self, file: &Path) -> Result<()> {
+        let ids: Vec<SourceId> = self
+            .sources_by_id
+            .keys()
+            .filter(|key| self.source_file_for_id(key).as_deref() == Some(file))
+            .cloned()
+            .collect();
+        for id in &ids {
+            self.uninstall_any_source(id)?;
+        }
+        if file.exists() {
+            fs::remove_file(file)?;
+        }
+        let marker = self.sources_folder.join(PREVIEW_FILE);
+        if marker.exists() {
+            fs::remove_file(&marker)?;
+        }
+
+        Ok(())
+    }
+
+    /// Whether `id` is a source of the current preview.
+    fn is_preview(&self, id: &SourceId) -> bool {
+        self.preview
+            .as_ref()
+            .is_some_and(|preview| preview.ids.contains(id))
     }
 
     pub fn install_source(
@@ -630,8 +746,14 @@ impl SourceCollection for SourceManager {
         self.sources_by_id.get(id)
     }
 
+    /// Every installed source; the sources of a preview are not installed
+    /// and only reachable by id.
     fn sources(&self) -> Vec<&Source> {
-        self.sources_by_id.values().collect()
+        self.sources_by_id
+            .iter()
+            .filter(|(id, _)| !self.is_preview(id))
+            .map(|(_, source)| source)
+            .collect()
     }
 }
 
@@ -691,6 +813,72 @@ mod tests {
             "the healthy source should still be loaded"
         );
         assert_eq!(sources.len(), 1);
+    }
+
+    /// Loads the fixture source of `directory` into a fresh manager.
+    fn manager_with_fixture(directory: &Path) -> (SourceManager, Arc<Mutex<SourceManager>>) {
+        write_minimal_aix(&directory.join("en.test.aix"));
+        let arc = Arc::new(Mutex::new(
+            SourceManager::from_folder(directory.to_path_buf(), Settings::default()).unwrap(),
+        ));
+        let mut manager =
+            SourceManager::from_folder(directory.to_path_buf(), Settings::default()).unwrap();
+        manager.sources_by_id = manager.load_all_sources(&arc).unwrap();
+        (manager, arc)
+    }
+
+    /// A preview is reachable by id but not installed; discarding it
+    /// removes its file, keeping it makes it an installed source.
+    #[test]
+    fn preview_is_hidden_until_kept_and_removed_when_discarded() {
+        let directory = tempfile::tempdir().unwrap();
+        let id = SourceId::new("en.test".to_string());
+        let (mut manager, _arc) = manager_with_fixture(directory.path());
+
+        assert_eq!(manager.mark_preview(&id).unwrap(), vec![id.clone()]);
+        assert!(manager.sources().is_empty(), "a preview is not installed");
+        assert!(
+            manager.get_by_id(&id).is_some(),
+            "a preview is reachable by id"
+        );
+
+        assert!(!manager.keep_preview(&SourceId::new("en.other".to_string())));
+        manager.discard_preview().unwrap();
+        assert!(manager.get_by_id(&id).is_none());
+        assert!(!directory.path().join("en.test.aix").exists());
+        assert!(!directory.path().join(PREVIEW_FILE).exists());
+
+        let (mut manager, _arc) = manager_with_fixture(directory.path());
+        manager.mark_preview(&id).unwrap();
+        assert!(manager.keep_preview(&id));
+        manager.discard_preview().unwrap();
+        assert_eq!(manager.sources().len(), 1, "a kept preview stays installed");
+        assert!(directory.path().join("en.test.aix").exists());
+        assert!(!directory.path().join(PREVIEW_FILE).exists());
+    }
+
+    /// A preview left behind by a crash is removed at the next start.
+    #[test]
+    fn stale_preview_is_removed_at_startup() {
+        let directory = tempfile::tempdir().unwrap();
+        let id = SourceId::new("en.test".to_string());
+        let (mut manager, _arc) = manager_with_fixture(directory.path());
+        manager.mark_preview(&id).unwrap();
+        drop(manager);
+
+        let arc = Arc::new(Mutex::new(
+            SourceManager::from_folder(directory.path().to_path_buf(), Settings::default())
+                .unwrap(),
+        ));
+        let mut restarted =
+            SourceManager::from_folder(directory.path().to_path_buf(), Settings::default())
+                .unwrap();
+        restarted.sources_by_id = restarted.load_all_sources(&arc).unwrap();
+        restarted.discard_stale_preview().unwrap();
+
+        assert!(restarted.get_by_id(&id).is_none());
+        assert!(!directory.path().join("en.test.aix").exists());
+        assert!(!directory.path().join(PREVIEW_FILE).exists());
     }
 
     /// A settings change must replace the live source.

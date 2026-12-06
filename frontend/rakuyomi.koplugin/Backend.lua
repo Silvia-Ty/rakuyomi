@@ -928,6 +928,39 @@ function Backend.installSource(source_id, source_of_source, languages, language_
   })
 end
 
+--- @class PreviewOutcomePreviewed: { type: 'previewed', source_ids: string[] }
+--- @alias PreviewOutcome PreviewOutcomePreviewed|InstallOutcomeSelectionRequired
+
+--- Loads a source to look at it before installing it. Installing it, adding
+--- one of its mangas to the library or downloading its chapters keeps it;
+--- otherwise `Backend.discardPreview` or the next start removes it.
+--- @param source_id string
+--- @param source_of_source string
+--- @param languages string[]|nil
+--- @return SuccessfulResponse<PreviewOutcome>|ErrorResponse
+function Backend.previewSource(source_id, source_of_source, languages)
+  local body = {
+    source_of_source = source_of_source,
+  }
+  if languages ~= nil then
+    body.languages = languages
+  end
+  return Backend.requestJson({
+    path = "/available-sources/" .. source_id .. "/preview",
+    method = "POST",
+    body = body,
+  })
+end
+
+--- Removes the source loaded by `Backend.previewSource`, if it was not kept.
+--- @return SuccessfulResponse<nil>|ErrorResponse
+function Backend.discardPreview()
+  return Backend.requestJson({
+    path = "/preview-source",
+    method = "DELETE",
+  })
+end
+
 --- Uninstalls a source.
 --- @return SuccessfulResponse<nil>|ErrorResponse
 function Backend.uninstallSource(source_id)

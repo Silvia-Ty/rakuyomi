@@ -1774,3 +1774,39 @@ msgstr ""
 
 #~ msgid "Title manga descending"
 #~ msgstr "Τίτλος manga φθίνουσα"
+
+#: ../AvailableSourcesListing.lua
+msgid "Preview"
+msgstr "Προεπισκόπηση"
+
+#: ../AvailableSourcesListing.lua
+msgid "Loading source..."
+msgstr "Φόρτωση πηγής..."
+
+#: ../AvailableSourcesListing.lua
+msgid "Not installed. Adding a manga to the library or downloading chapters installs the source."
+msgstr "Δεν είναι εγκατεστημένη. Η προσθήκη ενός manga στη βιβλιοθήκη ή η λήψη κεφαλαίων εγκαθιστά την πηγή."
+
+#: ../AvailableSourcesListing.lua
+msgid "The source was installed."
+msgstr "Η πηγή εγκαταστάθηκε."
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "Search installed sources"
+msgstr "Αναζήτηση στις εγκατεστημένες πηγές"
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "Search results"
+msgstr "Αποτελέσματα αναζήτησης"
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "No matching sources found."
+msgstr "Δεν βρέθηκαν πηγές που να ταιριάζουν."
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "Name, version, language or repository"
+msgstr "Όνομα, έκδοση, γλώσσα ή αποθετήριο"
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "Reset"
+msgstr "Επαναφορά"

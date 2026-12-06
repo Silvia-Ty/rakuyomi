@@ -1773,3 +1773,39 @@ msgstr ""
 
 #~ msgid "Title manga descending"
 #~ msgstr "Манганың атауы төмендеуде"
+
+#: ../AvailableSourcesListing.lua
+msgid "Preview"
+msgstr "Алдын ала қарау"
+
+#: ../AvailableSourcesListing.lua
+msgid "Loading source..."
+msgstr "Дереккөз жүктелуде..."
+
+#: ../AvailableSourcesListing.lua
+msgid "Not installed. Adding a manga to the library or downloading chapters installs the source."
+msgstr "Орнатылмаған. Мангаты кітапханаға қосу немесе тарауларды жүктеп алу дереккөзді орнатады."
+
+#: ../AvailableSourcesListing.lua
+msgid "The source was installed."
+msgstr "Дереккөз орнатылды."
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "Search installed sources"
+msgstr "Орнатылған дереккөздерден іздеу"
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "Search results"
+msgstr "Іздеу нәтижелері"
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "No matching sources found."
+msgstr "Сәйкес дереккөздер табылмады."
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "Name, version, language or repository"
+msgstr "Атауы, нұсқасы, тілі немесе репозиторийі"
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "Reset"
+msgstr "Қалпына келтіру"

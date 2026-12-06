@@ -1746,3 +1746,39 @@ msgstr "Geçersiz değer"
 
 #~ msgid "Title manga descending"
 #~ msgstr "Başlık mangası azalıyor"
+
+#: ../AvailableSourcesListing.lua
+msgid "Preview"
+msgstr "Önizle"
+
+#: ../AvailableSourcesListing.lua
+msgid "Loading source..."
+msgstr "Kaynak yükleniyor..."
+
+#: ../AvailableSourcesListing.lua
+msgid "Not installed. Adding a manga to the library or downloading chapters installs the source."
+msgstr "Yüklü değil. Kütüphaneye bir manga eklemek veya bölüm indirmek kaynağı yükler."
+
+#: ../AvailableSourcesListing.lua
+msgid "The source was installed."
+msgstr "Kaynak yüklendi."
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "Search installed sources"
+msgstr "Yüklü kaynaklarda ara"
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "Search results"
+msgstr "Arama sonuçları"
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "No matching sources found."
+msgstr "Eşleşen kaynak bulunamadı."
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "Name, version, language or repository"
+msgstr "Ad, sürüm, dil veya depo"
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "Reset"
+msgstr "Sıfırla"

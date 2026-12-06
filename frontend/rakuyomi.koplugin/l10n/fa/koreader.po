@@ -1745,3 +1745,39 @@ msgstr "مقدار نامعتبر است"
 
 #~ msgid "Title manga descending"
 #~ msgstr "مانگا عنوان نزولی"
+
+#: ../AvailableSourcesListing.lua
+msgid "Preview"
+msgstr "پیش‌نمایش"
+
+#: ../AvailableSourcesListing.lua
+msgid "Loading source..."
+msgstr "در حال بارگذاری منبع..."
+
+#: ../AvailableSourcesListing.lua
+msgid "Not installed. Adding a manga to the library or downloading chapters installs the source."
+msgstr "نصب نشده است. افزودن مانگا به کتابخانه یا دانلود فصل‌ها منبع را نصب می‌کند."
+
+#: ../AvailableSourcesListing.lua
+msgid "The source was installed."
+msgstr "منبع نصب شد."
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "Search installed sources"
+msgstr "جستجو در منابع نصب‌شده"
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "Search results"
+msgstr "نتایج جستجو"
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "No matching sources found."
+msgstr "هیچ منبع منطبقی پیدا نشد."
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "Name, version, language or repository"
+msgstr "نام، نسخه، زبان یا مخزن"
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "Reset"
+msgstr "بازنشانی"

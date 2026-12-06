@@ -1746,3 +1746,39 @@ msgstr "Nevalida valoro"
 
 #~ msgid "Title manga descending"
 #~ msgstr "Titolo Mangao malkreskanta"
+
+#: ../AvailableSourcesListing.lua
+msgid "Preview"
+msgstr "Antaŭrigardi"
+
+#: ../AvailableSourcesListing.lua
+msgid "Loading source..."
+msgstr "Ŝargante fonton..."
+
+#: ../AvailableSourcesListing.lua
+msgid "Not installed. Adding a manga to the library or downloading chapters installs the source."
+msgstr "Ne instalita. Aldoni mangaon al la biblioteko aŭ elŝuti ĉapitrojn instalas la fonton."
+
+#: ../AvailableSourcesListing.lua
+msgid "The source was installed."
+msgstr "La fonto estis instalita."
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "Search installed sources"
+msgstr "Serĉi en instalitaj fontoj"
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "Search results"
+msgstr "Serĉrezultoj"
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "No matching sources found."
+msgstr "Neniuj kongruaj fontoj trovitaj."
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "Name, version, language or repository"
+msgstr "Nomo, versio, lingvo aŭ deponejo"
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "Reset"
+msgstr "Restarigi"

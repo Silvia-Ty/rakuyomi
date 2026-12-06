@@ -1,6 +1,5 @@
 local UIManager = require("ui/uimanager")
 local ConfirmBox = require("ui/widget/confirmbox")
-local InputDialog = require("ui/widget/inputdialog")
 local Screen = require("device").screen
 local Trapper = require("ui/trapper")
 local logger = require("logger")
@@ -12,7 +11,8 @@ local Backend = require("Backend")
 local Icons = require("Icons")
 local ListMarking = require("widgets/ListMarking")
 local ListMenuItem = require("widgets/ListMenuItem")
-local MangaSearchResults = require("MangaSearchResults")
+local ListSearch = require("widgets/ListSearch")
+local SourceSearch = require("widgets/SourceSearch")
 local MenuCustom = require("patch/MenuCustom")
 local ErrorDialog = require("ErrorDialog")
 local SortChoice = require("widgets/SortChoice")
@@ -30,6 +30,8 @@ local InstalledSourcesListing = MenuCustom:extend {
   title = _("Installed sources"),
 
   installed_sources = nil,
+  -- the text filter of the list, see `ListSearch`
+  search_query = "",
   -- callback to be called when pressing the back button
   on_return_callback = nil,
 }
@@ -56,10 +58,24 @@ function InstalledSourcesListing:onClose()
   end
 end
 
+--- The fixed title, or how many sources match while the list is filtered.
+function InstalledSourcesListing:titleText()
+  if self.search_query ~= "" then
+    return _("Search results") .. ": " .. T(_("%1 of %2 sources"), self.shown_count or 0, #self.installed_sources)
+  end
+  return self.title
+end
+
+--- @private
+function InstalledSourcesListing:showSearch()
+  ListSearch.ask(self, _("Search installed sources"), _("Name, version, language or repository"))
+end
+
 function InstalledSourcesListing:titleButtons()
   local right = ListMarking.buttons(self)
   return {
     left = {
+      { icon = "appbar.search", callback = function() self:showSearch() end },
       { icon = "plus",         callback = function() self:openAvailableSourcesListing() end },
       { icon = "align.center", callback = function() self:showSortChoice() end },
     },
@@ -83,8 +99,12 @@ function InstalledSourcesListing:holdMenu(item)
     title = SourceRow.details(source, nil, self:scoreOf(source)),
     rows = {
       { { text = _("Settings"), callback = function() self:openSourceSettings(source) end } },
-      { { text = _("Search this source"), callback = function() self:showSourceSearch(source) end } },
-      { { text = _("Explore source"), callback = function() self:searchSource(source, "") end } },
+      { { text = _("Search this source"), callback = function()
+        SourceSearch.ask(source.name or source.id, { source.id })
+      end } },
+      { { text = _("Explore source"), callback = function()
+        SourceSearch.run(source.name or source.id, { source.id }, "")
+      end } },
       { { text = _("Remove"), callback = function() self:removeSources({ source }) end } },
     },
   }
@@ -164,7 +184,19 @@ function InstalledSourcesListing:updateItems(select_number, no_recalculate_dimen
   if #self.installed_sources > 0 then
     self.item_table = {}
     for __, source in ipairs(self:sortedSources()) do
-      table.insert(self.item_table, SourceRow.item(source, Icons.FA_CHECK, self:scoreOf(source)))
+      local fields = {
+        source.name,
+        tostring(source.version),
+        source.source_of_source or _("Unknown"),
+        table.concat(source.languages or {}, ", "),
+      }
+      if ListSearch.matches(self.search_query, fields) then
+        table.insert(self.item_table, SourceRow.item(source, Icons.FA_CHECK, self:scoreOf(source)))
+      end
+    end
+    self.shown_count = #self.item_table
+    if #self.item_table == 0 then
+      self.item_table = { { text = _("No matching sources found."), dim = true, select_enabled = false } }
     end
   else
     self.item_table = {
@@ -186,40 +218,6 @@ function InstalledSourcesListing:openSourceSettings(source)
     self:fetchAndShow(self.on_return_callback)
   end)
   UIManager:close(self)
-end
-
-function InstalledSourcesListing:showSourceSearch(source)
-  local dialog
-  dialog = InputDialog:new {
-    title = source.name,
-    input_hint = _("Manga title"),
-    buttons = {
-      {
-        {
-          text = _("Cancel"),
-          id = "close",
-          callback = function() UIManager:close(dialog) end,
-        },
-        {
-          text = _("Search"),
-          is_enter_default = true,
-          callback = function()
-            local query = dialog:getInputText():match("^%s*(.-)%s*$")
-            UIManager:close(dialog)
-            self:searchSource(source, query)
-          end,
-        },
-      },
-    },
-  }
-  UIManager:show(dialog)
-  dialog:onShowKeyboard()
-end
-
-function InstalledSourcesListing:searchSource(source, query)
-  Trapper:wrap(function()
-    MangaSearchResults:searchAndShow(query, nil, nil, source.name or source.id, { source.id })
-  end)
 end
 
 --- @private

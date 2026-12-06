@@ -4,7 +4,7 @@ use axum::extract::{Path, State as StateExtractor};
 use axum::routing::{delete, get, post};
 use axum::{Json, Router};
 use serde::Deserialize;
-use shared::model::{InstallOutcome, SourceId};
+use shared::model::{InstallOutcome, PreviewOutcome, SourceId};
 use shared::resource_usage::SourceUsage;
 use shared::settings::SourceSettingValue;
 use shared::source::model::SettingDefinition;
@@ -26,6 +26,11 @@ pub fn routes() -> Router<State> {
             "/available-sources/{source_id}/install",
             post(install_source),
         )
+        .route(
+            "/available-sources/{source_id}/preview",
+            post(preview_source),
+        )
+        .route("/preview-source", delete(discard_preview))
         .route("/installed-sources", get(list_installed_sources))
         .route("/installed-sources/{source_id}", delete(uninstall_source))
         .route(
@@ -120,6 +125,49 @@ async fn install_source(
     .await?;
 
     Ok(Json(outcome))
+}
+
+#[derive(Deserialize)]
+struct PreviewSourceRequest {
+    source_of_source: String,
+    #[serde(default)]
+    languages: Option<Vec<String>>,
+}
+
+/// Loads a source to be looked at before installing it (see
+/// `usecases::preview_source`).
+async fn preview_source(
+    StateExtractor(State {
+        source_manager,
+        settings,
+        ..
+    }): StateExtractor<State>,
+    Path(InstallSourceParams { source_id }): Path<InstallSourceParams>,
+    Json(PreviewSourceRequest {
+        source_of_source,
+        languages,
+    }): Json<PreviewSourceRequest>,
+) -> Result<Json<PreviewOutcome>, AppError> {
+    let source_lists = settings.lock().await.source_lists.clone();
+    let outcome = usecases::preview_source(
+        &source_manager,
+        &source_lists,
+        SourceId::new(source_id),
+        source_of_source,
+        languages,
+    )
+    .await?;
+
+    Ok(Json(outcome))
+}
+
+/// Removes the source of the current preview, if there is one.
+async fn discard_preview(
+    StateExtractor(State { source_manager, .. }): StateExtractor<State>,
+) -> Result<Json<()>, AppError> {
+    usecases::discard_preview(&source_manager).await?;
+
+    Ok(Json(()))
 }
 
 async fn list_installed_sources(

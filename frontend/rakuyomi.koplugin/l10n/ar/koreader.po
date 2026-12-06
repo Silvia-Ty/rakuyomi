@@ -1773,3 +1773,39 @@ msgstr ""
 
 #~ msgid "Title manga descending"
 #~ msgstr "عنوان المانجا تنازلي"
+
+#: ../AvailableSourcesListing.lua
+msgid "Preview"
+msgstr "معاينة"
+
+#: ../AvailableSourcesListing.lua
+msgid "Loading source..."
+msgstr "جارٍ تحميل المصدر..."
+
+#: ../AvailableSourcesListing.lua
+msgid "Not installed. Adding a manga to the library or downloading chapters installs the source."
+msgstr "غير مثبّت. إضافة مانغا إلى المكتبة أو تنزيل الفصول يثبّت المصدر."
+
+#: ../AvailableSourcesListing.lua
+msgid "The source was installed."
+msgstr "تم تثبيت المصدر."
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "Search installed sources"
+msgstr "البحث في المصادر المثبتة"
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "Search results"
+msgstr "نتائج البحث"
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "No matching sources found."
+msgstr "لم يتم العثور على مصادر مطابقة."
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "Name, version, language or repository"
+msgstr "الاسم أو الإصدار أو اللغة أو المستودع"
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "Reset"
+msgstr "إعادة تعيين"

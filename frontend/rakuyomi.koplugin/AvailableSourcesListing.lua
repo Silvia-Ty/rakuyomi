@@ -8,8 +8,6 @@ local ConfirmBox = require("ui/widget/confirmbox")
 local InfoMessage = require("ui/widget/infomessage")
 local TextViewer = require("ui/widget/textviewer")
 local T = require("ffi/util").template
-local InputDialog = require("ui/widget/inputdialog")
-local Utf8Proc = require("ffi/utf8proc")
 
 local Backend = require("Backend")
 local ErrorDialog = require("ErrorDialog")
@@ -18,6 +16,8 @@ local ListMarking = require("widgets/ListMarking")
 local ListMenuItem = require("widgets/ListMenuItem")
 local MenuCustom = require("patch/MenuCustom")
 local SourceRow = require("widgets/SourceRow")
+local ListSearch = require("widgets/ListSearch")
+local SourceSearch = require("widgets/SourceSearch")
 local NetworkMgr = require("ui/network/manager")
 local _ = require("gettext+")
 local Testing = require("testing")
@@ -143,6 +143,10 @@ function AvailableSourcesListing:init()
 end
 
 function AvailableSourcesListing:onClose()
+  if self.preview then
+    self.preview = nil
+    Backend.discardPreview()
+  end
   UIManager:close(self)
   if self.on_return_callback then
     self.on_return_callback()
@@ -194,13 +198,17 @@ function AvailableSourcesListing:markAction()
   return { glyph = Icons.FA_DOWNLOAD, callback = function() self:showMassInstall() end }
 end
 
---- The details of a source with its install or update action.
+--- The details of a source with its install or update action; a source that
+--- is not installed can also be looked at first.
 function AvailableSourcesListing:holdMenu(item)
   local source = item.source_information
   if not source then return nil end
   local rows = {}
   if item.callback then
-    rows[1] = { { text = item.action_text, callback = item.callback } }
+    rows[#rows + 1] = { { text = item.action_text, callback = item.callback } }
+  end
+  if not item.installed and not self:installedFromOtherRepo(source) then
+    rows[#rows + 1] = { { text = _("Preview"), callback = function() self:previewSource(source, nil) end } }
   end
   return { title = SourceRow.details(source, item.status), rows = rows }
 end
@@ -389,10 +397,6 @@ function AvailableSourcesListing:activeFilterCount()
   return count
 end
 
-local function fold_search_text(value)
-  return Utf8Proc.lowercase(util.fixUtf8(value, "?"))
-end
-
 --- Searches the full catalog while a query is active. Otherwise, filters by
 --- the selected languages, repositories and types, the SFW mode and
 --- "hide installed".
@@ -402,8 +406,7 @@ end
 --- @private
 --- @return SourceInformation[]
 function AvailableSourcesListing:filterAvailableSources()
-  local query = fold_search_text(self.search_query)
-  if query ~= "" then
+  if self.search_query ~= "" then
     local results = {}
     for __, source in ipairs(self.available_sources) do
       local fields = {
@@ -415,7 +418,7 @@ function AvailableSourcesListing:filterAvailableSources()
       for __, code in ipairs(categories_of(source).languages) do
         fields[#fields + 1] = self.language_names[code] or code
       end
-      if fold_search_text(table.concat(fields, "\n")):find(query, 1, true) then
+      if ListSearch.matches(self.search_query, fields) then
         results[#results + 1] = source
       end
     end
@@ -621,33 +624,7 @@ function AvailableSourcesListing:showFilterMenu()
 end
 
 function AvailableSourcesListing:showSearch()
-  local dialog
-  local function apply(query)
-    UIManager:close(dialog)
-    self.search_query = util.trim(query)
-    self.page = 1
-    self:refreshTitleBar()
-    self:updateItems()
-  end
-
-  dialog = InputDialog:new {
-    title = _("Search available sources"),
-    input = self.search_query,
-    input_hint = _("Name, version, language or repository"),
-    buttons = {
-      {
-        { text = _("Cancel"), id = "close", callback = function() UIManager:close(dialog) end },
-        { text = _("Reset"), callback = function() apply("") end },
-        {
-          text = _("Search"),
-          is_enter_default = true,
-          callback = function() apply(dialog:getInputText()) end,
-        },
-      },
-    },
-  }
-  UIManager:show(dialog)
-  dialog:onShowKeyboard()
+  ListSearch.ask(self, _("Search available sources"), _("Name, version, language or repository"))
 end
 
 --- The title: how many sources are shown of the whole catalog, e.g.
@@ -690,6 +667,7 @@ function AvailableSourcesListing:makeItem(source_information, installed_info)
   item.status = status
   item.action_text = action_text
   item.callback = callback
+  item.installed = installed_info ~= nil
   return item
 end
 
@@ -821,7 +799,9 @@ function AvailableSourcesListing:installSourceWithLanguages(source_information, 
     end
 
     if response.body.type == 'selection_required' then
-      self:showLanguageSelection(source_information, response.body)
+      self:showLanguageSelection(source_information, response.body, function(selected)
+        self:installSourceWithLanguages(source_information, selected)
+      end)
 
       return
     end
@@ -830,8 +810,104 @@ function AvailableSourcesListing:installSourceWithLanguages(source_information, 
   end)
 end
 
---- Asks which languages of a multi-source keiyoushi APK to install, then
---- installs the selection.
+--- Loads a source that is not installed to look at it: its mangas can be
+--- searched, opened and read like those of an installed source. A
+--- multi-source keiyoushi APK asks for the languages first.
+--- @private
+--- @param source_information SourceInformation
+--- @param languages string[]|nil
+function AvailableSourcesListing:previewSource(source_information, languages)
+  Trapper:wrap(function()
+    local response = LoadingDialog:showAndRun(
+      _("Loading source..."),
+      function() return Backend.previewSource(source_information.id, source_information.source_of_source, languages) end
+    )
+
+    if response.type == 'ERROR' then
+      ErrorDialog:show(response.message)
+
+      return
+    end
+
+    if response.body.type == 'selection_required' then
+      self:showLanguageSelection(source_information, response.body, function(selected)
+        self:previewSource(source_information, selected)
+      end)
+
+      return
+    end
+
+    self.preview = { source = source_information, source_ids = response.body.source_ids }
+    self:showPreviewMenu()
+  end)
+end
+
+--- What can be done with the source being looked at. The menu comes back
+--- after each search until the source is installed or closed.
+--- @private
+function AvailableSourcesListing:showPreviewMenu()
+  local preview = self.preview
+  if not preview then return end
+  local name = preview.source.name or preview.source.id
+  local menu
+  local function back()
+    self:afterPreviewSearch()
+  end
+  local function choose(action)
+    return function()
+      UIManager:close(menu)
+      action()
+    end
+  end
+  menu = ButtonDialog:new {
+    title = name .. "\n\n" .. _("Not installed. Adding a manga to the library or downloading chapters installs the source."),
+    title_align = "center",
+    dismissable = false,
+    buttons = {
+      { { text = _("Search this source"), callback = choose(function()
+        SourceSearch.ask(name, preview.source_ids, back)
+      end) } },
+      { { text = _("Explore source"), callback = choose(function()
+        SourceSearch.run(name, preview.source_ids, "", back)
+      end) } },
+      { { text = _("Install"), callback = choose(function()
+        self.preview = nil
+        self:installSourceWithLanguages(preview.source, nil)
+      end) } },
+      { { text = _("Close"), callback = choose(function()
+        self.preview = nil
+        Backend.discardPreview()
+      end) } },
+    },
+  }
+  UIManager:show(menu)
+end
+
+--- Back from a search in the source being looked at: when adding to the
+--- library or downloading installed it meanwhile, the preview is over.
+--- @private
+function AvailableSourcesListing:afterPreviewSearch()
+  local preview = self.preview
+  if not preview then return end
+  Trapper:wrap(function()
+    local response = Backend.listInstalledSources()
+    if response.type == 'SUCCESS' then
+      for __, source in ipairs(response.body) do
+        if source.id == preview.source_ids[1] then
+          self.preview = nil
+          self:refreshAfterInstall(preview.source)
+          UIManager:show(InfoMessage:new { text = _("The source was installed.") })
+
+          return
+        end
+      end
+    end
+    self:showPreviewMenu()
+  end)
+end
+
+--- Asks which languages of a multi-source keiyoushi APK to load, then
+--- hands the selection to `on_selected` (install or preview).
 ---
 --- `outcome.languages` carries the raw identifiers the keiyoushi probe
 --- bundled (see `install_source.rs` `bundled_languages` and the
@@ -848,7 +924,8 @@ end
 --- @private
 --- @param source_information SourceInformation
 --- @param outcome InstallOutcomeSelectionRequired
-function AvailableSourcesListing:showLanguageSelection(source_information, outcome)
+--- @param on_selected fun(languages: string[]) what to do with the chosen languages
+function AvailableSourcesListing:showLanguageSelection(source_information, outcome, on_selected)
   -- Names come from the backend's language table, like the language
   -- filter; a code it lacks falls back to its base language, then to the
   -- old name list.
@@ -929,11 +1006,11 @@ function AvailableSourcesListing:showLanguageSelection(source_information, outco
     end,
     dismiss_callback = function()
       if #selected == 0 then
-        self:showLanguageSelection(source_information, outcome)
+        self:showLanguageSelection(source_information, outcome, on_selected)
 
         return
       end
-      self:installSourceWithLanguages(source_information, selected)
+      on_selected(selected)
     end,
   }
 

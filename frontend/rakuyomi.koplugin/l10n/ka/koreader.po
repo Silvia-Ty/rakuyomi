@@ -1745,3 +1745,39 @@ msgstr "არასწორი მნიშვნელობა"
 
 #~ msgid "Title manga descending"
 #~ msgstr "სათაური მანგა დაღმავალი"
+
+#: ../AvailableSourcesListing.lua
+msgid "Preview"
+msgstr "გადახედვა"
+
+#: ../AvailableSourcesListing.lua
+msgid "Loading source..."
+msgstr "მიმდინარეობს წყაროს ჩატვირთვა..."
+
+#: ../AvailableSourcesListing.lua
+msgid "Not installed. Adding a manga to the library or downloading chapters installs the source."
+msgstr "არ არის დაყენებული. მანგის ბიბლიოთეკაში დამატება ან თავების ჩამოტვირთვა წყაროს დააყენებს."
+
+#: ../AvailableSourcesListing.lua
+msgid "The source was installed."
+msgstr "წყარო დაყენდა."
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "Search installed sources"
+msgstr "დაყენებულ წყაროებში ძებნა"
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "Search results"
+msgstr "ძიების შედეგები"
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "No matching sources found."
+msgstr "შესაბამისი წყაროები ვერ მოიძებნა."
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "Name, version, language or repository"
+msgstr "სახელი, ვერსია, ენა ან რეპოზიტორია"
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "Reset"
+msgstr "განულება"

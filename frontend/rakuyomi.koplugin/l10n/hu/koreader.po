@@ -1746,3 +1746,39 @@ msgstr "Érvénytelen érték"
 
 #~ msgid "Title manga descending"
 #~ msgstr "Cím manga csökkenő"
+
+#: ../AvailableSourcesListing.lua
+msgid "Preview"
+msgstr "Előnézet"
+
+#: ../AvailableSourcesListing.lua
+msgid "Loading source..."
+msgstr "Forrás betöltése..."
+
+#: ../AvailableSourcesListing.lua
+msgid "Not installed. Adding a manga to the library or downloading chapters installs the source."
+msgstr "Nincs telepítve. Egy manga könyvtárhoz adása vagy fejezetek letöltése telepíti a forrást."
+
+#: ../AvailableSourcesListing.lua
+msgid "The source was installed."
+msgstr "A forrás telepítve lett."
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "Search installed sources"
+msgstr "Keresés a telepített forrásokban"
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "Search results"
+msgstr "Keresési eredmények"
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "No matching sources found."
+msgstr "Nincs egyező forrás."
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "Name, version, language or repository"
+msgstr "Név, verzió, nyelv vagy tároló"
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "Reset"
+msgstr "Visszaállítás"

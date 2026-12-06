@@ -2145,3 +2145,39 @@ msgstr "Punkte (beste zuerst)"
 
 msgid "Language"
 msgstr "Sprache"
+
+#: ../AvailableSourcesListing.lua
+msgid "Preview"
+msgstr "Ansehen"
+
+#: ../AvailableSourcesListing.lua
+msgid "Loading source..."
+msgstr "Quelle wird geladen..."
+
+#: ../AvailableSourcesListing.lua
+msgid "Not installed. Adding a manga to the library or downloading chapters installs the source."
+msgstr "Nicht installiert. Eine Manga zur Bibliothek hinzufügen oder Kapitel herunterladen installiert die Quelle."
+
+#: ../AvailableSourcesListing.lua
+msgid "The source was installed."
+msgstr "Die Quelle wurde installiert."
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "Search installed sources"
+msgstr "Installierte Quellen durchsuchen"
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "Search results"
+msgstr "Suchergebnisse"
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "No matching sources found."
+msgstr "Keine passenden Quellen gefunden."
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "Name, version, language or repository"
+msgstr "Name, Version, Sprache oder Repository"
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "Reset"
+msgstr "Zurücksetzen"

@@ -1746,3 +1746,39 @@ msgstr "Netinkama vertė"
 
 #~ msgid "Title manga descending"
 #~ msgstr "Pavadinimas manga mažėjantis"
+
+#: ../AvailableSourcesListing.lua
+msgid "Preview"
+msgstr "Peržiūrėti"
+
+#: ../AvailableSourcesListing.lua
+msgid "Loading source..."
+msgstr "Įkeliamas šaltinis..."
+
+#: ../AvailableSourcesListing.lua
+msgid "Not installed. Adding a manga to the library or downloading chapters installs the source."
+msgstr "Neįdiegta. Įtraukus mangą į biblioteką arba atsisiuntus skyrius šaltinis įdiegiamas."
+
+#: ../AvailableSourcesListing.lua
+msgid "The source was installed."
+msgstr "Šaltinis įdiegtas."
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "Search installed sources"
+msgstr "Ieškoti įdiegtuose šaltiniuose"
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "Search results"
+msgstr "Paieškos rezultatai"
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "No matching sources found."
+msgstr "Atitinkančių šaltinių nerasta."
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "Name, version, language or repository"
+msgstr "Pavadinimas, versija, kalba arba saugykla"
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "Reset"
+msgstr "Atkurti"

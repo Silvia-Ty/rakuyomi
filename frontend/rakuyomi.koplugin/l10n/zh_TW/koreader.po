@@ -1745,3 +1745,39 @@ msgstr "無效值"
 
 #~ msgid "Title manga descending"
 #~ msgstr "標題漫畫降序"
+
+#: ../AvailableSourcesListing.lua
+msgid "Preview"
+msgstr "預覽"
+
+#: ../AvailableSourcesListing.lua
+msgid "Loading source..."
+msgstr "正在載入源..."
+
+#: ../AvailableSourcesListing.lua
+msgid "Not installed. Adding a manga to the library or downloading chapters installs the source."
+msgstr "未安裝。將漫畫加入書庫或下載章節會安裝此源。"
+
+#: ../AvailableSourcesListing.lua
+msgid "The source was installed."
+msgstr "源已安裝。"
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "Search installed sources"
+msgstr "搜尋已安裝的源"
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "Search results"
+msgstr "搜尋結果"
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "No matching sources found."
+msgstr "找不到符合的源。"
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "Name, version, language or repository"
+msgstr "名稱、版本、語言或儲存庫"
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "Reset"
+msgstr "重設"

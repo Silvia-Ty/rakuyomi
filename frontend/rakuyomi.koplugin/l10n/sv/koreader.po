@@ -1774,3 +1774,39 @@ msgstr ""
 
 #~ msgid "Title manga descending"
 #~ msgstr "Titel manga fallande"
+
+#: ../AvailableSourcesListing.lua
+msgid "Preview"
+msgstr "Förhandsgranska"
+
+#: ../AvailableSourcesListing.lua
+msgid "Loading source..."
+msgstr "Läser in källa..."
+
+#: ../AvailableSourcesListing.lua
+msgid "Not installed. Adding a manga to the library or downloading chapters installs the source."
+msgstr "Inte installerad. Att lägga till en manga i biblioteket eller ladda ner kapitel installerar källan."
+
+#: ../AvailableSourcesListing.lua
+msgid "The source was installed."
+msgstr "Källan installerades."
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "Search installed sources"
+msgstr "Sök i installerade källor"
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "Search results"
+msgstr "Sökresultat"
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "No matching sources found."
+msgstr "Inga matchande källor hittades."
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "Name, version, language or repository"
+msgstr "Namn, version, språk eller förråd"
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "Reset"
+msgstr "Återställ"

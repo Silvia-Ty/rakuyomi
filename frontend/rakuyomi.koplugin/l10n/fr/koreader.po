@@ -1746,3 +1746,39 @@ msgstr "Valeur invalide"
 
 #~ msgid "Title manga descending"
 #~ msgstr "Titre (Z-A)"
+
+#: ../AvailableSourcesListing.lua
+msgid "Preview"
+msgstr "Aperçu"
+
+#: ../AvailableSourcesListing.lua
+msgid "Loading source..."
+msgstr "Chargement de la source..."
+
+#: ../AvailableSourcesListing.lua
+msgid "Not installed. Adding a manga to the library or downloading chapters installs the source."
+msgstr "Non installée. Ajouter un manga à la bibliothèque ou télécharger des chapitres installe la source."
+
+#: ../AvailableSourcesListing.lua
+msgid "The source was installed."
+msgstr "La source a été installée."
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "Search installed sources"
+msgstr "Rechercher dans les sources installées"
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "Search results"
+msgstr "Résultats de recherche"
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "No matching sources found."
+msgstr "Aucune source correspondante trouvée."
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "Name, version, language or repository"
+msgstr "Nom, version, langue ou dépôt"
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "Reset"
+msgstr "Réinitialiser"

@@ -1746,3 +1746,39 @@ msgstr "잘못된 값"
 
 #~ msgid "Title manga descending"
 #~ msgstr "제목 만화 내림차순"
+
+#: ../AvailableSourcesListing.lua
+msgid "Preview"
+msgstr "미리 보기"
+
+#: ../AvailableSourcesListing.lua
+msgid "Loading source..."
+msgstr "소스 불러오는 중..."
+
+#: ../AvailableSourcesListing.lua
+msgid "Not installed. Adding a manga to the library or downloading chapters installs the source."
+msgstr "설치되지 않았습니다. 만화를 라이브러리에 추가하거나 챕터를 다운로드하면 소스가 설치됩니다."
+
+#: ../AvailableSourcesListing.lua
+msgid "The source was installed."
+msgstr "소스가 설치되었습니다."
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "Search installed sources"
+msgstr "설치된 소스 검색"
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "Search results"
+msgstr "검색 결과"
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "No matching sources found."
+msgstr "일치하는 소스가 없습니다."
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "Name, version, language or repository"
+msgstr "이름, 버전, 언어 또는 저장소"
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "Reset"
+msgstr "초기화"

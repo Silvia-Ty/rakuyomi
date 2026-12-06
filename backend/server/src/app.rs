@@ -340,6 +340,10 @@ pub async fn build_state(home_path: PathBuf) -> Result<State> {
         source_manager.sources_by_id = source_manager
             .load_all_sources(&state.source_manager)
             .context("couldn't load sources")?;
+        // A failure here must not stop the backend from starting.
+        if let Err(error) = source_manager.discard_stale_preview() {
+            log::warn!("couldn't remove the source of an old preview: {error:#}");
+        }
     }
 
     Ok(state)

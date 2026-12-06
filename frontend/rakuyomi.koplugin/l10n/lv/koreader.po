@@ -1746,3 +1746,39 @@ msgstr "Nederīga vērtība"
 
 #~ msgid "Title manga descending"
 #~ msgstr "Mangas nosaukums dilstoša"
+
+#: ../AvailableSourcesListing.lua
+msgid "Preview"
+msgstr "Priekšskatīt"
+
+#: ../AvailableSourcesListing.lua
+msgid "Loading source..."
+msgstr "Notiek avota ielāde..."
+
+#: ../AvailableSourcesListing.lua
+msgid "Not installed. Adding a manga to the library or downloading chapters installs the source."
+msgstr "Nav instalēts. Pievienojot mangu bibliotēkai vai lejupielādējot nodaļas, avots tiek instalēts."
+
+#: ../AvailableSourcesListing.lua
+msgid "The source was installed."
+msgstr "Avots ir instalēts."
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "Search installed sources"
+msgstr "Meklēt instalētajos avotos"
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "Search results"
+msgstr "Meklēšanas rezultāti"
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "No matching sources found."
+msgstr "Atbilstoši avoti nav atrasti."
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "Name, version, language or repository"
+msgstr "Nosaukums, versija, valoda vai repozitorijs"
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "Reset"
+msgstr "Atiestatīt"

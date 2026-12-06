@@ -1745,3 +1745,39 @@ msgstr "অবৈধ মান"
 
 #~ msgid "Title manga descending"
 #~ msgstr "শিরোনাম মাঙ্গা অবরোহী"
+
+#: ../AvailableSourcesListing.lua
+msgid "Preview"
+msgstr "প্রিভিউ"
+
+#: ../AvailableSourcesListing.lua
+msgid "Loading source..."
+msgstr "উৎস লোড করা হচ্ছে..."
+
+#: ../AvailableSourcesListing.lua
+msgid "Not installed. Adding a manga to the library or downloading chapters installs the source."
+msgstr "ইনস্টল করা নেই। লাইব্রেরিতে মাঙ্গা যোগ করলে বা অধ্যায় ডাউনলোড করলে উৎসটি ইনস্টল হবে।"
+
+#: ../AvailableSourcesListing.lua
+msgid "The source was installed."
+msgstr "উৎসটি ইনস্টল করা হয়েছে।"
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "Search installed sources"
+msgstr "ইনস্টল করা উৎসে খুঁজুন"
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "Search results"
+msgstr "অনুসন্ধানের ফলাফল"
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "No matching sources found."
+msgstr "কোনো মিলে যাওয়া উৎস পাওয়া যায়নি।"
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "Name, version, language or repository"
+msgstr "নাম, সংস্করণ, ভাষা বা রিপোজিটরি"
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "Reset"
+msgstr "রিসেট"

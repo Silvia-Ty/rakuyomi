@@ -2033,3 +2033,39 @@ msgstr ""
 #: ../InstalledSourcesListing.lua
 msgid "Explore source"
 msgstr ""
+
+#: ../AvailableSourcesListing.lua
+msgid "Preview"
+msgstr ""
+
+#: ../AvailableSourcesListing.lua
+msgid "Loading source..."
+msgstr ""
+
+#: ../AvailableSourcesListing.lua
+msgid "Not installed. Adding a manga to the library or downloading chapters installs the source."
+msgstr ""
+
+#: ../AvailableSourcesListing.lua
+msgid "The source was installed."
+msgstr ""
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "Search installed sources"
+msgstr ""
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "Search results"
+msgstr ""
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "No matching sources found."
+msgstr ""
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "Name, version, language or repository"
+msgstr ""
+
+#: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
+msgid "Reset"
+msgstr ""
