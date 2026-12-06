@@ -169,7 +169,14 @@ function MenuCustom:_recalculateDimen(no_recalculate_dimen)
       self.others_height = self.others_height + self.title_bar.dimen.h
     end
     if self.page_info then
-      self.others_height = self.others_height + self.page_info:getSize().h
+      -- The footer height from its parts: asking the footer group itself
+      -- would fix its layout to the page text before updatePageInfo sets
+      -- the new one, and a longer text then overlaps the arrows.
+      local footer_height = 0
+      for _, part in ipairs(self.page_info) do
+        footer_height = math.max(footer_height, part:getSize().h)
+      end
+      self.others_height = self.others_height + footer_height
     end
   end
 
