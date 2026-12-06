@@ -139,7 +139,9 @@ async fn check_manga_update(
             .await?;
     }
 
-    db.insert_notification(manga, &added_chapters).await.log_err("saving notification");
+    db.insert_notification(manga, &added_chapters)
+        .await
+        .log_err("saving notification");
 
     Ok(())
 }

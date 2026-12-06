@@ -1,4 +1,3 @@
-use shared::log_err::LogErr;
 use crate::build_info::get_build_info;
 use axum::{
     extract::State,
@@ -6,6 +5,7 @@ use axum::{
     Json, Router,
 };
 use serde::Deserialize;
+use shared::log_err::LogErr;
 use shared::usecases::{check_update, install_update};
 
 use crate::state::State as AppState;
@@ -23,7 +23,8 @@ pub fn routes() -> Router<AppState> {
 /// Bridge, or with a Bridge too old to write the file.
 fn installed_bridge_version(state: &AppState) -> Option<String> {
     let home_path = state.settings_path.parent()?;
-    let version = std::fs::read_to_string(home_path.join("bridge_version")).log_ok("reading bridge version")?;
+    let version = std::fs::read_to_string(home_path.join("bridge_version"))
+        .log_ok("reading bridge version")?;
     let version = version.trim();
     (!version.is_empty()).then(|| version.to_string())
 }

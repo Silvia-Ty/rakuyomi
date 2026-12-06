@@ -91,11 +91,26 @@ mod tests {
     #[test]
     fn parts_add_up_and_clamp() {
         assert_eq!(SourceScore::default().score, 0.0);
-        assert_eq!(SourceScore::new(true, false, 0, false, false, false).score, -1.0);
-        assert_eq!(SourceScore::new(false, false, 3, false, false, false).score, -0.3);
-        assert_eq!(SourceScore::new(false, false, 25, false, false, false).score, -1.0);
-        assert_eq!(SourceScore::new(false, false, 0, true, true, true).score, 3.0);
-        assert_eq!(SourceScore::new(true, true, 10, true, false, false).score, -1.0);
+        assert_eq!(
+            SourceScore::new(true, false, 0, false, false, false).score,
+            -1.0
+        );
+        assert_eq!(
+            SourceScore::new(false, false, 3, false, false, false).score,
+            -0.3
+        );
+        assert_eq!(
+            SourceScore::new(false, false, 25, false, false, false).score,
+            -1.0
+        );
+        assert_eq!(
+            SourceScore::new(false, false, 0, true, true, true).score,
+            3.0
+        );
+        assert_eq!(
+            SourceScore::new(true, true, 10, true, false, false).score,
+            -1.0
+        );
     }
 
     #[test]

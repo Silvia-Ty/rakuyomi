@@ -88,14 +88,16 @@ impl SearchJob {
         let task_status = status.clone();
         tokio::spawn(async move {
             let resolve_covers = settings.search_view_mode != SearchViewMode::Base;
-            let (sources, skipped) =
-                order_sources_by_score(&database, sources, skip_failing).await;
+            let (sources, skipped) = order_sources_by_score(&database, sources, skip_failing).await;
             {
                 let mut status = task_status.lock().unwrap_or_else(|e| e.into_inner());
                 status.total = sources.len();
                 status.skipped = skipped
                     .into_iter()
-                    .filter_map(|source| serde_json::to_value(SourceInformation::from(source)).log_ok("serializing skipped source"))
+                    .filter_map(|source| {
+                        serde_json::to_value(SourceInformation::from(source))
+                            .log_ok("serializing skipped source")
+                    })
                     .collect();
             }
             search_sources(
@@ -119,16 +121,16 @@ impl SearchJob {
                     let mut status = task_status.lock().unwrap_or_else(|e| e.into_inner());
                     status.done += 1;
                     if has_next_page {
-                        status.more_sources.push(source_information.id.value().clone());
+                        status
+                            .more_sources
+                            .push(source_information.id.value().clone());
                     }
                     if let Some(error) = error {
                         status.errors.push(error);
                     }
-                    status.mangas.extend(
-                        mangas
-                            .into_iter()
-                            .filter_map(|m| serde_json::to_value(Manga::from(m)).log_ok("serializing manga")),
-                    );
+                    status.mangas.extend(mangas.into_iter().filter_map(|m| {
+                        serde_json::to_value(Manga::from(m)).log_ok("serializing manga")
+                    }));
                 },
             )
             .await;

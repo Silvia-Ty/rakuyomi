@@ -8,9 +8,9 @@ use crate::{
     source_score::RequestOutcome,
     usecases::record_source_request,
 };
-use std::time::Instant;
 use futures::{stream, stream::FuturesUnordered, StreamExt};
 use log::warn;
+use std::time::Instant;
 use tokio::sync::Semaphore;
 use tokio::time::timeout;
 use tokio::time::Duration;
@@ -53,7 +53,12 @@ pub async fn order_sources_by_score(
         warn!("failed to read source scores: {e:#}");
         Default::default()
     });
-    let score_of = |source: &Source| scores.get(&source.manifest().info.id).cloned().unwrap_or_default();
+    let score_of = |source: &Source| {
+        scores
+            .get(&source.manifest().info.id)
+            .cloned()
+            .unwrap_or_default()
+    };
 
     let mut skipped = Vec::new();
     let mut kept: Vec<(f64, Source)> = Vec::new();
@@ -67,7 +72,10 @@ pub async fn order_sources_by_score(
     }
     kept.sort_by(|(a, _), (b, _)| b.total_cmp(a));
 
-    (kept.into_iter().map(|(_, source)| source).collect(), skipped)
+    (
+        kept.into_iter().map(|(_, source)| source).collect(),
+        skipped,
+    )
 }
 
 /// What one source returned.
@@ -144,11 +152,9 @@ pub async fn search_sources(
                 // stopped, not when its call timed out.
                 if let SourceBackend::Keiyoushi(keiyoushi) = &source.backend {
                     let keiyoushi = keiyoushi.clone();
-                    tokio::task::spawn_blocking(move || {
-                        keiyoushi.wait_for_stale_workers()
-                    })
-                    .await
-                    .log_err("waiting for keiyoushi workers");
+                    tokio::task::spawn_blocking(move || keiyoushi.wait_for_stale_workers())
+                        .await
+                        .log_err("waiting for keiyoushi workers");
                 }
 
                 Some(outcome)
@@ -296,9 +302,9 @@ async fn search_one_source(
     };
 
     // Write through to the database
-    db
-        .upsert_cached_manga_information(&manga_informations)
-        .await.log_err("caching manga information");
+    db.upsert_cached_manga_information(&manga_informations)
+        .await
+        .log_err("caching manga information");
 
     if settings.search_view_mode != SearchViewMode::Base {
         // Download posters concurrently so cover/grid view can render them
@@ -325,7 +331,10 @@ async fn search_one_source(
                     .await
                     .map_err(anyhow::Error::from)
                     .and_then(|result| result)
-                    .log_err(&format!("loading cover {url} of {}", id.source_id().value()));
+                    .log_err(&format!(
+                        "loading cover {url} of {}",
+                        id.source_id().value()
+                    ));
                 }
             })
             .buffered(CONCURRENT_POSTER_DOWNLOADS)

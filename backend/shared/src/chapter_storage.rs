@@ -56,7 +56,8 @@ impl ChapterStorage {
         // Remove leftover temporary downloads from a previously killed backend
         // (e.g. OOM-killed during chapter download) so they do not leak space
         // forever.
-        Self::cleanup_orphan_temp_files(&downloads_folder_path).log_err("cleaning orphan temp files");
+        Self::cleanup_orphan_temp_files(&downloads_folder_path)
+            .log_err("cleaning orphan temp files");
 
         let storage = Self {
             downloads_folder_path,
@@ -734,9 +735,11 @@ impl ChapterStorage {
             std::fs::write(
                 &self.errors_source_path(&path)?,
                 serde_json::to_vec(&errors)?,
-            ).log_err("writing chapter error file");
+            )
+            .log_err("writing chapter error file");
         } else {
-            std::fs::remove_file(&self.errors_source_path(&path)?).log_err("removing chapter error file");
+            std::fs::remove_file(&self.errors_source_path(&path)?)
+                .log_err("removing chapter error file");
         }
 
         Ok(path)

@@ -286,7 +286,10 @@ pub async fn build_state(home_path: PathBuf) -> Result<State> {
 
     if settings.ram_storage_enabled {
         // Clean up old files on startup
-        chapter_storage.clean_tmpfs().await.log_err("cleaning tmpfs");
+        chapter_storage
+            .clean_tmpfs()
+            .await
+            .log_err("cleaning tmpfs");
         if let Err(e) = chapter_storage.enable_ram(settings.ram_storage_size_mb) {
             let hint = crate::error::setcap_hint();
             let msg = format!("RAM storage unavailable at startup: {e:#}{hint}");

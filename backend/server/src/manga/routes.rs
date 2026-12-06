@@ -224,7 +224,10 @@ async fn delete_file(
 ) -> Result<Json<()>, AppError> {
     let chapter_storage = chapter_storage.lock().await;
 
-    chapter_storage.delete_filename(filename, false).await.log_err("deleting file");
+    chapter_storage
+        .delete_filename(filename, false)
+        .await
+        .log_err("deleting file");
 
     Ok(Json(()))
 }
@@ -240,7 +243,10 @@ async fn delete_files(
     let chapter_storage = chapter_storage.lock().await;
 
     for filename in filenames {
-        chapter_storage.delete_filename(filename, false).await.log_err("deleting file");
+        chapter_storage
+            .delete_filename(filename, false)
+            .await
+            .log_err("deleting file");
     }
 
     Ok(Json(()))
@@ -893,8 +899,11 @@ async fn link_tracking_binding(
         Some(candidate.service),
         TrackingSyncDirection::Pull,
     )
-    .await.log_err("syncing manga tracking");
-    settings.save_to_file(&settings_path).log_err("saving settings");
+    .await
+    .log_err("syncing manga tracking");
+    settings
+        .save_to_file(&settings_path)
+        .log_err("saving settings");
 
     Ok(Json(()))
 }
@@ -1045,7 +1054,9 @@ fn spawn_tracking_sync_after_local_update(
                 manga_id.value()
             );
         } else {
-            settings.save_to_file(&settings_path).log_err("saving settings");
+            settings
+                .save_to_file(&settings_path)
+                .log_err("saving settings");
         }
 
         let mut map = tokens.lock().await;

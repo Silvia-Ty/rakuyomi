@@ -246,7 +246,9 @@ fn fill(
         memory
     };
     let path = {
-        let Some(path) = read_next::<aidoku::canvas::Path>(&memory, &caller, path_ptr).log_ok("reading canvas path") else {
+        let Some(path) = read_next::<aidoku::canvas::Path>(&memory, &caller, path_ptr)
+            .log_ok("reading canvas path")
+        else {
             return Ok(ResultContext::InvalidPath.into());
         };
         path
@@ -286,14 +288,16 @@ fn stroke(
         memory
     };
     let path = {
-        let Some(path) = read_next::<aidoku::canvas::Path>(&memory, &caller, path_ptr).log_ok("reading canvas path") else {
+        let Some(path) = read_next::<aidoku::canvas::Path>(&memory, &caller, path_ptr)
+            .log_ok("reading canvas path")
+        else {
             return Ok(ResultContext::InvalidPath.into());
         };
         path
     };
     let style = {
-        let Some(style) =
-            read_next::<aidoku::canvas::StrokeStyle>(&memory, &caller, style_ptr).log_ok("reading canvas stroke style")
+        let Some(style) = read_next::<aidoku::canvas::StrokeStyle>(&memory, &caller, style_ptr)
+            .log_ok("reading canvas stroke style")
         else {
             return Ok(ResultContext::InvalidStyle.into());
         };

@@ -349,7 +349,10 @@ mod tests {
         assert!(matches_language_filter("pt-BR", &filter(&["pt"])));
         assert!(matches_language_filter("all", &filter(&["__multiple"])));
         assert!(!matches_language_filter("all", &filter(&["de"])));
-        assert!(matches_language_filter("xx-unknown", &filter(&["__unknown"])));
+        assert!(matches_language_filter(
+            "xx-unknown",
+            &filter(&["__unknown"])
+        ));
     }
 
     #[test]

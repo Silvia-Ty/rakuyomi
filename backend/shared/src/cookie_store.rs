@@ -482,7 +482,9 @@ pub fn save_cookies_to_disk() {
     let Some(Ok(store)) = global_cookie_store().map(|s| s.read()) else {
         return;
     };
-    store.save_to_file(Path::new(path)).log_err("saving cookie store");
+    store
+        .save_to_file(Path::new(path))
+        .log_err("saving cookie store");
 }
 
 pub fn get_sync_hash() -> Option<String> {

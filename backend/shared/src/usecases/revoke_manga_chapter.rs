@@ -31,7 +31,9 @@ pub async fn revoke_manga_chapter(
     // but ignore all failures because it's best-effort cleanup.
     if let Ok(path_errors) = chapter_storage.errors_source_path(&path) {
         // fire-and-forget but awaited; failure ignored
-        tokio::fs::remove_file(path_errors).await.log_err("removing chapter error file");
+        tokio::fs::remove_file(path_errors)
+            .await
+            .log_err("removing chapter error file");
     }
 
     Ok(removed_main)

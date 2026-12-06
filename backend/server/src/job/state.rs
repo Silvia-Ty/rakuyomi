@@ -10,8 +10,7 @@ use super::{
     download_scanlator_chapters::DownloadScanlatorChaptersJob,
     download_unread_chapters::DownloadUnreadChaptersJob,
     refresh_library_chapters::RefreshLibraryChaptersJob,
-    refresh_library_details::RefreshLibraryDetailsJob,
-    search::SearchJob,
+    refresh_library_details::RefreshLibraryDetailsJob, search::SearchJob,
 };
 
 pub enum JobState<Progress, Output, Error> {

@@ -499,7 +499,10 @@ fn handle_request(
                 |ext, src, c: &dexvm::keiyoushi::Chapter| ext.pages(src, c),
                 &chapter,
             );
-            log::debug!("keiyoushi get_page_list: raw={}", pages.as_ref().map_or(0, |p| p.len()));
+            log::debug!(
+                "keiyoushi get_page_list: raw={}",
+                pages.as_ref().map_or(0, |p| p.len())
+            );
             pages.map(|pages| {
                 // The decrypt grants stashed during this parse survive in the
                 // persistent VM, so image fetches of this chapter skip the
@@ -780,12 +783,8 @@ impl KeiyoushiSource {
     /// The search holds its keiyoushi slot until then, so wedged engines
     /// never pile up beyond the slot limit.
     pub fn wait_for_stale_workers(&self) {
-        let stale = std::mem::take(
-            &mut *self
-                .stale_workers
-                .lock()
-                .unwrap_or_else(|e| e.into_inner()),
-        );
+        let stale =
+            std::mem::take(&mut *self.stale_workers.lock().unwrap_or_else(|e| e.into_inner()));
         for thread in stale {
             let _ = thread.join();
         }
@@ -1233,7 +1232,10 @@ fn execute_request(
                     )
                 })
                 .collect();
-            let body = response.bytes().log_ok("reading response").map(|bytes| bytes.to_vec());
+            let body = response
+                .bytes()
+                .log_ok("reading response")
+                .map(|bytes| bytes.to_vec());
             HttpResp {
                 code,
                 message,

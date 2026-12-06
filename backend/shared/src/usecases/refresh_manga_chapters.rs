@@ -46,8 +46,14 @@ pub async fn refresh_manga_chapters<'a>(
         }
 
         Err(_) => {
-            record_source_request(db, source_id, RequestOutcome::Timeout, Some("timeout"), token)
-                .await;
+            record_source_request(
+                db,
+                source_id,
+                RequestOutcome::Timeout,
+                Some("timeout"),
+                token,
+            )
+            .await;
             child_token.cancel();
             return Err(anyhow!("timeout when refreshing chapters"));
         }

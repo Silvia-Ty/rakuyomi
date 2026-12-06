@@ -129,7 +129,8 @@ pub async fn ensure_chapter_is_in_storage(
         if let Some(current_chapter_id) = current_chapter_id {
             chapter_storage
                 .evict_tmpfs_older_than_current(current_chapter_id, is_novel)
-                .await.log_err("evicting tmpfs chapters");
+                .await
+                .log_err("evicting tmpfs chapters");
         }
     }
     let errors = if is_novel {
@@ -555,7 +556,9 @@ where
         writer.write_all(&data)?;
     }
 
-    writer.set_comment(zip_comment(chapter_id)).log_err("writing zip comment");
+    writer
+        .set_comment(zip_comment(chapter_id))
+        .log_err("writing zip comment");
     Ok(errors)
 }
 
@@ -599,7 +602,8 @@ where
         .map_err(|e| {
             log::warn!(
                 "Failed to prepare cover image for EPUB of book '{}': {:?}",
-                book_name, e
+                book_name,
+                e
             );
         })
         .ok()

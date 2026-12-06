@@ -93,7 +93,9 @@ impl Database {
         // If write fails, restore backup
         if write_result.is_err() {
             if backup_path.exists() {
-                tokio::fs::rename(&backup_path, &self.filename).await.log_err("restoring database backup");
+                tokio::fs::rename(&backup_path, &self.filename)
+                    .await
+                    .log_err("restoring database backup");
             }
             write_result?;
         }
@@ -121,7 +123,9 @@ impl Database {
             Ok(p) => p,
             Err(e) => {
                 if backup_path.exists() {
-                    tokio::fs::rename(&backup_path, &self.filename).await.log_err("restoring database backup");
+                    tokio::fs::rename(&backup_path, &self.filename)
+                        .await
+                        .log_err("restoring database backup");
                 }
                 return Err(e.into());
             }
@@ -134,7 +138,9 @@ impl Database {
         if let Err(e) = migration_result {
             new_pool.close().await;
             if backup_path.exists() {
-                tokio::fs::rename(&backup_path, &self.filename).await.log_err("restoring database backup");
+                tokio::fs::rename(&backup_path, &self.filename)
+                    .await
+                    .log_err("restoring database backup");
             }
             return Err(e.into());
         }
@@ -146,7 +152,9 @@ impl Database {
 
         // Clean up backup file on success
         if backup_path.exists() {
-            tokio::fs::remove_file(&backup_path).await.log_err("removing database backup");
+            tokio::fs::remove_file(&backup_path)
+                .await
+                .log_err("removing database backup");
         }
 
         Ok(())
@@ -2473,9 +2481,8 @@ impl Database {
         Ok(rows
             .into_iter()
             .map(|row| {
-                let times: Vec<u32> =
-                    serde_json::from_str(&row.get::<String, _>("response_times"))
-                        .unwrap_or_default();
+                let times: Vec<u32> = serde_json::from_str(&row.get::<String, _>("response_times"))
+                    .unwrap_or_default();
                 (row.get::<String, _>("source_id"), times)
             })
             .collect())

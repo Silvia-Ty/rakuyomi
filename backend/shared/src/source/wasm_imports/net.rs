@@ -338,15 +338,17 @@ pub fn send(mut caller: Caller<'_, WasmStore>, request_descriptor_i32: i32) -> R
                 {
                     if retry_resp.status() == reqwest::StatusCode::FORBIDDEN {
                         info!("[cookie] retry still 403 for {}, notifying", retry_url);
-                        if let Some(result) = executor::block_on(cancellation_token.run_until_cancelled(
-                            crate::cookie_store::notify_cookie_needs_update(
-                                server_url,
-                                chat_id,
-                                device_name,
-                                &retry_url,
-                                cookie_sync_api_token.as_deref(),
-                            ),
-                        )) {
+                        if let Some(result) =
+                            executor::block_on(cancellation_token.run_until_cancelled(
+                                crate::cookie_store::notify_cookie_needs_update(
+                                    server_url,
+                                    chat_id,
+                                    device_name,
+                                    &retry_url,
+                                    cookie_sync_api_token.as_deref(),
+                                ),
+                            ))
+                        {
                             result.log_err("notifying cookie sync");
                         }
                     }

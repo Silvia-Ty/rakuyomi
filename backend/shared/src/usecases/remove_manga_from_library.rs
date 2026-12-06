@@ -19,7 +19,9 @@ pub async fn remove_manga_from_library(
     if delete_downloaded_on_remove {
         let chapter_ids = db.find_cached_chapter_ids(&id).await?;
         for chapter_id in &chapter_ids {
-            revoke_manga_chapter(chapter_storage, chapter_id, false).await.log_err("revoking chapter");
+            revoke_manga_chapter(chapter_storage, chapter_id, false)
+                .await
+                .log_err("revoking chapter");
         }
     }
 

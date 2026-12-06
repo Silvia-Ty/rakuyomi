@@ -123,7 +123,9 @@ fn github_repo_segments(url: &Url) -> Option<(String, String)> {
 /// repository's branches HTML page is scraped instead, which has no such
 /// limit.
 async fn latest_lnreader_branch(owner: &str, repo: &str) -> Option<String> {
-    let client = tls::client_builder().build().log_ok("building http client")?;
+    let client = tls::client_builder()
+        .build()
+        .log_ok("building http client")?;
 
     let api_url = format!("https://api.github.com/repos/{owner}/{repo}/branches?per_page=100");
     if let Ok(response) = client.get(&api_url).send().await {

@@ -33,7 +33,9 @@ pub async fn mark_chapters_as_read(
 
     if state && delete_downloaded_after_read {
         for chapter_id in &selected_ids {
-            revoke_manga_chapter(chapter_storage, chapter_id, false).await.log_err("revoking chapter");
+            revoke_manga_chapter(chapter_storage, chapter_id, false)
+                .await
+                .log_err("revoking chapter");
         }
     }
 
