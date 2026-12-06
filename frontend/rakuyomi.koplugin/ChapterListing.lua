@@ -27,7 +27,7 @@ local MangaInfoWidget = require("MangaInfoWidget")
 local CheckboxDialog = require("CheckboxDialog")
 local Testing = require("testing")
 local calcLastReadText = require("utils/calcLastReadText")
-local isBeforeChapter = require("utils/isBeforeChapter")
+local chapterOrder = require("utils/chapterOrder")
 local filterChaptersByLang = require("utils/filterChaptersByLang")
 local findLastRead = require("utils/findLastRead")
 local getChapterDisplayName = require("utils/getChapterDisplayName")
@@ -304,7 +304,6 @@ function ChapterListing:generateItemTableFromChapters(chapters)
   local indexed = {}
   for i, ch in ipairs(filtered_chapters) do
     indexed[i] = {
-      index = i,
       volume_num = ch.volume_num,
       chapter_num = ch.chapter_num,
       last_updated = ch.last_updated,
@@ -312,10 +311,14 @@ function ChapterListing:generateItemTableFromChapters(chapters)
     }
   end
 
-  if self.chapter_sorting_mode == 'chapter_ascending' then
-    table.sort(indexed, isBeforeChapter)
+  local isBefore = chapterOrder(indexed)
+  if self.chapter_sorting_mode == "chapter_ascending" then
+    table.sort(indexed, isBefore)
   else
-    table.sort(indexed, function(a, b) return not isBeforeChapter(a, b) end)
+    -- The reverse order swaps the arguments; negating the comparison would
+    -- call equal chapters "before" each other, which table.sort cannot
+    -- handle and which scrambles neighbouring chapters.
+    table.sort(indexed, function(a, b) return isBefore(b, a) end)
   end
 
   local item_table = {}

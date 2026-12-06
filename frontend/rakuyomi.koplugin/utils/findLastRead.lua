@@ -1,4 +1,4 @@
-local isBeforeChapter = require("utils/isBeforeChapter")
+local chapterOrder = require("utils/chapterOrder")
 
 ---@param chapters Chapter[]
 ---@return Chapter?
@@ -13,9 +13,10 @@ local function findLastRead(chapters)
     end
   end
 
+  local isBefore = chapterOrder(chapters)
   local smallest = chapters[1]
   for i = 2, #chapters do
-    if isBeforeChapter(chapters[i], smallest) then
+    if isBefore(chapters[i], smallest) then
       smallest = chapters[i]
     end
   end
