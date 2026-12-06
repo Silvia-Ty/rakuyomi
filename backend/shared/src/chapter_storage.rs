@@ -1,3 +1,4 @@
+use crate::log_err::LogErr;
 use std::io::Cursor;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -55,7 +56,7 @@ impl ChapterStorage {
         // Remove leftover temporary downloads from a previously killed backend
         // (e.g. OOM-killed during chapter download) so they do not leak space
         // forever.
-        let _ = Self::cleanup_orphan_temp_files(&downloads_folder_path);
+        Self::cleanup_orphan_temp_files(&downloads_folder_path).log_err("cleaning orphan temp files");
 
         let storage = Self {
             downloads_folder_path,
@@ -203,7 +204,7 @@ impl ChapterStorage {
         } else {
             info!("unmounted tmpfs at {}", ram_path.display());
         }
-        let _ = fs::remove_dir(&ram_path);
+        fs::remove_dir(&ram_path).log_err("removing tmpfs folder");
         self.ram_enabled = false;
         self.tmpfs_mount_error = None;
     }
@@ -276,7 +277,7 @@ impl ChapterStorage {
                 if let Ok(mtime) = meta.modified() {
                     if mtime < current_mtime {
                         let size = meta.len();
-                        let _ = tokio::fs::remove_file(path).await;
+                        tokio::fs::remove_file(path).await.log_err("removing file");
                         freed += size;
                     }
                 }
@@ -461,10 +462,10 @@ impl ChapterStorage {
                 let cursor = Cursor::new(data);
                 let rgb_img = ImageReader::new(cursor)
                     .with_guessed_format()
-                    .ok()
-                    .and_then(|r| r.decode().ok())
-                    .map(|img| img.to_rgb8())
-                    .context("decode failed")?;
+                    .context("guessing image format")?
+                    .decode()
+                    .context("decoding image")?
+                    .to_rgb8();
 
                 let width = rgb_img.width();
                 let height = rgb_img.height();
@@ -499,7 +500,7 @@ impl ChapterStorage {
             let errors = match std::fs::read(&file_errors) {
                 Ok(buffer) => {
                     serde_json::from_slice::<Vec<crate::chapter_downloader::DownloadError>>(&buffer)
-                        .ok()
+                        .log_ok("reading chapter error file")
                 }
                 Err(_) => None,
             };
@@ -730,12 +731,12 @@ impl ChapterStorage {
         }
 
         if !errors.is_empty() {
-            let _ = std::fs::write(
+            std::fs::write(
                 &self.errors_source_path(&path)?,
                 serde_json::to_vec(&errors)?,
-            );
+            ).log_err("writing chapter error file");
         } else {
-            let _ = std::fs::remove_file(&self.errors_source_path(&path)?);
+            std::fs::remove_file(&self.errors_source_path(&path)?).log_err("removing chapter error file");
         }
 
         Ok(path)
@@ -794,16 +795,9 @@ impl ChapterStorage {
                 .unwrap_or(0),
         );
 
-        let cloned_path = chapter_to_evict.clone();
-        let _ = match tokio::fs::remove_file(&chapter_to_evict).await {
-            Ok(_) => Ok(()),
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()), // Already deleted
-            Err(e) => Err(anyhow!(
-                "Failed to delete file {}: {}",
-                cloned_path.display(),
-                e
-            )),
-        };
+        tokio::fs::remove_file(&chapter_to_evict)
+            .await
+            .log_err(&format!("evicting chapter {}", chapter_to_evict.display()));
 
         Ok(evicted_size)
     }

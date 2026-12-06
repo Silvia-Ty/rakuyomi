@@ -39,7 +39,7 @@ pub async fn sync_database(
 
     let mut t = std::time::Instant::now();
     ensure_webdav_dir(&client, &dav_base, &user, &password).await?;
-    println!("WebDAV directory ensured in {:?}", t.elapsed());
+    log::info!("WebDAV directory ensured in {:?}", t.elapsed());
     // --- 現在のローカル DB の SHA256 を計算する ---
     let db_filename = db.filename.clone();
     let local_sha = tokio::task::spawn_blocking(move || sha256_file(&db_filename))
@@ -55,7 +55,7 @@ pub async fn sync_database(
             .trim()
             .to_string();
 
-        println!("SHA256 checked in {:?}", t.elapsed());
+        log::info!("SHA256 checked in {:?}", t.elapsed());
         // --- SHA256 が同じなら → 最新 ---
         if remote_sha == local_sha {
             return Ok(SyncResult::UpToDate);
@@ -65,7 +65,7 @@ pub async fn sync_database(
     t = std::time::Instant::now();
     let remote_time_opt = dav_read(&client, &dav_base, &user, &password, "database.timez").await?;
     let now = get_current_time().await?;
-    println!("Remote time fetched in {:?}", t.elapsed());
+    log::info!("Remote time fetched in {:?}", t.elapsed());
 
     if let Some(remote_time_bytes) = remote_time_opt {
         let remote_time_str = String::from_utf8_lossy(&remote_time_bytes)
@@ -105,7 +105,7 @@ pub async fn sync_database(
         &local_data,
     )
     .await?;
-    println!("Database uploaded in {:?}", t.elapsed());
+    log::info!("Database uploaded in {:?}", t.elapsed());
 
     t = std::time::Instant::now();
     // --- update timez ---
@@ -118,7 +118,7 @@ pub async fn sync_database(
         now.to_string().as_bytes(),
     )
     .await?;
-    println!("Timez updated in {:?}", t.elapsed());
+    log::info!("Timez updated in {:?}", t.elapsed());
 
     // --- update sha256 ---
     t = std::time::Instant::now();
@@ -131,7 +131,7 @@ pub async fn sync_database(
         local_sha.as_bytes(),
     )
     .await?;
-    println!("SHA256 updated in {:?}", t.elapsed());
+    log::info!("SHA256 updated in {:?}", t.elapsed());
 
     Ok(SyncResult::UpdatedToServer)
 }
@@ -202,7 +202,7 @@ async fn dav_write(
             }
             423 => {
                 let wait_ms = 500 + attempt * 200;
-                eprintln!(
+                log::warn!(
                     "Resource is locked, retrying in {}ms (attempt {}/{})",
                     wait_ms,
                     attempt + 1,

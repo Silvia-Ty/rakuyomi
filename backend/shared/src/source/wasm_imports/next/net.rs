@@ -1,4 +1,5 @@
 #[cfg(all(not(feature = "ffi"), feature = "all"))]
+use crate::log_err::LogErr;
 use crate::source::wasm_store::ResponseData;
 use crate::{
     source::wasm_imports::net::{get_building_request, DEFAULT_USER_AGENT},
@@ -207,7 +208,7 @@ fn send_all(mut caller: Caller<'_, WasmStore>, rd: i32, len: i32) -> FFIResult {
         ) {
             Some(response) => response
                 .map_err(|err| {
-                    println!("request failed: {err}");
+                    log::info!("request failed: {err}");
                     err
                 })
                 .context("failed to execute request")?,
@@ -227,7 +228,7 @@ fn send_all(mut caller: Caller<'_, WasmStore>, rd: i32, len: i32) -> FFIResult {
                 Some(bytes) => bytes
                     .context("failed to read response bytes")
                     .map(|bytes| bytes.to_vec())
-                    .ok(),
+                    .log_ok("reading response"),
                 _ => {
                     warn_cancellation();
                     anyhow::bail!("request was cancelled mid-flight while reading body");
@@ -242,7 +243,7 @@ fn send_all(mut caller: Caller<'_, WasmStore>, rd: i32, len: i32) -> FFIResult {
                 .get()
                 .context("Please set NET_SEND")?)(&cancellation_token, &request_builder)
             .map_err(|err| {
-                println!("request failed: {err}");
+                log::info!("request failed: {err}");
                 err
             })
             .context("failed to execute request")?;
@@ -334,8 +335,20 @@ fn get_image(mut caller: Caller<'_, WasmStore>, request_ptr: i32) -> FFIResult {
         .unwrap_or(ResultContext::NotAnImage.into()))
 }
 #[aidoku_wasm_function]
-fn get_status_code(caller: Caller<'_, WasmStore>, request_ptr: i32) -> Result<i32> {
-    crate::source::wasm_imports::net::get_status_code(caller, request_ptr)
+fn get_status_code(mut caller: Caller<'_, WasmStore>, request_ptr: i32) -> Result<i32> {
+    // aidoku-rs expects the code itself here, not a stored value like the
+    // legacy SDK.
+    let request_descriptor: usize = request_ptr
+        .try_into()
+        .context("invalid request descriptor")?;
+    let request = caller
+        .data_mut()
+        .get_mut_request(request_descriptor)
+        .context("failed to get request state")?;
+    match request {
+        RequestState::Sent(response) => Ok(response.status_code.as_u16() as i32),
+        _ => anyhow::bail!("request is not in sent state"),
+    }
 }
 #[aidoku_wasm_function]
 fn get_header(

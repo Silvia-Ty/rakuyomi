@@ -1,3 +1,4 @@
+use crate::log_err::LogErr;
 use anyhow::Error;
 
 use crate::{chapter_storage::ChapterStorage, model::ChapterId};
@@ -30,7 +31,7 @@ pub async fn revoke_manga_chapter(
     // but ignore all failures because it's best-effort cleanup.
     if let Ok(path_errors) = chapter_storage.errors_source_path(&path) {
         // fire-and-forget but awaited; failure ignored
-        let _ = tokio::fs::remove_file(path_errors).await;
+        tokio::fs::remove_file(path_errors).await.log_err("removing chapter error file");
     }
 
     Ok(removed_main)

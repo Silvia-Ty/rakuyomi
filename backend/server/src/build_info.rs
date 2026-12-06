@@ -1,3 +1,4 @@
+use shared::log_err::LogErr;
 use std::path::PathBuf;
 
 use serde::Deserialize;
@@ -54,7 +55,7 @@ pub fn get_build_info() -> Option<BuildInfo> {
     let build_info_path = std::env::current_exe()
         .ok()?
         .with_file_name("BUILD_INFO.json");
-    let contents = std::fs::read_to_string(build_info_path).ok()?;
+    let contents = std::fs::read_to_string(build_info_path).log_ok("reading build info")?;
     let build_info: BuildInfo = serde_json::from_str(&contents).ok()?;
 
     Some(build_info)

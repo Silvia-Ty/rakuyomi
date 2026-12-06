@@ -1,7 +1,39 @@
+use crate::log_err::LogErr;
 use anyhow::{bail, Context, Result};
 use serde_json::Value;
 use std::collections::HashMap;
 use url::Url;
+
+/// Source list indexes as last fetched, by resolved URL.
+fn catalog_cache() -> &'static std::sync::Mutex<HashMap<String, Value>> {
+    static CACHE: std::sync::OnceLock<std::sync::Mutex<HashMap<String, Value>>> =
+        std::sync::OnceLock::new();
+    CACHE.get_or_init(Default::default)
+}
+
+/// Like [`fetch_source_list`], through a cache of the fetched indexes.
+///
+/// With `refresh` the index is always downloaded and replaces the cached
+/// copy; the available-sources listing does this each time it is opened.
+/// Without it a cached copy is used when there is one, so installing many
+/// sources does not download the whole index once per source.
+pub async fn fetch_source_list_cached(
+    client: &reqwest::Client,
+    url: &Url,
+    refresh: bool,
+) -> Result<Value> {
+    if !refresh {
+        if let Some(value) = catalog_cache().lock().unwrap().get(url.as_str()) {
+            return Ok(value.clone());
+        }
+    }
+    let value = fetch_source_list(client, url).await?;
+    catalog_cache()
+        .lock()
+        .unwrap()
+        .insert(url.to_string(), value.clone());
+    Ok(value)
+}
 
 /// Fetches a source list index and returns its JSON form.
 ///
@@ -64,7 +96,7 @@ fn parse_index_bytes(bytes: &[u8]) -> Option<Value> {
     }
 
     let data = if bytes.starts_with(&[0x1f, 0x8b]) {
-        gunzip(bytes).ok()?
+        gunzip(bytes).log_ok("unpacking source list")?
     } else {
         bytes.to_vec()
     };
@@ -72,7 +104,7 @@ fn parse_index_bytes(bytes: &[u8]) -> Option<Value> {
         return Some(value);
     }
 
-    decode_repo_index(&data).ok()
+    decode_repo_index(&data).log_ok("decoding source list")
 }
 
 /// The `index.min.json` URL next to an `index.pb` URL (same path, same
@@ -179,6 +211,7 @@ fn decode_extension(src: &[u8]) -> Result<Vec<Value>> {
     let mut apk = None;
     let mut code = None;
     let mut version = None;
+    let mut content_warning = None;
     let mut langs = Vec::new();
 
     while let Some((field, wire)) = reader.tag()? {
@@ -201,9 +234,7 @@ fn decode_extension(src: &[u8]) -> Result<Vec<Value>> {
             }
             (5, 0) => code = Some(reader.varint()?),
             (6, 2) => version = Some(reader.string()?),
-            (7, 0) => {
-                reader.varint()?;
-            }
+            (7, 0) => content_warning = Some(reader.varint()?),
             (8, 2) => {
                 let source = reader.bytes()?;
                 let mut source_reader = Reader::new(source);
@@ -244,6 +275,13 @@ fn decode_extension(src: &[u8]) -> Result<Vec<Value>> {
                 "version".to_string(),
                 Value::String(version.clone().unwrap_or_default()),
             );
+            // `ContentWarning` enum: 0 unspecified, 1 safe, 2 mixed, 3 NSFW.
+            if let Some(warning) = content_warning {
+                entry.insert(
+                    "contentWarning".to_string(),
+                    Value::Number(serde_json::Number::from(warning)),
+                );
+            }
             Value::Object(entry)
         })
         .collect())

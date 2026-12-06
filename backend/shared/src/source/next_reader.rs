@@ -5,7 +5,7 @@ use wasmi::{AsContext, Memory};
 
 pub fn read_next_raw(memory: &Memory, store: &impl AsContext, ptr: i32) -> Result<Vec<u8>> {
     if ptr < 0 {
-        eprintln!("pointer = {ptr}");
+        log::warn!("pointer = {ptr}");
 
         // Handle fixed error codes
         match ptr {
@@ -29,7 +29,9 @@ pub fn read_next_raw(memory: &Memory, store: &impl AsContext, ptr: i32) -> Resul
         let _cap = i32::from_le_bytes(hdr[0..4].try_into().unwrap()) as usize;
         let len = i32::from_le_bytes(hdr[4..8].try_into().unwrap()) as usize;
 
-        let mut buf = vec![0u8; 12 + len];
+        // aidoku-rs writes `[-1][cap][len][text]`; `len` counts the whole
+        // buffer, the 12 header bytes included.
+        let mut buf = vec![0u8; len.max(12)];
         memory.read(store, ptr as usize, &mut buf)?;
 
         let msg = String::from_utf8_lossy(&buf[12..]).to_string();
@@ -42,7 +44,8 @@ pub fn read_next_raw(memory: &Memory, store: &impl AsContext, ptr: i32) -> Resul
     memory.read(store, ptr as usize + 4, &mut cap_bytes)?;
     let _cap = i32::from_le_bytes(cap_bytes) as usize;
 
-    let mut buffer = vec![0u8; 8 + len];
+    // `len` counts the whole buffer, the 8 header bytes included.
+    let mut buffer = vec![0u8; len.max(8)];
     memory.read(store, ptr as usize, &mut buffer)?;
 
     Ok(buffer[8..].to_vec())
@@ -57,8 +60,8 @@ pub fn read_next<T: serde::de::DeserializeOwned>(
     let buffer = read_next_raw(memory, store, ptr)?;
     from_bytes::<T>(&buffer)
         .map_err(|err| {
-            eprintln!("Error = {err}");
-            eprintln!("capture = {:?}", String::from_utf8(buffer));
+            log::warn!("Error = {err}");
+            log::warn!("capture = {:?}", String::from_utf8(buffer));
 
             err
         })

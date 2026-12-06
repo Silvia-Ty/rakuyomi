@@ -104,8 +104,12 @@ function Backend.requestJson(request)
     -- (e.g. OOM-killed). Detect it, log the real cause, and restart once
     -- transparently instead of degrading into silent failures.
     local msg = response.message or ""
+    -- "closed" / "connection refused" are what LuaSocket reports over TCP
+    -- (Android bridge) when the server died during or before the request.
     local is_socket_error = msg:find("^connect%(%:)") ~= nil
         or msg:find("^socket%(%:)") ~= nil
+        or msg == "closed"
+        or msg == "connection refused"
 
     -- `_no_restart` is set by the startup health-check probes: restarting the
     -- backend from inside the startup wait would recurse (initialize ->
@@ -296,6 +300,9 @@ end
 --- @field version string|number The version of the source, as published by the source: a number for Aidoku sources, a string for LNReader sources.
 --- @field languages string[] The languages of the source: language codes for Aidoku sources, language names for LNReader sources. Empty when the source list publishes no language information.
 --- @field source_of_source string|nil The domain source load source.
+--- @field language_categories LanguageCategories|nil Filter categories; only set for available sources.
+--- @field content_type "manga"|"novel"|"unknown"|nil What the source serves; only set for available sources.
+--- @field nsfw boolean|nil Whether the catalog marks the source as certainly NSFW; only set for available sources.
 
 --- @class Manga
 --- @field id string The ID of the manga.
@@ -530,23 +537,37 @@ end
 
 --- @class SearchError
 --- @field source_id string
---- @field reason string
+--- @field source_name string
+--- @field reason string "timeout" or the message of the source
 
---- Searches manga from the manga sources.
---- @param cancel_id number
---- @search_text string
---- @param exclude string[]|nil
---- @param page number|nil
---- @return SuccessfulResponse<[Manga[], SearchError[], boolean]>|ErrorResponse
-function Backend.searchMangas(cancel_id, search_text, exclude, page)
+--- @class SearchProgress
+--- @field state 'RUNNING'|'FINISHED'|'CANCELLED'
+--- @field done number Sources done so far.
+--- @field total number Sources to search.
+--- @field since number Index of the first manga in `mangas` within all results.
+--- @field mangas Manga[] The mangas from `since` on.
+--- @field errors SearchError[]
+--- @field more_sources string[] Ids of the sources that have another page.
+--- @field skipped SourceInformation[] Sources left out because nothing about them works.
+
+--- Starts a search over the installed sources as a job (see `jobs/SearchJob`).
+--- A search still running is cancelled and deleted by the server.
+--- @param search_text string
+--- @param page number
+--- @param exclude string[]|nil Sources not to search.
+--- @param only string[]|nil Only search these sources.
+--- @return SuccessfulResponse<string>|ErrorResponse
+function Backend.startSearchJob(search_text, page, exclude, only)
   return Backend.requestJson({
-    path = "/mangas",
-    query_params = {
+    path = "/jobs/search",
+    method = "POST",
+    body = {
       q = search_text,
-      exclude = exclude and table.concat(exclude, ",") or nil,
-      cancel_id = cancel_id,
       page = page,
-    }
+      -- An empty Lua table would be sent as a JSON object, not a list.
+      exclude = exclude and #exclude > 0 and exclude or nil,
+      only = only and #only > 0 and only or nil,
+    },
   })
 end
 
@@ -729,6 +750,25 @@ function Backend.listInstalledSources()
   })
 end
 
+--- @class SourceScore
+--- @field score number The sum of all parts, -3 to +3.
+--- @field error boolean
+--- @field timeout boolean
+--- @field empty number Points for searches without results (0 to -1).
+--- @field library boolean
+--- @field details boolean
+--- @field read boolean
+--- @field skipped boolean
+
+--- The score of every source something is known about, by source id; any
+--- other source has a score of 0.
+--- @return SuccessfulResponse<table<string, SourceScore>>|ErrorResponse
+function Backend.getSourceScores()
+  return Backend.requestJson({
+    path = "/installed-sources/scores",
+  })
+end
+
 --- Lists information about sources available via our source lists.
 --- @return SuccessfulResponse<SourceInformation[]>|ErrorResponse
 function Backend.listAvailableSources()
@@ -737,23 +777,60 @@ function Backend.listAvailableSources()
   })
 end
 
+--- @class LanguageCategories
+--- @field languages string[] Language codes of the backend's language table the source belongs to.
+--- @field multiple boolean The source marks several languages without listing them (`all`).
+--- @field unknown boolean A language value of the source is unknown, or it has none.
+
+--- @class LanguageInformation
+--- @field code string Language code, e.g. `de`, `es-419`, `zh-Hant`.
+--- @field base string|nil Base language of a script or region variant.
+--- @field en string English name.
+--- @field de string|nil German name.
+--- @field native string|nil Name in the language itself.
+
+--- Lists every language the catalog filter knows, with its names.
+--- @return SuccessfulResponse<LanguageInformation[]>|ErrorResponse
+function Backend.listLanguages()
+  return Backend.requestJson({
+    path = "/languages",
+  })
+end
+
+--- How many anime sources the last available-sources listing hid.
+--- @return SuccessfulResponse<integer>|ErrorResponse
+function Backend.getHiddenAnimeCount()
+  return Backend.requestJson({
+    path = "/available-sources/hidden-anime",
+  })
+end
+
 --- @class InstallOutcomeInstalled: { type: 'installed' }
 --- @class InstallOutcomeSelectionRequired: { type: 'selection_required', name: string, languages: string[] }
---- @alias InstallOutcome InstallOutcomeInstalled|InstallOutcomeSelectionRequired
+--- @class InstallOutcomeInstalledLanguages: { type: 'installed_languages', languages: string[] }
+--- @class InstallOutcomeSkipped: { type: 'skipped', reason: string }
+--- @alias InstallOutcome InstallOutcomeInstalled|InstallOutcomeSelectionRequired|InstallOutcomeInstalledLanguages|InstallOutcomeSkipped
 
 --- Installs a source. `languages` (keiyoushi multi-source APKs) restricts
 --- which bundled languages are installed; when omitted, a multi-source APK
---- answers `selection_required` instead of installing.
+--- answers `selection_required` instead of installing. `language_filter`
+--- (mass install) instead picks the bundled languages in these filter
+--- categories (empty: all); none matching answers `skipped`.
 --- @param source_id string
 --- @param source_of_source string
 --- @param languages string[]|nil
+--- @param language_filter string[]|nil
 --- @return SuccessfulResponse<InstallOutcome>|ErrorResponse
-function Backend.installSource(source_id, source_of_source, languages)
+function Backend.installSource(source_id, source_of_source, languages, language_filter)
   local body = {
     source_of_source = source_of_source,
   }
   if languages ~= nil then
     body.languages = languages
+  end
+  if language_filter ~= nil then
+    -- An empty Lua table would be encoded as an object, not an array.
+    body.language_filter = rapidjson.array(language_filter)
   end
   return Backend.requestJson({
     path = "/available-sources/" .. source_id .. "/install",
@@ -1150,14 +1227,16 @@ end
 --- @alias DownloadChapterJobDetails PendingJob<DownloadProgress|nil>|CompletedJob<DownloadChapterJobCompleted> |ErroredJob
 
 --- Gets details about a job.
+--- @param query_params table|nil e.g. `{ since = 20 }` for a search
 --- @return SuccessfulResponse<DownloadChapterJobDetails>|ErrorResponse
-function Backend.getJobDetails(id)
+function Backend.getJobDetails(id, query_params)
   if id == nil then
     return { type = 'ERROR', message = 'job id is nil' }
   end
   return Backend.requestJson({
     path = "/jobs/" .. id,
-    method = 'GET'
+    method = 'GET',
+    query_params = query_params,
   })
 end
 

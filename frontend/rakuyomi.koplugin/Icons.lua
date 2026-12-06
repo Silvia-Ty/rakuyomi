@@ -9,6 +9,7 @@ return {
   FA_BELL              = "\u{F0F3}",
   FA_BOOK              = "\u{F02D}",
   FA_CHECK             = "\u{F00C}",
+  FA_CHECK_SQUARE      = "\u{F14A}",
   FA_DOWNLOAD          = "\u{F019}",
   FA_ELLIPSIS_VERTICAL = "\u{F142}",
   FA_GEAR              = "\u{F013}",
@@ -37,4 +38,8 @@ return {
   FA_PLUS              = "\u{f067}",
   FA_GAUGE             = "\u{f0e4}",
   FA_WARNING           = "\u{f071}",
+  FA_SORT_ALPHA        = "\u{f15d}",
+  FA_SORT_ARRIVAL      = "\u{f160}",
+  FA_SORT_SCORE        = "\u{f162}",
+  FA_ANGLES_DOWN       = "\u{f103}",
 }

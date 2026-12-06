@@ -9,9 +9,10 @@ use shared::resource_usage::SourceUsage;
 use shared::settings::SourceSettingValue;
 use shared::source::model::SettingDefinition;
 use shared::source::SourceBackend;
+use shared::source_score::SourceScore;
 use shared::usecases;
 
-use crate::model::SourceInformation;
+use crate::model::{AvailableSourceInformation, SourceInformation};
 use crate::source_extractor::{SourceExtractor, SourceParams};
 use crate::state::State;
 use crate::AppError;
@@ -19,6 +20,8 @@ use crate::AppError;
 pub fn routes() -> Router<State> {
     Router::new()
         .route("/available-sources", get(list_available_sources))
+        .route("/languages", get(list_languages))
+        .route("/available-sources/hidden-anime", get(hidden_anime_count))
         .route(
             "/available-sources/{source_id}/install",
             post(install_source),
@@ -38,19 +41,39 @@ pub fn routes() -> Router<State> {
             post(set_source_stored_settings),
         )
         .route("/installed-sources/usage", get(get_all_source_usage))
+        .route("/installed-sources/scores", get(get_source_scores))
+}
+
+/// The score of every source something is known about (see
+/// `shared::source_score`); any other source has a score of 0.
+async fn get_source_scores(
+    StateExtractor(State { database, .. }): StateExtractor<State>,
+) -> Result<Json<HashMap<String, SourceScore>>, AppError> {
+    Ok(Json(database.find_source_scores().await?))
 }
 
 async fn list_available_sources(
     StateExtractor(State { settings, .. }): StateExtractor<State>,
-) -> Result<Json<Vec<SourceInformation>>, AppError> {
+) -> Result<Json<Vec<AvailableSourceInformation>>, AppError> {
     let source_lists = settings.lock().await.source_lists.clone();
     let available_sources = usecases::list_available_sources(source_lists)
         .await?
         .into_iter()
-        .map(SourceInformation::from)
+        .map(AvailableSourceInformation::from)
         .collect();
 
     Ok(Json(available_sources))
+}
+
+/// Every language the catalog filter knows, with its names, so the
+/// frontend can label the language categories of the available sources.
+async fn list_languages() -> Json<&'static [shared::languages::Language]> {
+    Json(shared::languages::languages())
+}
+
+/// How many anime sources the last available-sources listing hid.
+async fn hidden_anime_count() -> Json<usize> {
+    Json(usecases::list_available_sources::hidden_anime_count())
 }
 
 #[derive(Deserialize)]
@@ -63,6 +86,11 @@ struct InstallSourceRequest {
     source_of_source: String,
     #[serde(default)]
     languages: Option<Vec<String>>,
+    /// Mass install: the listing's language filter categories (empty = no
+    /// filter). A multi-source keiyoushi APK then installs the matching
+    /// languages instead of asking.
+    #[serde(default)]
+    language_filter: Option<Vec<String>>,
 }
 
 async fn install_source(
@@ -75,6 +103,7 @@ async fn install_source(
     Json(InstallSourceRequest {
         source_of_source,
         languages,
+        language_filter,
     }): Json<InstallSourceRequest>,
 ) -> Result<Json<InstallOutcome>, AppError> {
     let source_lists = settings.lock().await.source_lists.clone();
@@ -86,6 +115,7 @@ async fn install_source(
         SourceId::new(source_id),
         source_of_source,
         languages,
+        language_filter,
     )
     .await?;
 
@@ -123,7 +153,7 @@ async fn get_source_setting_definitions(
         Ok::<_, anyhow::Error>(usecases::get_source_setting_definitions(&source))
     })
     .await
-    .map_err(|e| AppError::Other(anyhow::anyhow!("settings probe task failed: {e}")))?
+    .map_err(|e| AppError::Other(anyhow::anyhow!("settings probe task failed: {e:#}")))?
     .map_err(AppError::Other)?;
 
     Ok(Json(definitions))

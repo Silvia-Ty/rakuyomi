@@ -5,6 +5,9 @@ local NetworkMgr = require("ui/network/manager")
 local Trapper = require("ui/trapper")
 local _ = require("gettext+")
 local beforeWifi = require("utils/beforeWifi")
+local ffiutil = require("ffi/util")
+local logger = require("logger")
+local rapidjson = require("rapidjson")
 
 local Backend = require("Backend")
 local ErrorDialog = require("ErrorDialog")
@@ -135,17 +138,48 @@ function UpdateChecker:checkOnStart()
     return
   end
 
-  -- Let the library draw first; the check asks GitHub and waits for it.
+  -- Let the library draw first. The check asks GitHub and waits for the
+  -- answer, so it runs in a subprocess: KOReader keeps reacting to taps.
   UIManager:scheduleIn(1, function()
     G_reader_settings:saveSetting(LAST_CHECK_KEY, os.time())
 
-    local response = Backend.checkForUpdates()
-    if response.type == "ERROR" then
+    local pid, read_fd = ffiutil.runInSubProcess(function(_, write_fd)
+      ffiutil.writeToFD(write_fd, rapidjson.encode(Backend.checkForUpdates()), true)
+    end, true)
+    if not pid then
+      logger.warn("rakuyomi: update check: subprocess could not be started")
       return
     end
+    logger.dbg("rakuyomi: update check started in subprocess", pid)
 
-    rememberUpdates(response.body)
-    self:showFoundUpdates(response.body)
+    -- Collects the finished subprocess, so it does not stay a zombie.
+    local function reap()
+      if not ffiutil.isSubProcessDone(pid) then
+        UIManager:scheduleIn(0.5, reap)
+      end
+    end
+    local function poll()
+      local done = ffiutil.isSubProcessDone(pid)
+      if not done and ffiutil.getNonBlockingReadSize(read_fd) == 0 then
+        UIManager:scheduleIn(0.5, poll)
+        return
+      end
+      -- The subprocess writes its whole answer and exits, so reading up
+      -- to the end does not wait long.
+      local output = ffiutil.readAllFromFD(read_fd)
+      if not done then
+        reap()
+      end
+
+      local response = output ~= "" and rapidjson.decode(output) or nil
+      logger.dbg("rakuyomi: update check finished:", response and response.type or "no answer")
+      if not response or response.type ~= "SUCCESS" then
+        return
+      end
+      rememberUpdates(response.body)
+      self:showFoundUpdates(response.body)
+    end
+    UIManager:scheduleIn(0.5, poll)
   end)
 end
 

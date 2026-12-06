@@ -1,3 +1,4 @@
+use crate::log_err::LogErr;
 use chrono::TimeZone;
 use futures::TryStreamExt;
 use std::{
@@ -24,6 +25,7 @@ use crate::{
     },
     source::model::{MangaViewer, PublishingStatus},
     source_collection::SourceCollection,
+    source_score::{RequestOutcome, SourceScore, OK_REQUESTS_TO_CLEAR, RECENT_USE_SECS},
 };
 
 pub struct Database {
@@ -91,7 +93,7 @@ impl Database {
         // If write fails, restore backup
         if write_result.is_err() {
             if backup_path.exists() {
-                let _ = tokio::fs::rename(&backup_path, &self.filename).await;
+                tokio::fs::rename(&backup_path, &self.filename).await.log_err("restoring database backup");
             }
             write_result?;
         }
@@ -119,7 +121,7 @@ impl Database {
             Ok(p) => p,
             Err(e) => {
                 if backup_path.exists() {
-                    let _ = tokio::fs::rename(&backup_path, &self.filename).await;
+                    tokio::fs::rename(&backup_path, &self.filename).await.log_err("restoring database backup");
                 }
                 return Err(e.into());
             }
@@ -132,7 +134,7 @@ impl Database {
         if let Err(e) = migration_result {
             new_pool.close().await;
             if backup_path.exists() {
-                let _ = tokio::fs::rename(&backup_path, &self.filename).await;
+                tokio::fs::rename(&backup_path, &self.filename).await.log_err("restoring database backup");
             }
             return Err(e.into());
         }
@@ -144,7 +146,7 @@ impl Database {
 
         // Clean up backup file on success
         if backup_path.exists() {
-            let _ = tokio::fs::remove_file(&backup_path).await;
+            tokio::fs::remove_file(&backup_path).await.log_err("removing database backup");
         }
 
         Ok(())
@@ -1128,7 +1130,7 @@ impl Database {
             .fetch_all(&*self.pool.read().await)
             .await
             .map_err(|e| {
-                eprintln!("🔥 SQL query failed: {}", e);
+                log::warn!("🔥 SQL query failed: {}", e);
                 e
             })?;
 
@@ -2457,6 +2459,206 @@ impl Database {
             started_at: None,
             completed_at: None,
         })
+    }
+
+    /// The last search response times of every source that has any, in
+    /// milliseconds, oldest first.
+    pub async fn find_search_response_times(&self) -> Result<HashMap<String, Vec<u32>>> {
+        use sqlx::Row as _;
+
+        let rows = sqlx::query("SELECT source_id, response_times FROM source_search_stats")
+            .fetch_all(&*self.pool.read().await)
+            .await?;
+
+        Ok(rows
+            .into_iter()
+            .map(|row| {
+                let times: Vec<u32> =
+                    serde_json::from_str(&row.get::<String, _>("response_times"))
+                        .unwrap_or_default();
+                (row.get::<String, _>("source_id"), times)
+            })
+            .collect())
+    }
+
+    /// Adds a search response time of a source, keeping the last
+    /// `keep` ones.
+    pub async fn record_search_response_time(
+        &self,
+        source_id: &str,
+        millis: u32,
+        keep: usize,
+    ) -> Result<()> {
+        use sqlx::Row as _;
+
+        let pool = self.pool.read().await;
+        let current: Option<String> =
+            sqlx::query("SELECT response_times FROM source_search_stats WHERE source_id = ?1")
+                .bind(source_id)
+                .fetch_optional(&*pool)
+                .await?
+                .map(|row| row.get("response_times"));
+        let mut times: Vec<u32> = current
+            .and_then(|json| serde_json::from_str(&json).ok())
+            .unwrap_or_default();
+        times.push(millis);
+        let excess = times.len().saturating_sub(keep);
+        times.drain(..excess);
+
+        sqlx::query(
+            r#"
+            INSERT INTO source_search_stats (source_id, response_times) VALUES (?1, ?2)
+            ON CONFLICT(source_id) DO UPDATE SET response_times = excluded.response_times
+            "#,
+        )
+        .bind(source_id)
+        .bind(serde_json::to_string(&times)?)
+        .execute(&*pool)
+        .await?;
+
+        Ok(())
+    }
+
+    /// Sets the error or timeout switch of a source, or counts an
+    /// error-free request towards turning them off (see `source_score`).
+    pub async fn record_source_request(
+        &self,
+        source_id: &str,
+        outcome: RequestOutcome,
+        reason: Option<&str>,
+    ) -> Result<()> {
+        let sql = match outcome {
+            RequestOutcome::Ok => {
+                r#"
+                INSERT INTO source_search_stats (source_id, error_ok_streak, timeout_ok_streak)
+                VALUES (?1, 1, 1)
+                ON CONFLICT(source_id) DO UPDATE SET
+                    error_ok_streak = error_ok_streak + 1,
+                    timeout_ok_streak = timeout_ok_streak + 1,
+                    error_active = CASE WHEN error_ok_streak + 1 >= ?2 THEN 0 ELSE error_active END,
+                    timeout_active = CASE WHEN timeout_ok_streak + 1 >= ?2 THEN 0 ELSE timeout_active END
+                "#
+            }
+            RequestOutcome::Error => {
+                r#"
+                INSERT INTO source_search_stats (source_id, error_active, error_ok_streak, last_error)
+                VALUES (?1, 1, 0, ?3)
+                ON CONFLICT(source_id) DO UPDATE SET error_active = 1, error_ok_streak = 0, last_error = ?3
+                "#
+            }
+            RequestOutcome::Timeout => {
+                r#"
+                INSERT INTO source_search_stats (source_id, timeout_active, timeout_ok_streak, last_error)
+                VALUES (?1, 1, 0, ?3)
+                ON CONFLICT(source_id) DO UPDATE SET timeout_active = 1, timeout_ok_streak = 0, last_error = ?3
+                "#
+            }
+        };
+        let mut query = sqlx::query(sql).bind(source_id).bind(OK_REQUESTS_TO_CLEAR);
+        if outcome != RequestOutcome::Ok {
+            query = query.bind(reason);
+        }
+        query.execute(&*self.pool.read().await).await?;
+
+        Ok(())
+    }
+
+    /// Counts a search of a source without results; a search with results
+    /// starts the count again.
+    pub async fn record_search_result_count(&self, source_id: &str, results: usize) -> Result<()> {
+        sqlx::query(
+            r#"
+            INSERT INTO source_search_stats (source_id, empty_count) VALUES (?1, ?2)
+            ON CONFLICT(source_id) DO UPDATE SET
+                empty_count = CASE WHEN ?2 = 0 THEN 0 ELSE empty_count + 1 END
+            "#,
+        )
+        .bind(source_id)
+        .bind(i64::from(results == 0))
+        .execute(&*self.pool.read().await)
+        .await?;
+
+        Ok(())
+    }
+
+    /// Remembers that the details of a manga of the source were opened.
+    pub async fn mark_source_details_opened(&self, source_id: &str) -> Result<()> {
+        sqlx::query(
+            r#"
+            INSERT INTO source_search_stats (source_id, details_opened_at) VALUES (?1, ?2)
+            ON CONFLICT(source_id) DO UPDATE SET details_opened_at = excluded.details_opened_at
+            "#,
+        )
+        .bind(source_id)
+        .bind(chrono::Utc::now().timestamp())
+        .execute(&*self.pool.read().await)
+        .await?;
+
+        Ok(())
+    }
+
+    /// The score of every source something is known about; any other
+    /// source has the default score of 0.
+    pub async fn find_source_scores(&self) -> Result<HashMap<String, SourceScore>> {
+        use sqlx::Row as _;
+
+        let pool = self.pool.read().await;
+        let recent = chrono::Utc::now().timestamp() - RECENT_USE_SECS;
+
+        let library: HashSet<String> = sqlx::query("SELECT DISTINCT source_id FROM manga_library")
+            .fetch_all(&*pool)
+            .await?
+            .into_iter()
+            .map(|row| row.get("source_id"))
+            .collect();
+        let read: HashSet<String> =
+            sqlx::query("SELECT DISTINCT source_id FROM chapter_state WHERE last_read >= ?1")
+                .bind(recent)
+                .fetch_all(&*pool)
+                .await?
+                .into_iter()
+                .map(|row| row.get("source_id"))
+                .collect();
+        let stats = sqlx::query(
+            r#"
+            SELECT source_id, error_active, timeout_active, empty_count, details_opened_at
+            FROM source_search_stats
+            "#,
+        )
+        .fetch_all(&*pool)
+        .await?;
+
+        let score = |source_id: &String, error: bool, timeout: bool, empty: i64, details: bool| {
+            SourceScore::new(
+                error,
+                timeout,
+                empty,
+                library.contains(source_id),
+                details,
+                read.contains(source_id),
+            )
+        };
+        let mut scores = HashMap::new();
+        for row in stats {
+            let source_id: String = row.get("source_id");
+            let details_opened_at: Option<i64> = row.get("details_opened_at");
+            let value = score(
+                &source_id,
+                row.get::<i64, _>("error_active") != 0,
+                row.get::<i64, _>("timeout_active") != 0,
+                row.get("empty_count"),
+                details_opened_at.is_some_and(|at| at >= recent),
+            );
+            scores.insert(source_id, value);
+        }
+        for source_id in library.iter().chain(read.iter()) {
+            if !scores.contains_key(source_id) {
+                let value = score(source_id, false, false, 0, false);
+                scores.insert(source_id.clone(), value);
+            }
+        }
+
+        Ok(scores)
     }
 
     pub async fn get_playlists(&self) -> Result<Vec<Playlist>> {

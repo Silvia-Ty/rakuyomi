@@ -10,7 +10,7 @@ use crate::{
     model::{InstallOutcome, SourceId},
     settings::SourceList,
     source_manager::SourceManager,
-    usecases::fetch_source_list::fetch_source_list,
+    usecases::fetch_source_list::fetch_source_list_cached,
     usecases::resolve_source_list::{resolve_source_list, source_list_key},
 };
 
@@ -29,6 +29,7 @@ pub async fn install_source(
     source_id: SourceId,
     source_of_source: String,
     languages: Option<Vec<String>>,
+    language_filter: Option<Vec<String>>,
 ) -> Result<InstallOutcome> {
     let (source_list, source_list_item, source_of_source) = stream::iter(
         source_lists
@@ -42,7 +43,7 @@ pub async fn install_source(
         let client = crate::tls::client_builder()
             .build()
             .with_context(|| "failed to create HTTP client".to_string())?;
-        let value = fetch_source_list(&client, &resolved_list).await?;
+        let value = fetch_source_list_cached(&client, &resolved_list, false).await?;
 
         // Try both formats
         let mut source_list_items = if value.is_array() {
@@ -114,7 +115,7 @@ pub async fn install_source(
                 )
             })
             .await
-            .map_err(|e| anyhow!("LNReader install task panicked: {e}"))??;
+            .map_err(|e| anyhow!("LNReader install task panicked: {e:#}"))??;
         }
         crate::settings::SourceListType::Mangayomi => {
             // MangaYomi extension: the index entry itself carries the
@@ -148,7 +149,7 @@ pub async fn install_source(
                 )
             })
             .await
-            .map_err(|e| anyhow!("MangaYomi install task panicked: {e}"))??;
+            .map_err(|e| anyhow!("MangaYomi install task panicked: {e:#}"))??;
         }
         crate::settings::SourceListType::Keiyoushi => {
             // Keiyoushi extension: the index publishes the release APK URL.
@@ -186,6 +187,28 @@ pub async fn install_source(
                     .collect::<Vec<_>>();
                 bundled_languages.sort();
                 bundled_languages.dedup();
+
+                // Mass install: the language filter of the listing picks
+                // the languages instead of a dialog.
+                let mut from_filter = false;
+                let languages = match (languages, language_filter) {
+                    (Some(languages), _) => Some(languages),
+                    (None, Some(filter)) => {
+                        from_filter = true;
+                        let selected = bundled_languages
+                            .iter()
+                            .filter(|lang| matches_language_filter(lang, &filter))
+                            .cloned()
+                            .collect::<Vec<_>>();
+                        if selected.is_empty() {
+                            return Ok(InstallOutcome::Skipped {
+                                reason: "no_matching_language".to_string(),
+                            });
+                        }
+                        Some(selected)
+                    }
+                    (None, None) => None,
+                };
 
                 let Some(languages) = languages else {
                     let name = source_list_item
@@ -226,10 +249,13 @@ pub async fn install_source(
                     &manager,
                     Some(&languages),
                 )?;
+                if from_filter {
+                    return Ok(InstallOutcome::InstalledLanguages { languages });
+                }
                 Ok(InstallOutcome::Installed)
             })
             .await
-            .map_err(|e| anyhow!("Keiyoushi install task panicked: {e}"))??;
+            .map_err(|e| anyhow!("Keiyoushi install task panicked: {e:#}"))??;
 
             return Ok(outcome);
         }
@@ -249,11 +275,27 @@ pub async fn install_source(
                 guard.install_source(&source_id, aix_content, source_of_source, &manager)
             })
             .await
-            .map_err(|e| anyhow!("Aidoku install task panicked: {e}"))??;
+            .map_err(|e| anyhow!("Aidoku install task panicked: {e:#}"))??;
         }
     }
 
     Ok(InstallOutcome::Installed)
+}
+
+/// Whether a bundled language falls into one of the filter categories of
+/// the listing's language filter: language codes of the language table,
+/// `__multiple` and `__unknown`. An empty filter lets every language pass.
+fn matches_language_filter(lang: &str, filter: &[String]) -> bool {
+    if filter.is_empty() {
+        return true;
+    }
+    let categories = crate::languages::categorize(&[lang.to_string()]);
+    categories
+        .languages
+        .iter()
+        .any(|code| filter.iter().any(|f| f == code))
+        || (categories.multiple && filter.iter().any(|f| f == "__multiple"))
+        || (categories.unknown && filter.iter().any(|f| f == "__unknown"))
 }
 
 #[derive(Deserialize)]
@@ -292,6 +334,23 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn filter(ids: &[&str]) -> Vec<String> {
+        ids.iter().map(|id| id.to_string()).collect()
+    }
+
+    #[test]
+    fn language_filter_matches_categories() {
+        assert!(matches_language_filter("de", &[]));
+        assert!(matches_language_filter("de", &filter(&["de"])));
+        assert!(!matches_language_filter("en", &filter(&["de"])));
+        // Variants fold into their base language.
+        assert!(matches_language_filter("es-419", &filter(&["es"])));
+        assert!(matches_language_filter("pt-BR", &filter(&["pt"])));
+        assert!(matches_language_filter("all", &filter(&["__multiple"])));
+        assert!(!matches_language_filter("all", &filter(&["de"])));
+        assert!(matches_language_filter("xx-unknown", &filter(&["__unknown"])));
+    }
 
     #[test]
     fn test_source_list_item_parses_aidoku_format() {

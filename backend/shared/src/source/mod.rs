@@ -1,3 +1,4 @@
+use crate::log_err::LogErr;
 use aidoku::FilterValue;
 use anyhow::{anyhow, bail, Context, Result};
 use reqwest::{header::HeaderMap, Method, Request, StatusCode};
@@ -181,7 +182,7 @@ macro_rules! wrap_blocking_source_fn {
                         Err(format!("worker task failed: {e}")),
                         started_at.elapsed(),
                     );
-                    return Err(::anyhow::anyhow!("worker task failed: {e}"));
+                    return Err(::anyhow::anyhow!("worker task failed: {e:#}"));
                 }
             };
             usage.record(
@@ -197,6 +198,15 @@ macro_rules! wrap_blocking_source_fn {
     };
 }
 
+/// Attaches the cause of a failed host function the source called, if any,
+/// to the error the source reported.
+pub fn with_host_cause(err: anyhow::Error) -> anyhow::Error {
+    match wasm_shared::take_host_error() {
+        Some(cause) => anyhow::Error::msg(cause).context(format!("{err:#}")),
+        None => err,
+    }
+}
+
 #[macro_export]
 macro_rules! call_cleanup {
     (
@@ -207,6 +217,7 @@ macro_rules! call_cleanup {
         as $result_ty:ty,
         parse = $parse_fn:expr
     ) => {{
+        wasm_shared::take_host_error();
         let call_result = $func.call(
             $blocking.engine_store_mut()?,
             ($($args),*),
@@ -226,7 +237,7 @@ macro_rules! call_cleanup {
                     $blocking.free_result(result_descriptor);
                 }
 
-                parsed
+                parsed.map_err($crate::source::with_host_cause)
             }
             Err(e) => {
                 {
@@ -234,7 +245,7 @@ macro_rules! call_cleanup {
                     $(store_mut.take_std_value($descriptor as usize);)*
                 }
 
-                Err(anyhow::anyhow!("wasm call failed: {}", e))
+                Err($crate::source::with_host_cause(anyhow::anyhow!("wasm call failed: {:#}", e)))
             }
         }
     }};
@@ -698,7 +709,7 @@ impl BlockingSource {
         let mut setting_definitions: Vec<SettingDefinition> =
             if let Ok(file) = archive.by_name("Payload/settings.json") {
                 serde_json::from_reader(file).map_err(|err| {
-                    eprintln!("read file settings.json failed {}", err);
+                    log::warn!("read file settings.json failed {}", err);
 
                     err
                 })?
@@ -1618,7 +1629,7 @@ impl BlockingSource {
 
         let request_state_opt = if let Some(request_state_ptr) = request_state_ptr {
             if request_state_ptr < 0 {
-                eprintln!("get_image_request failed");
+                log::warn!("get_image_request failed");
                 bail!("get_image_request failed");
             }
 
@@ -1768,7 +1779,7 @@ impl BlockingSource {
         parse = |pointer, store: &mut Store<WasmStore>, instance| {
             let memory = get_memory(instance, store)?;
 
-            let Some(image_pointer) = read_next::<i32>(&memory, &store, pointer).ok() else {
+            let Some(image_pointer) = read_next::<i32>(&memory, &store, pointer).log_ok("reading image pointer") else {
                 return Err(anyhow::anyhow!("pointer image error {pointer}"));
             };
 

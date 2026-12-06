@@ -6,18 +6,11 @@ local Screen = require("device").screen
 local Trapper = require("ui/trapper")
 local _ = require("gettext+")
 local Icons = require("Icons")
-local ButtonDialog = require("ui/widget/buttondialog")
 local CleanerDialog = require("widgets/CleanerDialog")
 local InstalledSourcesListing = require("InstalledSourcesListing")
 local SourceListsListing = require("SourceListsListing")
 local LanguagesListing = require("LanguagesListing")
-local IconButton = require("ui/widget/iconbutton")
-local HorizontalGroup = require("ui/widget/horizontalgroup")
-local HorizontalSpan = require("ui/widget/horizontalspan")
-local Button = require("ui/widget/button")
-local Font = require("ui/font")
-local VerticalGroup = require("ui/widget/verticalgroup")
-local VerticalSpan = require("ui/widget/verticalspan")
+local ButtonDialog = require("ui/widget/buttondialog")
 local InfoMessage = require("ui/widget/infomessage")
 local addToPlaylist = require("handlers/addToPlaylist")
 local NetworkMgr = require("ui/network/manager")
@@ -60,8 +53,6 @@ local MenuCustom = require("patch/MenuCustom")
 local PlaylistDialog = require("PlaylistDialog")
 local formatBytes = require("utils/formatBytes")
 
-local DGENERIC_ICON_SIZE = G_defaults:readSetting("DGENERIC_ICON_SIZE")
-local SMALL_FONT_FACE = Font:getFace("smallffont")
 local LibraryView = MenuCustom:extend {
   name = "library_view",
   is_enable_shortcut = false,
@@ -75,10 +66,6 @@ local LibraryView = MenuCustom:extend {
 
 function LibraryView:init()
   self.mangas = self.mangas or {}
-  self.title_bar_left_icon = "appbar.menu"
-  self.onLeftButtonTap = function()
-    self:openMenu()
-  end
   self.width = Screen:getWidth()
   self.height = Screen:getHeight()
 
@@ -94,7 +81,6 @@ function LibraryView:init()
   self.favorite_search_keyword = nil
   -- self.current_playlist = nil
 
-  self:patchTitleBar(0)
   self:fetchCountNotification()
 
   -- fix bottom bar size
@@ -190,195 +176,98 @@ function LibraryView:fetchCountNotification()
     return
   end
 
-  local count_notify = response.body
-  self:patchTitleBar(count_notify)
+  self.count_notify = response.body
+  self:refreshTitleBar()
 
   UIManager:setDirty(self.show_parent, "ui", self.dimen)
 end
 
+function LibraryView:titleButtons()
+  return {
+    left = {
+      { icon = "appbar.settings", callback = function() self:openMenu() end },
+      { icon = "column.two",      callback = function() self:openPlaylistDialog() end },
+      { icon = "cre.render.reload", callback = function() self:refreshAllChapters() end },
+      { icon = "align.center",    callback = function() self:showSortDialog() end },
+    },
+    right = {
+      { glyph = Icons.FA_BELL, count = self.count_notify or 0, callback = function() self:openNotifications() end },
+      { icon = "appbar.search", callback = function() self:openSearchMangasDialog() end },
+    },
+    close = not self.hide_top_close,
+  }
+end
+
 --- @private
---- @param count_notify number
-function LibraryView:patchTitleBar(count_notify)
-  -- custom
-  local left_icon_size_ratio = self.title_bar.left_icon_size_ratio
-  local right_icon_size_ratio = self.title_bar.right_icon_size_ratio
-  local right_icon_rotation_angle = self.title_bar.right_icon_rotation_angle
+function LibraryView:openNotifications()
+  Trapper:wrap(function()
+    local onReturnCallback = function()
+      self:fetchAndShow(self.current_playlist, nil, { hideTopClose = self.hide_top_close })
+    end
 
-  local left_icon_size = Screen:scaleBySize(DGENERIC_ICON_SIZE * left_icon_size_ratio)
-  local right_icon_size = Screen:scaleBySize(DGENERIC_ICON_SIZE * right_icon_size_ratio)
-  local button_padding = Screen:scaleBySize(11)
+    NotificationView:fetchAndShow(onReturnCallback)
 
-  self.title_bar.left_button = HorizontalGroup:new {
-    IconButton:new {
-      icon = "appbar.settings",
-      icon_rotation_angle = self.left_icon_rotation_angle,
-      width = left_icon_size,
-      height = left_icon_size,
-      padding = button_padding,
-      padding_bottom = left_icon_size,
-      callback = self.title_bar.left_icon_tap_callback,
-      hold_callback = self.title_bar.left_icon_hold_callback,
-      allow_flash = self.title_bar.left_icon_allow_flash,
-      show_parent = self.title_bar.show_parent,
-    },
-    IconButton:new {
-      icon = "column.two",
-      width = left_icon_size,
-      height = left_icon_size,
-      padding = button_padding,
-      padding_bottom = right_icon_size,
-      callback = function()
-        self:openPlaylistDialog()
-      end,
-      allow_flash = self.title_bar.left_icon_allow_flash,
-      show_parent = self.title_bar.show_parent,
-    },
-    IconButton:new {
-      icon = "cre.render.reload",
-      width = left_icon_size,
-      height = left_icon_size,
-      padding = button_padding,
-      padding_bottom = right_icon_size,
-      callback = function()
-        self:refreshAllChapters()
-      end,
-      allow_flash = self.title_bar.left_icon_allow_flash,
-      show_parent = self.title_bar.show_parent,
-    },
-    IconButton:new {
-      icon = "align.center",
-      width = left_icon_size,
-      height = left_icon_size,
-      padding = button_padding,
-      padding_bottom = right_icon_size,
-      padding_right = 2 * left_icon_size,
-      callback = function()
-        Trapper:wrap(function()
-          local response = Backend.getSettings()
-          if response.type == 'ERROR' then
-            ErrorDialog:show(response.message)
-            return
-          end
+    self:onClose(true)
+  end)
+end
 
-          local settings = response.body
+--- @private
+function LibraryView:showSortDialog()
+  Trapper:wrap(function()
+    local response = Backend.getSettings()
+    if response.type == 'ERROR' then
+      ErrorDialog:show(response.message)
+      return
+    end
 
-          local key = "library_sorting_mode"
-          local tuple = findEntries(Settings.setting_value_definitions, key)
+    local settings = response.body
 
-          local radio_buttons = {}
-          for __, option in ipairs(tuple.options) do
-            table.insert(radio_buttons, {
-              {
-                text = option.label,
-                provider = option.value,
-                checked = settings[key] == option.value,
-              },
-            })
-          end
+    local key = "library_sorting_mode"
+    local tuple = findEntries(Settings.setting_value_definitions, key)
 
-          local dialog
-          dialog = RadioButtonWidget:new {
-            title_text = tuple.title,
-            radio_buttons = radio_buttons,
-            callback = function(radio)
-              UIManager:close(dialog)
+    local radio_buttons = {}
+    for __, option in ipairs(tuple.options) do
+      table.insert(radio_buttons, {
+        {
+          text = option.label,
+          provider = option.value,
+          checked = settings[key] == option.value,
+        },
+      })
+    end
 
-              settings[key] = radio.provider
+    local dialog
+    dialog = RadioButtonWidget:new {
+      title_text = tuple.title,
+      radio_buttons = radio_buttons,
+      callback = function(radio)
+        UIManager:close(dialog)
 
-              local response_s = Backend.setSettings(settings)
-              if response_s.type == 'ERROR' then
-                ErrorDialog:show(response_s.message)
-                return
-              end
+        settings[key] = radio.provider
 
-              local mangas = self:fetchMangas()
-              if not mangas then
-                return
-              end
-
-              self.mangas_raw = mangas
-              self.favorite_search_keyword = nil
-              self.mangas = mangas
-
-              self:updateItems()
-
-              UIManager:show(dialog)
-            end
-          }
-
-          UIManager:show(dialog)
-        end)
-      end
-    },
-  }
-
-  ---@type boolean
-  local hide_top_close = self.hide_top_close or false
-  local right_widgets = {
-    HorizontalSpan:new {
-      width = Screen:getWidth() - button_padding - right_icon_size - button_padding * 2 - right_icon_size - button_padding * 2 - (not hide_top_close and (right_icon_size + button_padding) or 0),
-    },
-    VerticalGroup:new {
-      Button:new {
-        text = Icons.FA_BELL .. count_notify,
-        face = SMALL_FONT_FACE,
-        bordersize = 0,
-        enabled = true,
-        width = right_icon_size,
-        height = right_icon_size,
-        text_font_size = 16,
-        text_font_bold = false,
-        callback = function()
-          Trapper:wrap(function()
-            local onReturnCallback = function()
-              self:fetchAndShow(self.current_playlist, nil, { hideTopClose = self.hide_top_close })
-            end
-
-            NotificationView:fetchAndShow(onReturnCallback)
-
-            self:onClose(true)
-          end)
+        local response_s = Backend.setSettings(settings)
+        if response_s.type == 'ERROR' then
+          ErrorDialog:show(response_s.message)
+          return
         end
-      },
-      VerticalSpan:new {
-        width = right_icon_size / 2
-      }
-    },
-    IconButton:new {
-      icon = "appbar.search",
-      width = right_icon_size,
-      height = right_icon_size,
-      padding = button_padding,
-      padding_bottom = right_icon_size,
-      callback = function()
-        self:openSearchMangasDialog()
-      end,
-    },
-  }
-  if not hide_top_close then
-    table.insert(right_widgets, IconButton:new {
-      icon = "close",
-      icon_rotation_angle = right_icon_rotation_angle,
-      width = right_icon_size,
-      height = right_icon_size,
-      padding = button_padding,
-      padding_bottom = right_icon_size,
-      callback = self.title_bar.right_icon_tap_callback,
-      hold_callback = self.title_bar.right_icon_hold_callback,
-    })
-  end
 
-  self.title_bar.right_button = HorizontalGroup:new(right_widgets)
+        local mangas = self:fetchMangas()
+        if not mangas then
+          return
+        end
 
-  --- [1] title
-  --- [2] left button
-  --- [3] right button
-  if self.title_bar[2] ~= nil then
-    self.title_bar[2] = self.title_bar.left_button
-  end
-  if self.title_bar[3] ~= nil then
-    self.title_bar[3] = self.title_bar.right_button
-  end
+        self.mangas_raw = mangas
+        self.favorite_search_keyword = nil
+        self.mangas = mangas
+
+        self:updateItems()
+
+        UIManager:show(dialog)
+      end
+    }
+
+    UIManager:show(dialog)
+  end)
 end
 
 --- @private
@@ -556,20 +445,18 @@ function LibraryView:onPrimaryMenuChoice(item)
 end
 
 --- @private
-function LibraryView:onContextMenuChoice(item)
+function LibraryView:holdMenu(item)
   --- @type Manga
   local manga = item.manga
   if manga == nil then
     return
   end
-  local dialog_context_menu
 
-  local context_menu_buttons = {
+  local rows = {
     {
       {
         text = Icons.REFRESHING .. " " .. _("Refresh"),
         callback = function()
-          UIManager:close(dialog_context_menu)
           local response = self:_refreshManga(Backend.createCancelId(), manga)
 
           if response.type == 'ERROR' then
@@ -589,7 +476,6 @@ function LibraryView:onContextMenuChoice(item)
       {
         text = Icons.INFO .. " " .. _("Details"),
         callback = function()
-          UIManager:close(dialog_context_menu)
 
           Trapper:wrap(function()
             local onReturnCallback = function()
@@ -605,7 +491,6 @@ function LibraryView:onContextMenuChoice(item)
       {
         text = Icons.CHECK_ALL .. " " .. _("Mark read"),
         callback = function()
-          UIManager:close(dialog_context_menu)
 
           ChapterListing:openMarkDialog(manga, true, function(count)
             manga.unread_chapters_count = count
@@ -616,7 +501,6 @@ function LibraryView:onContextMenuChoice(item)
       {
         text = Icons.CHECK_ALL .. " " .. _("Mark unread"),
         callback = function()
-          UIManager:close(dialog_context_menu)
 
           ChapterListing:openMarkDialog(manga, false, function(count)
             manga.unread_chapters_count = count
@@ -629,7 +513,6 @@ function LibraryView:onContextMenuChoice(item)
       {
         text = _("Continue Reading"),
         callback = function()
-          UIManager:close(dialog_context_menu)
           self:_handleContinueReading(manga)
         end,
       },
@@ -638,7 +521,6 @@ function LibraryView:onContextMenuChoice(item)
       {
         text = Icons.SYNC .. " " .. _("Tracking"),
         callback = function()
-          UIManager:close(dialog_context_menu)
           TrackingMenu.openTrackingMenu(manga)
         end
       },
@@ -647,7 +529,6 @@ function LibraryView:onContextMenuChoice(item)
       {
         text = Icons.FA_PLUS .. " " .. _("Add to Playlist"),
         callback = function()
-          UIManager:close(dialog_context_menu)
           addToPlaylist(manga)
         end,
       },
@@ -656,7 +537,7 @@ function LibraryView:onContextMenuChoice(item)
 
   local tap_action = G_reader_settings:readSetting("rakuyomi_tap_manga_action", "chapter_list")
   if tap_action == "continue_reading" then
-    table.insert(context_menu_buttons, 1, { {
+    table.insert(rows, 1, { {
       text = _("List chapters"),
       callback = function()
         local onReturnCallback = function()
@@ -673,31 +554,28 @@ function LibraryView:onContextMenuChoice(item)
   end
 
   if self.current_playlist == nil then
-    table.insert(context_menu_buttons, {
+    table.insert(rows, {
       {
         text = _("Remove from Library"),
         callback = function()
-          UIManager:close(dialog_context_menu)
           self:_handleRemoveFromLibrary(manga)
         end,
       },
     })
   else
-    table.insert(context_menu_buttons, {
+    table.insert(rows, {
       {
         text = _("Remove from Playlist"),
         callback = function()
-          UIManager:close(dialog_context_menu)
           self:_handleRemoveFromPlaylist(manga)
         end,
       },
     })
   end
-  dialog_context_menu = ButtonDialog:new {
+  return {
     title = manga.title .. "\n\n" .. manga.source.name,
-    buttons = context_menu_buttons,
+    rows = rows,
   }
-  UIManager:show(dialog_context_menu)
 end
 
 --- Handles "Continue Reading" action

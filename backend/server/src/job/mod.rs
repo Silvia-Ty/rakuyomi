@@ -5,6 +5,7 @@ mod dto;
 mod refresh_library_chapters;
 mod refresh_library_details;
 mod routes;
+mod search;
 mod state;
 
 pub use routes::routes;

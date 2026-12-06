@@ -8,6 +8,7 @@ pub mod convert;
 pub mod manifest;
 pub mod runtime;
 
+use crate::log_err::LogErr;
 use std::{
     collections::HashMap,
     fs,
@@ -214,7 +215,7 @@ impl LnReaderSource {
                             log::warn!("failed to parse probe cache for {}: {e}", path.display());
                             // Remove the invalid cache so run_probe re-evaluates
                             // the plugin instead of reading the same bad data.
-                            let _ = fs::remove_file(probe_cache_path(path));
+                            fs::remove_file(probe_cache_path(path)).log_err("removing probe cache");
                             None
                         }
                     }
@@ -348,7 +349,7 @@ impl LnReaderSource {
     pub(crate) fn ensure_probed(&self) -> Result<Arc<ProbedLnReader>> {
         let mut guard = self.probe.lock().unwrap_or_else(|e| e.into_inner());
         if let Some(cached) = guard.as_ref() {
-            return cached.clone().map_err(|error| anyhow!("{error}"));
+            return cached.clone().map_err(|error| anyhow!("{error:#}"));
         }
         let outcome = self
             .run_probe()
@@ -358,7 +359,7 @@ impl LnReaderSource {
             log::warn!("failed to probe LNReader plugin {}: {error}", self.id);
         }
         *guard = Some(outcome.clone());
-        outcome.map_err(|error| anyhow!("{error}"))
+        outcome.map_err(|error| anyhow!("{error:#}"))
     }
 
     /// Evaluates the plugin `props` (or reads them from the probe cache) and
@@ -491,7 +492,7 @@ impl LnReaderSource {
     /// (`resolveUrl`, falling back to `site + path`).
     fn resolve_url(&self, state: &ProbedLnReader, path: &str, is_novel: bool) -> Option<Url> {
         let out = Self::invoke_with(state, "resolveUrl", &json!([path, is_novel]))
-            .ok()
+            .log_ok("lnreader resolveUrl")
             .and_then(|v| v.as_str().map(|s| s.to_string()))
             .filter(|s| !s.is_empty())
             .unwrap_or_else(|| format!("{}{}", state.props.site, path));

@@ -12,6 +12,7 @@ pub mod model;
 pub mod runtime;
 pub mod xpath;
 
+use crate::log_err::LogErr;
 use std::{
     collections::HashMap,
     fs,
@@ -455,7 +456,7 @@ impl MangayomiSource {
     pub(crate) fn ensure_probed(&self) -> Result<Arc<ProbedMangayomi>> {
         let mut guard = self.probe.lock().unwrap_or_else(|e| e.into_inner());
         if let Some(cached) = guard.as_ref() {
-            return cached.clone().map_err(|error| anyhow!("{error}"));
+            return cached.clone().map_err(|error| anyhow!("{error:#}"));
         }
         let outcome = self
             .run_probe()
@@ -465,7 +466,7 @@ impl MangayomiSource {
             log::warn!("failed to probe MangaYomi extension {}: {error}", self.id);
         }
         *guard = Some(outcome.clone());
-        outcome.map_err(|error| anyhow!("{error}"))
+        outcome.map_err(|error| anyhow!("{error:#}"))
     }
 
     /// Boots the extension (or reads the probe cache) and builds the probed
@@ -577,7 +578,7 @@ impl MangayomiSource {
     /// The per-extension HTTP headers, from the `headers` getter.
     fn headers(&self) -> HashMap<String, String> {
         self.invoke("headers", json!([]))
-            .ok()
+            .log_ok("mangayomi headers")
             .and_then(|v| v.as_object().cloned())
             .map(|obj| {
                 obj.iter()
@@ -1106,7 +1107,7 @@ fn probe_base_url(runtime: &dyn MangayomiProvider, is_js: bool, meta: &Extension
     }
     runtime
         .invoke("baseUrl", vec![])
-        .ok()
+        .log_ok("mangayomi baseUrl")
         .and_then(|v| v.as_str().map(|s| s.to_string()))
         .filter(|s| !s.is_empty())
         .unwrap_or_else(|| meta.base_url.clone())
@@ -1116,7 +1117,7 @@ fn probe_base_url(runtime: &dyn MangayomiProvider, is_js: bool, meta: &Extension
 fn probe_supports_latest(runtime: &dyn MangayomiProvider) -> bool {
     runtime
         .invoke("supportsLatest", vec![])
-        .ok()
+        .log_ok("mangayomi supportsLatest")
         .and_then(|v| v.as_bool())
         .unwrap_or(true)
 }

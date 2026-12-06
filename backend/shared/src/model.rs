@@ -111,6 +111,28 @@ pub struct SourceInformation {
     // source of source
     #[serde(skip)]
     pub source_of_source: Option<String>,
+
+    /// What the source serves, as far as its catalog entry or catalog format
+    /// tells. Only set for catalog entries (see `list_available_sources`).
+    #[serde(skip)]
+    pub content_type: ContentType,
+
+    /// Whether the catalog marks the source as certainly NSFW. Only set for
+    /// catalog entries (see `list_available_sources`).
+    #[serde(skip)]
+    pub nsfw: bool,
+}
+
+/// What a source serves.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ContentType {
+    Manga,
+    Novel,
+    Anime,
+    /// Neither the catalog entry nor the catalog format tells.
+    #[default]
+    Unknown,
 }
 
 /// Accepts `["en", "vi"]` (Aidoku), `"English"` (LNReader) or `null` and
@@ -319,6 +341,8 @@ impl From<SourceManifest> for SourceInformation {
                 .or_else(|| value.info.lang.map(|lang| vec![lang]))
                 .unwrap_or_default(),
             source_of_source: value.source_of_source,
+            content_type: ContentType::Unknown,
+            nsfw: false,
         }
     }
 }
@@ -391,6 +415,18 @@ pub enum InstallOutcome {
         name: String,
         /// Languages bundled in the APK, one entry per language.
         languages: Vec<String>,
+    },
+    /// A multi-source keiyoushi APK installed with the languages chosen by
+    /// the language filter of a mass install.
+    InstalledLanguages {
+        /// The bundled languages that were installed.
+        languages: Vec<String>,
+    },
+    /// Nothing was installed, see `reason`.
+    Skipped {
+        /// `no_matching_language`: no bundled language of a multi-source
+        /// keiyoushi APK matches the language filter.
+        reason: String,
     },
 }
 

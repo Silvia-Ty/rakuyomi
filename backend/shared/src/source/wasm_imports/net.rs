@@ -1,3 +1,4 @@
+use crate::log_err::LogErr;
 use crate::{source::html_element::HTMLElement, util::has_internet_connection};
 use anyhow::{Context, Result};
 use dom_query::Document;
@@ -259,7 +260,7 @@ pub fn send(mut caller: Caller<'_, WasmStore>, request_descriptor_i32: i32) -> R
         match executor::block_on(cancellation_token.run_until_cancelled(client.execute(request))) {
             Some(response) => response
                 .map_err(|err| {
-                    println!("request failed: {err}");
+                    log::info!("request failed: {err}");
                     err
                 })
                 .context("failed to execute request")?,
@@ -333,11 +334,11 @@ pub fn send(mut caller: Caller<'_, WasmStore>, request_descriptor_i32: i32) -> R
                 if let Some(Some(retry_resp)) = executor::block_on(
                     cancellation_token.run_until_cancelled(retry_client.execute(retry_request)),
                 )
-                .map(|r| r.ok())
+                .map(|r| r.log_ok("retrying request"))
                 {
                     if retry_resp.status() == reqwest::StatusCode::FORBIDDEN {
                         info!("[cookie] retry still 403 for {}, notifying", retry_url);
-                        let _ = executor::block_on(cancellation_token.run_until_cancelled(
+                        if let Some(result) = executor::block_on(cancellation_token.run_until_cancelled(
                             crate::cookie_store::notify_cookie_needs_update(
                                 server_url,
                                 chat_id,
@@ -345,7 +346,9 @@ pub fn send(mut caller: Caller<'_, WasmStore>, request_descriptor_i32: i32) -> R
                                 &retry_url,
                                 cookie_sync_api_token.as_deref(),
                             ),
-                        ));
+                        )) {
+                            result.log_err("notifying cookie sync");
+                        }
                     }
                     response = retry_resp;
                 }
@@ -370,7 +373,7 @@ pub fn send(mut caller: Caller<'_, WasmStore>, request_descriptor_i32: i32) -> R
             Some(bytes) => bytes
                 .context("failed to read response bytes")
                 .map(|bytes| bytes.to_vec())
-                .ok(),
+                .log_ok("reading response"),
             _ => {
                 warn_cancellation();
                 anyhow::bail!("request was cancelled mid-flight while reading body");
@@ -383,7 +386,7 @@ pub fn send(mut caller: Caller<'_, WasmStore>, request_descriptor_i32: i32) -> R
     let response_data =
         (NET_SEND.get().context("Please set NET_SEND")?)(&cancellation_token, &request_builder)
             .map_err(|err| {
-                println!("request failed: {err}");
+                log::info!("request failed: {err}");
                 err
             })
             .context("failed to execute request")?;

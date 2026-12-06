@@ -6,7 +6,7 @@ local VerticalSpan = require("ui/widget/verticalspan")
 local HorizontalGroup = require("ui/widget/horizontalgroup")
 local HorizontalSpan = require("ui/widget/horizontalspan")
 local Button = require("ui/widget/button")
-local ChapterMenuItem = require("ChapterMenuItem")
+local ListMenuItem = require("widgets/ListMenuItem")
 local InputDialog = require("ui/widget/inputdialog")
 local Menu = require("widgets/Menu")
 local TextWidget = require("ui/widget/textwidget")
@@ -62,7 +62,7 @@ local function calcItemsPerPage(screen_h, top_height, bottom_height, font_size, 
     text = "Xg",
     face = Font:getFace(SMALL_FONT_NAME, font_size),
   }:getSize().h
-  local sample = ChapterMenuItem:new {
+  local sample = ListMenuItem:new {
     text = "Xg",
     mandatory = "X",
     font_size = font_size,
@@ -141,7 +141,7 @@ function ChapterListPopup:init()
     text = "Xg",
     face = Font:getFace(SMALL_FONT_NAME, self.font_size),
   }:getSize().h
-  local item_sample = ChapterMenuItem:new {
+  local item_sample = ListMenuItem:new {
     text = "Xg",
     mandatory = "X",
     font_size = self.font_size,
@@ -240,7 +240,7 @@ function ChapterListPopup:renderPage()
       chapter = chapter,
     }
 
-    local menu_item = ChapterMenuItem:new {
+    local menu_item = ListMenuItem:new {
       text = entry.text,
       post_text = entry.post_text,
       mandatory = entry.mandatory,

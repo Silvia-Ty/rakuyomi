@@ -133,7 +133,7 @@ fn read_buffer(
     size_i32: i32,
 ) -> Result<i32> {
     let Some(ptr) = usize::try_from(ptr).ok() else {
-        eprintln!("invalid offset");
+        log::warn!("invalid offset");
         return Ok(-1);
     };
     let buffer = read_buffer_data(&mut caller, ptr);
@@ -143,7 +143,7 @@ fn read_buffer(
             let offset: usize = match usize::try_from(buffer_i32) {
                 Ok(v) => v,
                 Err(_) => {
-                    eprintln!("invalid offset");
+                    log::warn!("invalid offset");
                     return Ok(-1);
                 }
             };
@@ -151,13 +151,13 @@ fn read_buffer(
             let size: usize = match usize::try_from(size_i32) {
                 Ok(v) => v,
                 Err(_) => {
-                    eprintln!("invalid size");
+                    log::warn!("invalid size");
                     return Ok(-1);
                 }
             };
 
             let Some(memory) = get_memory(&mut caller) else {
-                eprintln!("Memory error");
+                log::warn!("Memory error");
                 return Ok(-1);
             };
 
@@ -167,7 +167,7 @@ fn read_buffer(
             };
         }
         Err(error) => {
-            eprintln!("Error: {error}");
+            log::warn!("Error: {error}");
 
             return Ok(-1);
         }
@@ -179,7 +179,7 @@ fn read_buffer(
 #[aidoku_wasm_function]
 fn buffer_len(mut caller: Caller<'_, WasmStore>, ptr: i32) -> Result<i32> {
     let Some(ptr) = usize::try_from(ptr).ok() else {
-        eprintln!("invalid offset");
+        log::warn!("invalid offset");
         return Ok(-1);
     };
 
@@ -188,7 +188,7 @@ fn buffer_len(mut caller: Caller<'_, WasmStore>, ptr: i32) -> Result<i32> {
     Ok(match buffer {
         Ok(buffer) => buffer.len().try_into().unwrap(),
         Err(error) => {
-            eprintln!("Get buffer error: {error}");
+            log::warn!("Get buffer error: {error}");
 
             return Ok(-1);
         }

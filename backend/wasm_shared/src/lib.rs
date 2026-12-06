@@ -257,7 +257,7 @@ impl WasmFunctionReturnType for Result<i32> {
                 results[0] = Val::I32(value);
             }
             Err(err) => {
-                log::warn!("error while calling {}: {}", function_name, err);
+                record_host_error(function_name, &err);
                 results[0] = Val::I32(-1); // Indicate error with -1
             }
         }
@@ -275,7 +275,7 @@ impl WasmFunctionReturnType for Result<i64> {
                 results[0] = Val::I64(value);
             }
             Err(err) => {
-                log::warn!("error while calling {}: {}", function_name, err);
+                record_host_error(function_name, &err);
                 results[0] = Val::I64(-1); // Indicate error with -1
             }
         }
@@ -293,7 +293,7 @@ impl WasmFunctionReturnType for Result<f32> {
                 results[0] = Val::F32(value.into());
             }
             Err(err) => {
-                log::warn!("error while calling {}: {}", function_name, err);
+                record_host_error(function_name, &err);
                 results[0] = Val::F32((-1.0).into()); // Indicate error with -1.0
             }
         }
@@ -311,7 +311,7 @@ impl WasmFunctionReturnType for Result<F64> {
                 results[0] = Val::F64(value);
             }
             Err(err) => {
-                log::warn!("error while calling {}: {}", function_name, err);
+                record_host_error(function_name, &err);
                 results[0] = Val::F64(F64::from(-1.0)); // Indicate error with -1.0
             }
         }
@@ -323,7 +323,29 @@ impl WasmFunctionReturnType for Result<()> {
 
     fn write_return_values(self, function_name: &str, _results: &mut [wasmi::Val]) {
         if let Err(err) = self {
-            log::warn!("error while calling {}: {}", function_name, err);
+            record_host_error(function_name, &err);
         }
     }
+}
+
+thread_local! {
+    /// The last failure of a host function on this thread. A source only
+    /// gets an error code from a failed host function, so its cause is kept
+    /// here until the source call that triggered it reports its result.
+    static LAST_HOST_ERROR: std::cell::RefCell<Option<String>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+/// Logs a failed host function with its whole cause chain and keeps the
+/// cause for [`take_host_error`].
+pub fn record_host_error(function_name: &str, err: &anyhow::Error) {
+    let cause = format!("{function_name}: {err:#}");
+    log::warn!("error while calling {cause}");
+    LAST_HOST_ERROR.with(|last| *last.borrow_mut() = Some(cause));
+}
+
+/// Takes the cause kept by [`record_host_error`]; called before a source
+/// call to start empty and after a failed one to attach the cause.
+pub fn take_host_error() -> Option<String> {
+    LAST_HOST_ERROR.with(|last| last.borrow_mut().take())
 }

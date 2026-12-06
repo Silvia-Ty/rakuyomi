@@ -1,10 +1,18 @@
 use anyhow::{Context, Result};
 
-use crate::model::{SourceId, SourceInformation};
+use crate::model::{ContentType, SourceId, SourceInformation};
 use crate::settings::{SourceList, SourceListType};
-use crate::usecases::fetch_source_list::{expand_keiyoushi_ids, fetch_source_list};
+use crate::usecases::fetch_source_list::{expand_keiyoushi_ids, fetch_source_list_cached};
 use crate::usecases::resolve_source_list::{resolve_source_list, source_list_key};
 use serde_json::Value;
+
+/// Anime sources the last [`list_available_sources`] call left out.
+static HIDDEN_ANIME: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+
+/// How many anime sources the last listing hid (rakuyomi cannot run them).
+pub fn hidden_anime_count() -> usize {
+    HIDDEN_ANIME.load(std::sync::atomic::Ordering::Relaxed)
+}
 
 /// Lists the sources published by every configured source list.
 ///
@@ -20,6 +28,7 @@ pub async fn list_available_sources(
 ) -> Result<Vec<SourceInformation>> {
     let mut source_informations: Vec<SourceInformation> = Vec::new();
     let mut failures: Vec<String> = Vec::new();
+    HIDDEN_ANIME.store(0, std::sync::atomic::Ordering::Relaxed);
 
     for source_list in source_lists {
         match fetch_sources_of_list(&source_list).await {
@@ -55,13 +64,13 @@ async fn fetch_sources_of_list(source_list: &SourceList) -> Result<Vec<SourceInf
     let client = crate::tls::client_builder()
         .build()
         .with_context(|| "failed to create HTTP client".to_string())?;
-    let value = fetch_source_list(&client, &resolved_list).await?;
+    let value = fetch_source_list_cached(&client, &resolved_list, true).await?;
 
     // Try both formats
-    let mut sources = if value.is_array() {
-        serde_json::from_value::<Vec<SourceInformation>>(normalize_ids(value))?
+    let entries = if value.is_array() {
+        normalize_ids(value)
     } else if let Some(arr) = value.get("sources").and_then(|v| v.as_array()) {
-        serde_json::from_value::<Vec<SourceInformation>>(normalize_ids(Value::Array(arr.clone())))?
+        normalize_ids(Value::Array(arr.clone()))
     } else {
         anyhow::bail!(
             "unexpected JSON format for source list at {}: {}",
@@ -69,9 +78,33 @@ async fn fetch_sources_of_list(source_list: &SourceList) -> Result<Vec<SourceInf
             value
         );
     };
+    let Value::Array(entries) = entries else {
+        unreachable!("normalize_ids keeps arrays");
+    };
 
-    for src in &mut sources {
+    let mut sources = Vec::with_capacity(entries.len());
+    let mut anime = 0;
+    for entry in entries {
+        let content_type = content_type_of(&source_list.source_type, &entry);
+        // rakuyomi cannot run anime extensions (installing them is refused),
+        // so the catalog does not offer them.
+        if content_type == ContentType::Anime {
+            anime += 1;
+            continue;
+        }
+        let nsfw = is_certainly_nsfw(&source_list.source_type, &entry);
+        let mut src = serde_json::from_value::<SourceInformation>(entry)?;
         src.source_of_source = Some(key.clone());
+        src.content_type = content_type;
+        src.nsfw = nsfw;
+        sources.push(src);
+    }
+    HIDDEN_ANIME.fetch_add(anime, std::sync::atomic::Ordering::Relaxed);
+    if anime > 0 {
+        log::info!(
+            "source list {}: {anime} anime sources hidden (not supported)",
+            source_list.url
+        );
     }
 
     // Keiyoushi publishes one entry per bundled source language under the
@@ -89,6 +122,54 @@ async fn fetch_sources_of_list(source_list: &SourceList) -> Result<Vec<SourceInf
     }
 
     Ok(sources)
+}
+
+/// What a catalog entry serves. A field of the entry wins: MangaYomi's
+/// `itemType` (`0` manga, `1` anime, `2` novel), or else its older
+/// `isManga` (`true` manga; `false` only says "not manga", so it stays
+/// unknown). Otherwise the catalog format decides where it can only hold one
+/// kind: Aidoku and keiyoushi serve manga, LNReader serves novels.
+fn content_type_of(list_type: &SourceListType, entry: &Value) -> ContentType {
+    if let Some(item_type) = entry.get("itemType") {
+        return match item_type.as_u64() {
+            Some(0) => ContentType::Manga,
+            Some(1) => ContentType::Anime,
+            Some(2) => ContentType::Novel,
+            _ => ContentType::Unknown,
+        };
+    }
+    if let Some(is_manga) = entry.get("isManga") {
+        return match is_manga.as_bool() {
+            Some(true) => ContentType::Manga,
+            _ => ContentType::Unknown,
+        };
+    }
+    match list_type {
+        SourceListType::Aidoku | SourceListType::Keiyoushi => ContentType::Manga,
+        SourceListType::LnReader => ContentType::Novel,
+        SourceListType::Mangayomi => ContentType::Unknown,
+    }
+}
+
+/// Whether a catalog entry is certainly NSFW (what the "SFW mode" filter
+/// hides). "Contains NSFW" or "mixed" ratings are not certain, except where
+/// the format only knows yes or no (decided by the user):
+/// - Aidoku: `contentRating` (or the older `nsfw`) `2`, "primarily NSFW";
+/// - keiyoushi: `nsfw` `1` in JSON indexes, `contentWarning` `3` (NSFW) in
+///   the protobuf index, where `2` is "mixed";
+/// - MangaYomi: `isNsfw` `true`;
+/// - LNReader publishes no rating.
+fn is_certainly_nsfw(list_type: &SourceListType, entry: &Value) -> bool {
+    let number = |field: &str| entry.get(field).and_then(Value::as_u64);
+    match list_type {
+        SourceListType::Aidoku => number("contentRating").or_else(|| number("nsfw")) == Some(2),
+        SourceListType::Keiyoushi => {
+            number("contentWarning") == Some(3)
+                || (entry.get("contentWarning").is_none() && number("nsfw") == Some(1))
+        }
+        SourceListType::Mangayomi => entry.get("isNsfw").and_then(Value::as_bool) == Some(true),
+        SourceListType::LnReader => false,
+    }
 }
 
 /// MangaYomi index entries publish numeric ids (`"id": 638504049`) and
@@ -150,6 +231,59 @@ mod tests {
         );
         assert_eq!(items[0]["lang"], serde_json::json!("en"));
         assert_eq!(items[1]["id"], serde_json::json!("en.aquamanga"));
+    }
+
+    #[test]
+    fn content_type_prefers_the_entry_field() {
+        let mangayomi = SourceListType::Mangayomi;
+        let of = |entry| content_type_of(&mangayomi, &entry);
+        assert_eq!(of(serde_json::json!({"itemType": 0})), ContentType::Manga);
+        assert_eq!(of(serde_json::json!({"itemType": 1})), ContentType::Anime);
+        assert_eq!(
+            of(serde_json::json!({"itemType": 2, "isManga": false})),
+            ContentType::Novel
+        );
+        assert_eq!(of(serde_json::json!({"itemType": 7})), ContentType::Unknown);
+        assert_eq!(of(serde_json::json!({"isManga": true})), ContentType::Manga);
+        assert_eq!(
+            of(serde_json::json!({"isManga": false})),
+            ContentType::Unknown
+        );
+        assert_eq!(of(serde_json::json!({})), ContentType::Unknown);
+    }
+
+    #[test]
+    fn content_type_falls_back_to_the_catalog_format() {
+        let entry = serde_json::json!({"id": "x"});
+        assert_eq!(
+            content_type_of(&SourceListType::Aidoku, &entry),
+            ContentType::Manga
+        );
+        assert_eq!(
+            content_type_of(&SourceListType::Keiyoushi, &entry),
+            ContentType::Manga
+        );
+        assert_eq!(
+            content_type_of(&SourceListType::LnReader, &entry),
+            ContentType::Novel
+        );
+    }
+
+    #[test]
+    fn only_certain_nsfw_ratings_count() {
+        let nsfw = |list_type, entry| is_certainly_nsfw(&list_type, &entry);
+        use SourceListType::*;
+        assert!(nsfw(Aidoku, serde_json::json!({"contentRating": 2})));
+        assert!(!nsfw(Aidoku, serde_json::json!({"contentRating": 1})));
+        assert!(nsfw(Aidoku, serde_json::json!({"nsfw": 2})));
+        assert!(!nsfw(Aidoku, serde_json::json!({"nsfw": 1})));
+        assert!(nsfw(Keiyoushi, serde_json::json!({"nsfw": 1})));
+        assert!(!nsfw(Keiyoushi, serde_json::json!({"nsfw": 0})));
+        assert!(nsfw(Keiyoushi, serde_json::json!({"contentWarning": 3})));
+        assert!(!nsfw(Keiyoushi, serde_json::json!({"contentWarning": 2})));
+        assert!(nsfw(Mangayomi, serde_json::json!({"isNsfw": true})));
+        assert!(!nsfw(Mangayomi, serde_json::json!({"isNsfw": false})));
+        assert!(!nsfw(LnReader, serde_json::json!({})));
     }
 
     #[test]

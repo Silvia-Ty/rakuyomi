@@ -1,3 +1,4 @@
+use crate::log_err::LogErr;
 use dom_query::Document;
 use font_kit::{family_name::FamilyName, font::Font, properties::Properties, source::SystemSource};
 use image::ImageReader;
@@ -200,9 +201,9 @@ pub struct JsContext {
 impl JsContext {
     pub(crate) fn new() -> anyhow::Result<Self> {
         let runtime = rquickjs::Runtime::new()
-            .map_err(|e| anyhow!("failed to create QuickJS runtime: {e}"))?;
+            .map_err(|e| anyhow!("failed to create QuickJS runtime: {e:#}"))?;
         let context = rquickjs::Context::full(&runtime)
-            .map_err(|e| anyhow!("failed to create QuickJS context: {e}"))?;
+            .map_err(|e| anyhow!("failed to create QuickJS context: {e:#}"))?;
         Ok(Self { runtime, context })
     }
 
@@ -215,7 +216,7 @@ impl JsContext {
                 let string_fn: rquickjs::Function = ctx.globals().get("String")?;
                 string_fn.call((value,))
             })
-            .map_err(|e| anyhow!("failed to evaluate JS script: {e}"))
+            .map_err(|e| anyhow!("failed to evaluate JS script: {e:#}"))
     }
 
     /// Returns a global variable stringified via the JS `String()` conversion.
@@ -226,7 +227,7 @@ impl JsContext {
                 let string_fn: rquickjs::Function = ctx.globals().get("String")?;
                 string_fn.call((value,))
             })
-            .map_err(|e| anyhow!("failed to read JS global `{name}`: {e}"))
+            .map_err(|e| anyhow!("failed to read JS global `{name}`: {e:#}"))
     }
 }
 
@@ -609,8 +610,8 @@ impl WasmStore {
         let cursor = Cursor::new(data);
         let rgba_img = ImageReader::new(cursor)
             .with_guessed_format()
-            .ok()
-            .and_then(|r| r.decode().ok())
+            .log_ok("guessing image format")
+            .and_then(|r| r.decode().log_ok("decoding image"))
             .map(|img| img.to_rgba8())?;
 
         let width = rgba_img.width() as i32;
@@ -649,8 +650,8 @@ impl WasmStore {
                 &[FamilyName::Title(name)],
                 &property.copied().unwrap_or_default(),
             )
-            .ok()
-            .and_then(|h| h.load().ok())?;
+            .log_ok("finding font")
+            .and_then(|h| h.load().log_ok("loading font"))?;
 
         let idx = self.increase_and_get_std_desciptor_pointer();
 
@@ -668,8 +669,8 @@ impl WasmStore {
 
         SystemSource::new()
             .select_best_match(&[FamilyName::Title(family_name.clone())], properties)
-            .ok()
-            .and_then(|h| h.load().ok())
+            .log_ok("finding font")
+            .and_then(|h| h.load().log_ok("loading font"))
     }
     pub fn set_font_online(&mut self, buffer: &[u8]) -> usize {
         let idx = self.increase_and_get_std_desciptor_pointer();

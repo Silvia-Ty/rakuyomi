@@ -16,6 +16,7 @@ local MenuCustom = Menu:extend {}
 --- @param select_number number|nil
 --- @param no_recalculate_dimen boolean|nil
 function MenuCustom:updateItems(MenuItem, select_number, no_recalculate_dimen)
+  self:decorateItems()
   local old_dimen = self.dimen and self.dimen:copy()
   -- self.layout must be updated for focusmanager
   self.layout = {}

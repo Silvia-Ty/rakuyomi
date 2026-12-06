@@ -1,3 +1,4 @@
+use crate::log_err::LogErr;
 use dom_query::Document;
 use futures::{stream, StreamExt};
 use reqwest::redirect::Policy;
@@ -126,9 +127,9 @@ pub async fn ensure_chapter_is_in_storage(
     // in mode write to RAM before download to free memory
     if use_ram {
         if let Some(current_chapter_id) = current_chapter_id {
-            let _ = chapter_storage
+            chapter_storage
                 .evict_tmpfs_older_than_current(current_chapter_id, is_novel)
-                .await;
+                .await.log_err("evicting tmpfs chapters");
         }
     }
     let errors = if is_novel {
@@ -164,7 +165,7 @@ pub async fn ensure_chapter_is_in_storage(
         )
         .await
         .map_err(|err| {
-            eprintln!("Error = {err}");
+            log::warn!("Error = {err}");
             err
         })
         .with_context(|| "Failed to download chapter pages")
@@ -289,7 +290,7 @@ where
                                     .fetch_page_image(&chapter_id_str, image_url.as_str())
                                     .await
                                     .map_err(|err| {
-                                        eprintln!("Failed keiyoushi image fetch {err}");
+                                        log::warn!("Failed keiyoushi image fetch {err}");
                                         anyhow::anyhow!(err)
                                     })?;
 
@@ -314,7 +315,7 @@ where
                                         reason: reason.clone(),
                                         attempts: 1,
                                     };
-                                    eprintln!("{:?}", err);
+                                    log::warn!("{:?}", err);
                                     return Ok((
                                         page.index,
                                         format!("{:0>page_index_width$}.jpg", page.index),
@@ -332,7 +333,7 @@ where
                                         .get_image_request(image_url.clone(), page.ctx.clone())
                                         .await
                                         .map_err(|err| {
-                                            eprintln!("Failed WASM modify request {err}");
+                                            log::warn!("Failed WASM modify request {err}");
                                             err
                                         })?;
                                     let req_url = request.url().clone();
@@ -341,7 +342,7 @@ where
                                         request_with_forced_referer_from_request(&client, request, 10)
                                             .await
                                             .inspect_err(|err| {
-                                                eprintln!("Request error: {err}");
+                                                log::warn!("Request error: {err}");
                                             })?;
 
                                     // Rate limiting and short outages are usually gone a moment
@@ -350,7 +351,7 @@ where
                                         && is_retryable_status(response.status())
                                     {
                                         let delay = retry_delay(response.headers());
-                                        eprintln!(
+                                        log::warn!(
                                             "Page {page_index}: HTTP {}, retrying in {delay:?} \
                                              (attempt {attempt}/{MAX_PAGE_ATTEMPTS})",
                                             response.status()
@@ -375,7 +376,7 @@ where
                                         attempts: attempt,
                                     };
 
-                                    eprintln!("{:?}", err);
+                                    log::warn!("{:?}", err);
 
                                     return Ok((
                                         page.index,
@@ -410,7 +411,7 @@ where
                                             )
                                             .await
                                             .map_err(|err| {
-                                                eprintln!("Error = {err}");
+                                                log::warn!("Error = {err}");
                                                 err
                                             })?,
                                     )
@@ -430,7 +431,7 @@ where
                                                 crate::source::decode_image::decode_image_fast(&data)
                                             {
                                                 if let Ok(image) = image.map_err(|err| {
-                                                    eprintln!("failed to load image with faster {err}")
+                                                    log::warn!("failed to load image with faster {err}")
                                                 }) {
                                                     match crate::source::decode_image::decode_argb_to_rgb(
                                                         image.width, image.height, &image.data,
@@ -451,7 +452,7 @@ where
                                                             Ok(comp.finish()?)
                                                         }
                                                         Err(e) => {
-                                                            eprintln!("failed to convert ARGB to RGB: {e}");
+                                                            log::warn!("failed to convert ARGB to RGB: {e}");
                                                             Ok(data)
                                                         }
                                                     }
@@ -477,7 +478,7 @@ where
                                     match unscrable_image(final_bytes, blocks) {
                                         Ok(result) => Ok(result),
                                         Err(e) => {
-                                            eprintln!("unscrable_image failed: {}", e);
+                                            log::warn!("unscrable_image failed: {}", e);
                                             anyhow::bail!(e)
                                         }
                                     }
@@ -506,7 +507,7 @@ where
                                     .await;
                             }
                             Err(e) => {
-                                eprintln!("Error downloading page {}: {e}", page_index);
+                                log::warn!("Error downloading page {}: {e}", page_index);
                                 let filename = format!("{:0>page_index_width$}.jpg", page_index);
                                 let bytes = generate_error_image("Error", &e.to_string(), 500, 667)
                                     .unwrap_or_default();
@@ -554,7 +555,7 @@ where
         writer.write_all(&data)?;
     }
 
-    let _ = writer.set_comment(zip_comment(chapter_id));
+    writer.set_comment(zip_comment(chapter_id)).log_err("writing zip comment");
     Ok(errors)
 }
 
@@ -596,7 +597,7 @@ where
     let cover_img = prepare_cover(cover_url, &client, source)
         .await
         .map_err(|e| {
-            eprintln!(
+            log::warn!(
                 "Failed to prepare cover image for EPUB of book '{}': {:?}",
                 book_name, e
             );
@@ -670,7 +671,7 @@ where
                         format!("<img src=\"../{}\"/>", filename)
                     }
                     Err(e) => {
-                        eprintln!("Failed to download image for EPUB: {:?}", e);
+                        log::warn!("Failed to download image for EPUB: {:?}", e);
                         index_image += 1;
 
                         format!("<p><strong>Failed to download image: {}</strong></p>", e)
@@ -718,7 +719,7 @@ where
                             img.set_attr("src", &format!("../{}", filename));
                         }
                         Err(e) => {
-                            eprintln!("Failed to download image for EPUB: {:?}", e);
+                            log::warn!("Failed to download image for EPUB: {:?}", e);
 
                             let image_bytes =
                                 generate_error_image("Image error", &e.to_string(), 500, 667)?;

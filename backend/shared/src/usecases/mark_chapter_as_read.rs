@@ -1,3 +1,4 @@
+use crate::log_err::LogErr;
 use anyhow::Result;
 
 use crate::{
@@ -21,7 +22,7 @@ pub async fn mark_chapter_as_read(
 
     let marking_as_read = value.unwrap_or(true);
     if marking_as_read && delete_downloaded_after_read {
-        let _ = revoke_manga_chapter(chapter_storage, id, false).await;
+        revoke_manga_chapter(chapter_storage, id, false).await.log_err("revoking chapter");
     }
 
     Ok(())

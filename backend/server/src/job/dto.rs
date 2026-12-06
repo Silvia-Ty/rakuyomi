@@ -7,6 +7,7 @@ use super::{
     download_unread_chapters::DownloadUnreadChaptersJob,
     refresh_library_chapters::RefreshLibraryChaptersJob,
     refresh_library_details::RefreshLibraryDetailsJob,
+    search::{SearchJob, SearchState},
     state::{Job, JobState, RunningJob},
 };
 
@@ -19,7 +20,8 @@ pub enum JobDetail {
 }
 
 impl JobDetail {
-    pub async fn from_job(job: RunningJob) -> (Self, Option<RunningJob>) {
+    /// `since`: for a search, the number of mangas the plugin already has.
+    pub async fn from_job(job: RunningJob, since: usize) -> (Self, Option<RunningJob>) {
         match job {
             RunningJob::Chapter(job) => Self::from_download_chapter_job(job).await,
             RunningJob::UnreadChapters(job) => Self::from_download_unread_chapters_job(job).await,
@@ -28,7 +30,22 @@ impl JobDetail {
             }
             RunningJob::LibraryChapters(job) => Self::from_refresh_library_chapters_job(job).await,
             RunningJob::LibraryDetails(job) => Self::from_refresh_library_details_job(job).await,
+            RunningJob::Search(job) => Self::from_search_job(job, since),
         }
+    }
+
+    /// A search stays in the registry when it is done too, until the plugin
+    /// deletes it: an answer lost on the way can be fetched again.
+    fn from_search_job(job: SearchJob, since: usize) -> (Self, Option<RunningJob>) {
+        let progress = job.progress(since);
+        let running = progress.state == SearchState::Running;
+        let value = serde_json::to_value(&progress).unwrap();
+        let detail = if running {
+            JobDetail::Pending(value)
+        } else {
+            JobDetail::Completed(value)
+        };
+        (detail, Some(RunningJob::Search(job)))
     }
 
     async fn from_download_chapter_job(job: DownloadChapterJob) -> (Self, Option<RunningJob>) {

@@ -11,6 +11,7 @@ local JOB_POLLING_INTERVAL_SECONDS = 1
 --- @class Job
 --- @field job_id string
 --- @field result unknown|nil
+--- @field retry_errors boolean|nil Whether a failed poll is not final.
 local Job = {}
 
 function Job:extend()
@@ -31,11 +32,15 @@ function Job:poll()
     return { type = 'ERROR', message = 'job not started' }
   end
 
-  local response = Backend.getJobDetails(self.job_id)
+  local response = Backend.getJobDetails(self.job_id, self:pollParams())
   if response.type == 'ERROR' then
-    self.result = response
+    -- A job whose answers can be fetched again (see `retry_errors`) keeps
+    -- polling: the next poll may get through.
+    if not self.retry_errors then
+      self.result = response
+    end
 
-    return self.result
+    return response
   end
 
   local details = response.body
@@ -59,6 +64,12 @@ function Job:poll()
   end
 
   return self.result
+end
+
+--- Query parameters sent with every poll; a job that needs some overrides it.
+--- @return table|nil
+function Job:pollParams()
+  return nil
 end
 
 --- @return boolean ok Whether the request completed successfully.

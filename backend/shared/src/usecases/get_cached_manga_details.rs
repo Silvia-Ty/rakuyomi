@@ -23,7 +23,7 @@ pub async fn get_cached_manga_details(
                     Ok(url) => Some(url),
                     Err(_) => url::Url::from_file_path(output.canonicalize()?)
                         .map_err(|_| {
-                            println!(
+                            log::info!(
                                 "Error converting path to URL: {:?}",
                                 url::ParseError::IdnaError
                             );

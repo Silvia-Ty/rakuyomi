@@ -2037,3 +2037,282 @@ msgstr "Deine Bridge-Version ist veraltet. Bitte aktualisiere die Rakuyomi-Bridg
 #: ../Settings.lua
 msgid "Open Rakuyomi when KOReader starts"
 msgstr "Rakuyomi beim Start von KOReader öffnen"
+
+#: ../LanguageFilterDialog.lua
+msgid "Search languages"
+msgstr "Sprachen suchen"
+
+#: ../LanguageFilterDialog.lua
+msgid "Select all"
+msgstr "Alle"
+
+#: ../LanguageFilterDialog.lua
+msgid "Select none"
+msgstr "Keine"
+
+#: ../AvailableSourcesListing.lua
+msgid "Multiple languages"
+msgstr "Mehrere Sprachen"
+
+#: ../AvailableSourcesListing.lua
+msgid "Unknown language"
+msgstr "Unbekannte Sprache"
+
+#: ../AvailableSourcesListing.lua
+msgid "Manga"
+msgstr "Manga"
+
+#: ../AvailableSourcesListing.lua
+msgid "Novel"
+msgstr "Roman"
+
+#: ../AvailableSourcesListing.lua
+msgid "Unknown type"
+msgstr "Unbekannter Typ"
+
+#: ../AvailableSourcesListing.lua
+msgid "Types"
+msgstr "Typen"
+
+#: ../AvailableSourcesListing.lua
+msgid "SFW mode"
+msgstr "SFW-Modus"
+
+#: ../AvailableSourcesListing.lua
+msgid "Hide installed"
+msgstr "Installierte ausblenden"
+
+#: ../AvailableSourcesListing.lua
+msgid "Reset filters"
+msgstr "Filter zurücksetzen"
+
+#: ../AvailableSourcesListing.lua
+msgid "Filters"
+msgstr "Filter"
+
+#: ../AvailableSourcesListing.lua
+msgid "Checking library..."
+msgstr "Bibliothek wird geprüft …"
+
+#: ../AvailableSourcesListing.lua
+msgid "Replace"
+msgstr "Ersetzen"
+
+#: ../AvailableSourcesListing.lua
+msgid "%1 of %2 sources"
+msgstr "%1 von %2 Quellen"
+
+#: ../AvailableSourcesListing.lua
+msgid "Your library has %1 entries from this source. Whether they keep working with the new version depends on the repository."
+msgstr "Deine Bibliothek hat %1 Einträge aus dieser Quelle. Ob sie mit der neuen Version weiter funktionieren, hängt vom Repo ab."
+
+#: ../AvailableSourcesListing.lua
+msgid "The number of library entries from this source could not be determined."
+msgstr "Wie viele Bibliothekseinträge aus dieser Quelle stammen, konnte nicht ermittelt werden."
+
+#: ../AvailableSourcesListing.lua
+msgid "Replaces \"%1\" from %2 (version %3)."
+msgstr "Ersetzt „%1“ aus %2 (Version %3)."
+
+#: ../SourceListsListing.lua
+msgid "Change position"
+msgstr "Position ändern"
+
+#: ../SourceListsListing.lua
+msgid "Move to top"
+msgstr "Ganz nach oben"
+
+#: ../SourceListsListing.lua
+msgid "Move to bottom"
+msgstr "Ganz nach unten"
+
+#: ../SourceListsListing.lua
+msgid "Move"
+msgstr "Verschieben"
+
+#: ../SourceListsListing.lua
+msgid "New position (1–%1)"
+msgstr "Neue Position (1–%1)"
+
+#: ../SourceListsListing.lua
+msgid "Please enter a number from 1 to %1."
+msgstr "Bitte eine Zahl von 1 bis %1 eingeben."
+
+#: ../AvailableSourcesListing.lua
+msgid "Install"
+msgstr "Installieren"
+
+#: ../AvailableSourcesListing.lua
+msgid "Update"
+msgstr "Aktualisieren"
+
+#: ../AvailableSourcesListing.lua
+msgid "%1 sources will be installed, %2 of them updates."
+msgstr "%1 Quellen werden installiert, davon %2 Aktualisierungen."
+
+#: ../AvailableSourcesListing.lua
+msgid "Skipped: %1 (already installed from another repository)."
+msgstr "Übersprungen: %1 (schon aus einem anderen Repository installiert)."
+
+#: ../AvailableSourcesListing.lua
+msgid "Skipped: %1 (the same source from a higher repository is installed)."
+msgstr "Übersprungen: %1 (dieselbe Quelle aus einem höheren Repository wird installiert)."
+
+#: ../AvailableSourcesListing.lua
+msgid "%1 packages with several languages: only the languages of the language filter are installed."
+msgstr "%1 Pakete mit mehreren Sprachen: Nur die Sprachen aus dem Sprachfilter werden installiert."
+
+#: ../AvailableSourcesListing.lua
+msgid "%1 packages with several languages: all their languages are installed (no language filter)."
+msgstr "%1 Pakete mit mehreren Sprachen: Alle ihre Sprachen werden installiert (kein Sprachfilter)."
+
+#: ../AvailableSourcesListing.lua
+msgid "Hidden anime sources (not supported): %1."
+msgstr "Ausgeblendete Anime-Quellen (nicht unterstützt): %1."
+
+#: ../AvailableSourcesListing.lua
+msgid "Installing %1 of %2: %3"
+msgstr "Installiere %1 von %2: %3"
+
+#: ../AvailableSourcesListing.lua
+msgid "Tap to cancel."
+msgstr "Tippen zum Abbrechen."
+
+#: ../AvailableSourcesListing.lua
+msgid "language selection required"
+msgstr "Sprachauswahl nötig"
+
+#: ../AvailableSourcesListing.lua
+msgid "%1 (%2 languages)"
+msgstr "%1 (%2 Sprachen)"
+
+#: ../AvailableSourcesListing.lua
+msgid "Installed"
+msgstr "Installiert"
+
+#: ../AvailableSourcesListing.lua
+msgid "Failed"
+msgstr "Fehlgeschlagen"
+
+#: ../AvailableSourcesListing.lua
+msgid "Skipped: no matching language"
+msgstr "Übersprungen: keine passende Sprache"
+
+#: ../AvailableSourcesListing.lua
+msgid "Skipped: already installed from another repository"
+msgstr "Übersprungen: schon aus einem anderen Repository installiert"
+
+#: ../AvailableSourcesListing.lua
+msgid "Skipped: same source from a higher repository"
+msgstr "Übersprungen: dieselbe Quelle aus einem höheren Repository"
+
+#: ../AvailableSourcesListing.lua
+msgid "Install report"
+msgstr "Installationsbericht"
+
+#: ../AvailableSourcesListing.lua
+msgid "Mark all shown (%1)"
+msgstr "Alle angezeigten markieren (%1)"
+
+#: ../AvailableSourcesListing.lua
+msgid "Remove all marks (%1)"
+msgstr "Alle Markierungen aufheben (%1)"
+
+#: ../utils/formatLanguages.lua
+msgid "%1 languages"
+msgstr "%1 Sprachen"
+
+#: ../InstalledSourcesListing.lua
+msgid "Do you want to remove %1 sources?"
+msgstr "Möchtest du %1 Quellen entfernen?"
+
+#: ../InstalledSourcesListing.lua
+msgid "Your library has %1 entries from these sources."
+msgstr "Deine Bibliothek hat %1 Einträge aus diesen Quellen."
+
+#: ../widgets/SourceRow.lua
+msgid "Repository"
+msgstr "Repository"
+
+#: ../InstalledSourcesListing.lua
+msgid "Search this source"
+msgstr "Diese Quelle durchsuchen"
+
+#: ../InstalledSourcesListing.lua
+msgid "Explore source"
+msgstr "Quelle erkunden"
+
+#: ../MangaSearchResults.lua
+msgid "Timed out"
+msgstr "Zeit abgelaufen"
+
+#: ../MangaSearchResults.lua
+msgid "Searching · %1 of %2 sources · %3 errors"
+msgstr "Suche läuft · %1 von %2 Quellen · %3 Fehler"
+
+#: ../MangaSearchResults.lua
+msgid "Done · %1 sources · %2 errors"
+msgstr "Fertig · %1 Quellen · %2 Fehler"
+
+#: ../MangaSearchResults.lua
+msgid "Order: A–Z"
+msgstr "Reihenfolge: A–Z"
+
+#: ../MangaSearchResults.lua
+msgid "Order: arrival"
+msgstr "Reihenfolge: Eingang"
+
+msgid "Order: source score"
+msgstr "Reihenfolge: Punkte der Quelle"
+
+#: ../MangaSearchResults.lua
+msgid "Searching..."
+msgstr "Suche läuft..."
+
+#: ../widgets/SourceRow.lua
+msgid "Score: %1 (from -3 to +3)"
+msgstr "Punkte: %1 (von -3 bis +3)"
+
+#: ../widgets/SourceRow.lua
+msgid "Error -1: the last requests failed; off after 3 error-free requests"
+msgstr "Fehler -1: die letzten Abfragen schlugen fehl; aus nach 3 fehlerfreien Abfragen"
+
+#: ../widgets/SourceRow.lua
+msgid "Timeout -1: a request ran out of time; off after 3 error-free requests"
+msgstr "Timeout -1: eine Abfrage hat zu lange gedauert; aus nach 3 fehlerfreien Abfragen"
+
+#: ../widgets/SourceRow.lua
+msgid "Finds nothing %1: -0.1 per search without results"
+msgstr "Liefert nichts %1: -0,1 pro Suche ohne Treffer"
+
+#: ../widgets/SourceRow.lua
+msgid "Library +2: a manga of this source is in the library"
+msgstr "Bibliothek +2: ein Manga dieser Quelle ist in der Bibliothek"
+
+#: ../widgets/SourceRow.lua
+msgid "Details +1: details opened within 7 days"
+msgstr "Details +1: Details in den letzten 7 Tagen geöffnet"
+
+#: ../widgets/SourceRow.lua
+msgid "Read +1: a chapter read within 7 days"
+msgstr "Gelesen +1: ein Kapitel in den letzten 7 Tagen gelesen"
+
+#: ../widgets/SourceRow.lua
+msgid "Skipped by the search over all sources."
+msgstr "Wird bei der Suche über alle Quellen übersprungen."
+
+#: ../widgets/SourceRow.lua
+msgid "The search over all sources asks the sources with the highest score first."
+msgstr "Die Suche über alle Quellen fragt die Quellen mit den meisten Punkten zuerst."
+
+#: ../MangaSearchResults.lua
+msgid "Wait until the search is done."
+msgstr "Warte, bis die Suche fertig ist."
+
+#: ../MangaSearchResults.lua
+msgid "Search anyway: %1"
+msgstr "Trotzdem suchen: %1"
+
+#: ../MangaSearchResults.lua
+msgid "Skipped"
+msgstr "übersprungen"

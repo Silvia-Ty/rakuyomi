@@ -2,7 +2,8 @@
 use criterion::{black_box, criterion_group, criterion_main, Criterion};
 use pprof::criterion::{Output, PProfProfiler};
 use shared::{
-    database::Database, settings::Settings, source_manager::SourceManager, usecases::search_mangas,
+    database::Database, settings::Settings, source_collection::SourceCollection,
+    source_manager::SourceManager, usecases::search_sources,
 };
 use size::Size;
 use std::sync::Arc;
@@ -37,19 +38,19 @@ pub fn search_mangas_benchmark(c: &mut Criterion) {
             .unwrap();
             let settings = Settings::default();
 
-            search_mangas(
-                source_manager,
+            let sources = source_manager.sources().into_iter().cloned().collect();
+
+            search_sources(
+                sources,
                 &db,
                 &chapter_storage,
                 &settings,
                 CancellationToken::new(),
                 query.clone(),
-                &None,
                 1,
-                60,
+                |_| {},
             )
-            .await
-            .unwrap();
+            .await;
         })
     });
 }

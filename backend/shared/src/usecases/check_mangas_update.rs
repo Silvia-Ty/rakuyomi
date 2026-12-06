@@ -1,3 +1,4 @@
+use crate::log_err::LogErr;
 use std::sync::atomic::Ordering;
 use std::{collections::HashSet, sync::atomic::AtomicBool};
 
@@ -28,7 +29,7 @@ pub async fn check_mangas_update(
     let mangas_library = match db.get_manga_library_and_status().await {
         Ok(v) => v,
         Err(e) => {
-            eprintln!("Failed to get manga library: {}", e);
+            log::warn!("Failed to get manga library: {}", e);
             return;
         }
     };
@@ -37,7 +38,7 @@ pub async fn check_mangas_update(
         if let Err(error) =
             check_manga_update(token, db, chapter_storage, source_manager, &manga, &status).await
         {
-            eprintln!("Warn[{}]: {}", manga.value(), error);
+            log::warn!("Warn[{}]: {}", manga.value(), error);
             continue;
         }
     }
@@ -119,7 +120,7 @@ async fn check_manga_update(
                 } else {
                     db.get_last_check_update_manga(manga)
                         .await
-                        .ok()
+                        .log_ok("reading last update check")
                         .flatten()
                         .map(|t| t.0)
                 };
@@ -127,7 +128,7 @@ async fn check_manga_update(
                 model.forecast_1_from_chapters(&new_chapters, last_check_no_update)
             }
             Err(err) => {
-                eprintln!("{}", err);
+                log::warn!("{}", err);
 
                 None
             }
@@ -138,7 +139,7 @@ async fn check_manga_update(
             .await?;
     }
 
-    let _ = db.insert_notification(manga, &added_chapters).await;
+    db.insert_notification(manga, &added_chapters).await.log_err("saving notification");
 
     Ok(())
 }
@@ -169,12 +170,12 @@ pub async fn run_manga_cron(
         .compare_exchange(false, true, Ordering::SeqCst, Ordering::SeqCst)
         .is_err()
     {
-        println!("Cron already running, skipping this tick");
+        log::info!("Cron already running, skipping this tick");
         tokio::time::sleep(std::time::Duration::from_secs(30)).await;
         return;
     }
 
-    println!("Cron started");
+    log::info!("Cron started");
     let token = &CancellationToken::new();
     let mut last_run: Option<i64> = None;
 
@@ -186,19 +187,19 @@ pub async fn run_manga_cron(
         let mut next_manga = match db.get_next_ts_arima_min(&skip_sources).await {
             Ok(v) => v,
             Err(e) => {
-                eprintln!("Error getting next manga for cron: {}", e);
+                log::warn!("Error getting next manga for cron: {}", e);
                 break;
             }
         };
 
         if next_manga.is_none() {
-            println!("Next manga not found. Re-check all mangas");
+            log::info!("Next manga not found. Re-check all mangas");
 
             check_mangas_update(token, db, chapter_storage, source_manager).await;
             next_manga = match db.get_next_ts_arima_min(&skip_sources).await {
                 Ok(v) => v,
                 Err(e) => {
-                    eprintln!("Error getting next manga for cron (retry): {}", e);
+                    log::warn!("Error getting next manga for cron (retry): {}", e);
                     break;
                 }
             };
@@ -227,7 +228,7 @@ pub async fn run_manga_cron(
         }
 
         if wait_secs > 0 {
-            println!("Cron waiting {wait_secs}s");
+            log::info!("Cron waiting {wait_secs}s");
             tokio::time::sleep(std::time::Duration::from_secs(
                 wait_secs.try_into().unwrap_or(0),
             ))
@@ -239,7 +240,7 @@ pub async fn run_manga_cron(
         let due_mangas = match db.get_due_mangas().await {
             Ok(v) => v,
             Err(e) => {
-                eprintln!("Error getting due mangas: {}", e);
+                log::warn!("Error getting due mangas: {}", e);
                 break;
             }
         };
@@ -259,7 +260,7 @@ pub async fn run_manga_cron(
             )
             .await
             {
-                eprintln!(
+                log::warn!(
                     "[ERROR] check_mangas_update failed for {}: {:?}",
                     manga_id.value(),
                     err

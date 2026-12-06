@@ -169,7 +169,7 @@ async fn test_proxy(
             ok: true,
             message: "Proxy connection successful".to_string(),
         })),
-        Err(e) => Err(AppError::Other(anyhow::anyhow!("proxy test failed: {e}"))),
+        Err(e) => Err(AppError::Other(anyhow::anyhow!("proxy test failed: {e:#}"))),
     }
 }
 

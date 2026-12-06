@@ -21,7 +21,7 @@ pub async fn get_notifications(
                 Err(_) => match path.canonicalize() {
                     Ok(canonical_path) => url::Url::from_file_path(canonical_path).ok(),
                     Err(e) => {
-                        eprintln!("Error canonicalizing path {:?}: {}", path, e);
+                        log::warn!("Error canonicalizing path {:?}: {}", path, e);
                         None
                     }
                 },

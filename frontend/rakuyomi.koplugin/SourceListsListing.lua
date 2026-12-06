@@ -3,6 +3,7 @@ local InputDialog = require("ui/widget/inputdialog")
 local UIManager = require("ui/uimanager")
 local Screen = require("device").screen
 local _ = require("gettext+")
+local T = require("ffi/util").template
 
 local Backend = require("Backend")
 local ErrorDialog = require("ErrorDialog")
@@ -32,11 +33,6 @@ local SOURCE_LIST_TYPE_LABELS = {
 }
 
 function SourceListsListing:init()
-  self.title_bar_left_icon = "plus"
-  self.onLeftButtonTap = function()
-    self:showAddSourceList()
-  end
-
   self.width = Screen:getWidth()
   self.height = Screen:getHeight()
   Menu.init(self)
@@ -84,7 +80,7 @@ function SourceListsListing:generateItemTable(source_lists)
     table.insert(item_table, {
       source_list = source_list,
       index = index,
-      text = source_list.url,
+      text = index .. ". " .. source_list.url,
       post_text = SOURCE_LIST_TYPE_LABELS[source_list.type] or SOURCE_LIST_TYPE_LABELS.aidoku,
     })
   end
@@ -103,33 +99,89 @@ function SourceListsListing:generateEmptyViewItemTable()
   }
 end
 
+--- Tapping a source list asks for its new position. The order decides
+--- which repository wins when several publish the same source id: the
+--- higher one.
 --- @private
 function SourceListsListing:onPrimaryMenuChoice(item)
-  local dialog_context_menu
+  if not item.source_list then
+    return
+  end
+  self:showPositionInput(item)
+end
 
-  dialog_context_menu = ButtonDialog:new {
-    title = item.source_list.url,
+function SourceListsListing:titleButtons()
+  return { left = { { icon = "plus", callback = function() self:showAddSourceList() end } } }
+end
+
+--- Holding a source list opens its options.
+--- @private
+function SourceListsListing:holdMenu(item)
+  if not item.source_list then
+    return nil
+  end
+
+  local count = #(self.settings.source_lists or {})
+  return {
+    title = item.index .. ". " .. item.source_list.url,
+    rows = {
+      {
+        { text = _("Change position"), callback = function() self:showPositionInput(item) end },
+      },
+      {
+        { text = _("Move to top"), enabled = item.index > 1, callback = function() self:moveSourceList(item.index, 1) end },
+        { text = _("Move to bottom"), enabled = item.index < count, callback = function() self:moveSourceList(item.index, count) end },
+      },
+      {
+        { text = _("Remove"), callback = function() self:removeSourceList(item.index) end },
+        { text = _("Cancel"), callback = function() end },
+      },
+    },
+  }
+end
+
+--- Asks for the new position of a source list and moves it there.
+--- @private
+function SourceListsListing:showPositionInput(item)
+  local count = #(self.settings.source_lists or {})
+  local input_dialog
+  input_dialog = InputDialog:new {
+    title = T(_("New position (1–%1)"), count),
+    description = item.index .. ". " .. item.source_list.url,
+    input = tostring(item.index),
+    input_type = "number",
     buttons = {
       {
         {
-          text = _("Remove"),
+          text = _("Cancel"),
+          id = "close",
           callback = function()
-            UIManager:close(dialog_context_menu)
-
-            self:removeSourceList(item.index)
-          end
+            UIManager:close(input_dialog)
+          end,
         },
         {
-          text = _("Cancel"),
+          text = _("Move"),
+          is_enter_default = true,
           callback = function()
-            UIManager:close(dialog_context_menu)
-          end
-        }
-      }
-    }
+            local position = tonumber(input_dialog:getInputText())
+            UIManager:close(input_dialog)
+
+            if not position or position ~= math.floor(position) or position < 1 or position > count then
+              ErrorDialog:show(T(_("Please enter a number from 1 to %1."), count))
+
+              return
+            end
+            if position ~= item.index then
+              self:moveSourceList(item.index, position)
+            end
+          end,
+        },
+      },
+    },
   }
 
-  UIManager:show(dialog_context_menu)
+  UIManager:show(input_dialog)
+  input_dialog:onShowKeyboard()
 end
 
 --- Opens the input dialog to add a new source list.
@@ -245,6 +297,20 @@ end
 --- @param index number
 function SourceListsListing:removeSourceList(index)
   table.remove(self.settings.source_lists, index)
+
+  self:persist()
+end
+
+--- Moves a source list to another position; the lists in between shift by
+--- one. The list order is the repository order for duplicate sources
+--- (higher wins).
+--- @private
+--- @param from number
+--- @param to number
+function SourceListsListing:moveSourceList(from, to)
+  local lists = self.settings.source_lists
+  local moved = table.remove(lists, from)
+  table.insert(lists, to, moved)
 
   self:persist()
 end

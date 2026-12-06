@@ -1,5 +1,6 @@
 #![allow(clippy::too_many_arguments)]
 
+use crate::log_err::LogErr;
 use aidoku::canvas::{Angle, FontWeight, PathOp};
 use anyhow::{bail, Context, Result};
 use font_kit::properties::{Properties, Weight};
@@ -238,14 +239,14 @@ fn fill(
 ) -> Result<i32> {
     let memory = {
         let Some(memory) = get_memory(&mut caller) else {
-            eprintln!("get memory failed");
+            log::warn!("get memory failed");
 
             return Ok(-1);
         };
         memory
     };
     let path = {
-        let Some(path) = read_next::<aidoku::canvas::Path>(&memory, &caller, path_ptr).ok() else {
+        let Some(path) = read_next::<aidoku::canvas::Path>(&memory, &caller, path_ptr).log_ok("reading canvas path") else {
             return Ok(ResultContext::InvalidPath.into());
         };
         path
@@ -278,21 +279,21 @@ fn stroke(
 ) -> Result<i32> {
     let memory = {
         let Some(memory) = get_memory(&mut caller) else {
-            eprintln!("get memory failed");
+            log::warn!("get memory failed");
 
             return Ok(-1);
         };
         memory
     };
     let path = {
-        let Some(path) = read_next::<aidoku::canvas::Path>(&memory, &caller, path_ptr).ok() else {
+        let Some(path) = read_next::<aidoku::canvas::Path>(&memory, &caller, path_ptr).log_ok("reading canvas path") else {
             return Ok(ResultContext::InvalidPath.into());
         };
         path
     };
     let style = {
         let Some(style) =
-            read_next::<aidoku::canvas::StrokeStyle>(&memory, &caller, style_ptr).ok()
+            read_next::<aidoku::canvas::StrokeStyle>(&memory, &caller, style_ptr).log_ok("reading canvas stroke style")
         else {
             return Ok(ResultContext::InvalidStyle.into());
         };

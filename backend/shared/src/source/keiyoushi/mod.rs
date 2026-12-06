@@ -19,6 +19,7 @@
 
 pub mod model;
 
+use crate::log_err::LogErr;
 use std::{
     cell::RefCell,
     collections::HashMap,
@@ -26,7 +27,7 @@ use std::{
     path::{Path, PathBuf},
     rc::Rc,
     sync::{
-        mpsc::{channel, Receiver, Sender},
+        mpsc::{channel, Receiver, RecvTimeoutError, Sender},
         Arc, Mutex,
     },
     thread::JoinHandle,
@@ -96,6 +97,10 @@ pub struct KeiyoushiSource {
     /// restarted when it wedges or dies, like the LNReader/MangaYomi
     /// runtimes. The engine itself never leaves the worker thread.
     worker: Mutex<Option<WorkerHandle>>,
+    /// Workers given up after a timed-out call. Their call keeps running
+    /// (dexvm cannot be interrupted); they end once it returns. Kept so a
+    /// caller can wait for them, see [`KeiyoushiSource::wait_for_stale_workers`].
+    stale_workers: Mutex<Vec<JoinHandle<()>>>,
     /// Runtime usage registry this source reports its VM memory estimate to.
     pub(crate) usage: ResourceRegistry,
 }
@@ -173,6 +178,12 @@ struct WorkerHandle {
 /// How long a single engine call may run before it is aborted.
 const DEFAULT_INVOKE_TIMEOUT: Duration = Duration::from_secs(60);
 
+/// An engine call ran out of time (the worker was given up and restarts
+/// for the next call).
+#[derive(Debug, thiserror::Error)]
+#[error("keiyoushi extension call timed out")]
+pub struct InvokeTimedOut;
+
 /// The result of booting an extension APK once: the manifest package id,
 /// the sources it bundles and the preference definitions it materialises.
 #[derive(Serialize, Deserialize, Debug, Clone)]
@@ -245,7 +256,7 @@ fn boot_engine(
     let bytes = fs::read(apk_path)
         .with_context(|| format!("failed to read extension file {}", apk_path.display()))?;
     let mut ext =
-        Keiyoushi::new(&bytes).map_err(|e| anyhow!("failed to boot keiyoushi extension: {e}"))?;
+        Keiyoushi::new(&bytes).map_err(|e| anyhow!("failed to boot keiyoushi extension: {e:#}"))?;
 
     let client = crate::tls::blocking_client_builder()
         .timeout(HTTP_TIMEOUT)
@@ -263,7 +274,7 @@ fn boot_engine(
     let sources = ext.sources().map_err(|e| {
         anyhow!(
             "keiyoushi extension has no sources: {}",
-            ext.describe_error(&e)
+            describe_error(&mut ext, &e)
         )
     })?;
     let source = *sources.get(source_index).ok_or_else(|| {
@@ -301,7 +312,7 @@ fn boot_engine(
     let prefs_file = ext.preference_file(&source).map_err(|e| {
         anyhow!(
             "keiyoushi: failed to resolve source preference file: {}",
-            ext.describe_error(&e)
+            describe_error(&mut ext, &e)
         )
     })?;
     ext.seed_preferences(&prefs_file, &preferences);
@@ -488,12 +499,7 @@ fn handle_request(
                 |ext, src, c: &dexvm::keiyoushi::Chapter| ext.pages(src, c),
                 &chapter,
             );
-            if std::env::var("DEXVM_TRACE").is_ok() {
-                eprintln!(
-                    "DEXVM_TRACE keiyoushi get_page_list: raw={}",
-                    pages.as_ref().map_or(0, |p| p.len())
-                );
-            }
+            log::debug!("keiyoushi get_page_list: raw={}", pages.as_ref().map_or(0, |p| p.len()));
             pages.map(|pages| {
                 // The decrypt grants stashed during this parse survive in the
                 // persistent VM, so image fetches of this chapter skip the
@@ -537,7 +543,7 @@ fn handle_request(
     result.map_err(|e| {
         format!(
             "keiyoushi extension call failed: {}",
-            engine.ext.describe_error(&e)
+            describe_error(&mut engine.ext, &e)
         )
     })
 }
@@ -681,6 +687,7 @@ impl KeiyoushiSource {
                 source_index: index,
                 settings,
                 worker: Mutex::new(None),
+                stale_workers: Mutex::new(Vec::new()),
                 usage: ResourceRegistry::default(),
             });
         }
@@ -691,7 +698,20 @@ impl KeiyoushiSource {
     /// the worker on demand. Blocks until the worker replies or the call
     /// times out; a wedged worker is restarted for the next call.
     fn invoke(&self, kind: RequestKind) -> Result<KeiyoushiReply> {
+        self.invoke_within(kind, DEFAULT_INVOKE_TIMEOUT, 2)
+    }
+
+    /// Like [`invoke`](Self::invoke), with the given time limit per attempt
+    /// and number of attempts on timeout. Fails with [`InvokeTimedOut`]
+    /// when the last attempt timed out.
+    fn invoke_within(
+        &self,
+        kind: RequestKind,
+        limit: Duration,
+        timeout_attempts: u32,
+    ) -> Result<KeiyoushiReply> {
         let mut attempts = 0;
+        let mut timeouts = 0;
         loop {
             let reply_rx = {
                 let mut worker = self.worker.lock().unwrap_or_else(|e| e.into_inner());
@@ -722,20 +742,52 @@ impl KeiyoushiSource {
                 reply_rx
             };
 
-            match reply_rx.recv_timeout(DEFAULT_INVOKE_TIMEOUT) {
+            match reply_rx.recv_timeout(limit) {
                 Ok(result) => return result.map_err(anyhow::Error::msg),
-                Err(_) => {
+                Err(RecvTimeoutError::Disconnected) => {
+                    // The worker thread died while handling this call (a
+                    // panic, written to the log by the panic hook). Drop it
+                    // so the next call starts a fresh one; retrying this
+                    // call would only crash the same way.
+                    let mut worker = self.worker.lock().unwrap_or_else(|e| e.into_inner());
+                    *worker = None;
+                    bail!("keiyoushi extension crashed");
+                }
+                Err(RecvTimeoutError::Timeout) => {
                     // The worker is stuck (e.g. a dexvm bug or a pathological
                     // extension). Restart it so the next call works.
                     log::warn!("keiyoushi extension call timed out; restarting the worker");
                     let mut worker = self.worker.lock().unwrap_or_else(|e| e.into_inner());
-                    *worker = None;
-                    attempts += 1;
-                    if attempts >= 2 {
-                        bail!("keiyoushi extension call timed out twice");
+                    if let Some(stale) = worker.take() {
+                        // Dropping the sender lets the thread end after the
+                        // running call; keep the handle to wait for that.
+                        drop(stale.tx);
+                        self.stale_workers
+                            .lock()
+                            .unwrap_or_else(|e| e.into_inner())
+                            .push(stale.thread);
+                    }
+                    timeouts += 1;
+                    if timeouts >= timeout_attempts {
+                        return Err(InvokeTimedOut.into());
                     }
                 }
             }
+        }
+    }
+
+    /// Blocks until every worker given up after a timeout has really ended.
+    /// The search holds its keiyoushi slot until then, so wedged engines
+    /// never pile up beyond the slot limit.
+    pub fn wait_for_stale_workers(&self) {
+        let stale = std::mem::take(
+            &mut *self
+                .stale_workers
+                .lock()
+                .unwrap_or_else(|e| e.into_inner()),
+        );
+        for thread in stale {
+            let _ = thread.join();
         }
     }
 
@@ -787,8 +839,20 @@ impl KeiyoushiSource {
         query: String,
         page: i32,
     ) -> Result<(Vec<Manga>, bool)> {
+        self.search_mangas_within(query, page, DEFAULT_INVOKE_TIMEOUT, 2)
+    }
+
+    /// `search_mangas` with the given time limit and a single attempt, for
+    /// the search over all sources (see `usecases::search_sources`).
+    pub fn search_mangas_within(
+        &self,
+        query: String,
+        page: i32,
+        limit: Duration,
+        timeout_attempts: u32,
+    ) -> Result<(Vec<Manga>, bool)> {
         let query = query.trim().to_string();
-        match self.invoke(RequestKind::Search { query, page })? {
+        match self.invoke_within(RequestKind::Search { query, page }, limit, timeout_attempts)? {
             KeiyoushiReply::Mangas { mangas, has_next } => Ok((mangas, has_next)),
             _ => unreachable!("search request must reply with mangas"),
         }
@@ -1008,7 +1072,7 @@ fn manga_to_aidoku(manga: Manga) -> aidoku::Manga {
 fn probe_apk(bytes: &[u8]) -> Result<ApkProbe> {
     // No shared-preferences path is set, so the boot stays read-only and
     // preferences remain in memory.
-    let mut ext = Keiyoushi::new(bytes).map_err(|e| anyhow!("failed to boot extension: {e}"))?;
+    let mut ext = Keiyoushi::new(bytes).map_err(|e| anyhow!("failed to boot extension: {e:#}"))?;
     let manifest = ext.manifest();
     let package_id = manifest
         .as_ref()
@@ -1068,17 +1132,11 @@ where
 {
     match coro(ext, src, arg.clone()) {
         Ok(result) => {
-            if std::env::var("DEXVM_TRACE").is_ok() {
-                eprintln!("DEXVM_TRACE call_fallback {coro_name}: coro Ok");
-            }
+            log::debug!("keiyoushi call_fallback {coro_name}: coro Ok");
             Ok(result)
         }
         Err(JvmError::Resolution(message)) if message.contains(coro_name) => {
-            if std::env::var("DEXVM_TRACE").is_ok() {
-                eprintln!(
-                    "DEXVM_TRACE call_fallback {coro_name}: coro failed ({message}) -> classic"
-                );
-            }
+            log::debug!("keiyoushi call_fallback {coro_name}: coro failed ({message}) -> classic");
             classic(ext, src, arg)
         }
         Err(other) => Err(other),
@@ -1175,7 +1233,7 @@ fn execute_request(
                     )
                 })
                 .collect();
-            let body = response.bytes().ok().map(|bytes| bytes.to_vec());
+            let body = response.bytes().log_ok("reading response").map(|bytes| bytes.to_vec());
             HttpResp {
                 code,
                 message,
@@ -1860,4 +1918,42 @@ mod tests {
             );
         }
     }
+}
+
+/// The error as dexvm describes it, followed by the cause chain of an
+/// uncaught Java exception (`Throwable.getCause()`), which dexvm leaves out.
+fn describe_error(ext: &mut Keiyoushi, e: &JvmError) -> String {
+    let mut text = ext.describe_error(e);
+    let JvmError::Uncaught(first) = e else {
+        return text;
+    };
+    let vm = ext.ctx().vm();
+    let mut seen = vec![*first];
+    let mut current = *first;
+    while let Some(dexvm::vm::object::Native::Throwable {
+        cause: JValue::Obj(cause),
+        ..
+    }) = vm.payload_of(JValue::Obj(current))
+    {
+        // Java marks "no cause" with the throwable itself.
+        if seen.contains(&cause) {
+            break;
+        }
+        let class = vm
+            .arena
+            .objects
+            .get(cause as usize)
+            .map(|o| vm.class_desc_str(o.class))
+            .unwrap_or_default();
+        let message = match vm.payload_of(JValue::Obj(cause)) {
+            Some(dexvm::vm::object::Native::Throwable { message, .. }) => {
+                message.unwrap_or_default()
+            }
+            _ => String::new(),
+        };
+        text.push_str(&format!("\ncaused by {class}: {message}"));
+        seen.push(cause);
+        current = cause;
+    }
+    text
 }

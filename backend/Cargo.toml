@@ -19,7 +19,9 @@ incremental = true
 opt-level = 3
 lto = "fat"
 codegen-units = 1
-panic = "abort"
+# "unwind": a panic in one source (e.g. inside dexvm) only fails that call
+# instead of killing the whole server.
+panic = "unwind"
 
 [patch.crates-io]
 tiff = { git = "https://github.com/image-rs/image-tiff", version = "0.11.3" }

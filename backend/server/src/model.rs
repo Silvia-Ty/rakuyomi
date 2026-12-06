@@ -2,8 +2,9 @@ use serde::Serialize;
 
 use shared::{
     chapter_storage::ChapterStorage,
+    languages::{self, SourceLanguages},
     model::{
-        Chapter as DomainChapter, Manga as DomainManga,
+        Chapter as DomainChapter, ContentType, Manga as DomainManga,
         SourceInformation as DomainSourceInformation,
     },
     source::model::MangaViewer,
@@ -46,6 +47,33 @@ pub struct SourceInformation {
     version: serde_json::Value,
     languages: Vec<String>,
     source_of_source: Option<String>,
+}
+
+/// A source of the catalog, with the filter categories its language
+/// values sort it into (see `shared::languages::categorize`).
+#[derive(Serialize)]
+pub struct AvailableSourceInformation {
+    #[serde(flatten)]
+    information: SourceInformation,
+    language_categories: SourceLanguages,
+    /// `manga`, `novel` or `unknown`.
+    content_type: ContentType,
+    /// Whether the catalog marks the source as certainly NSFW.
+    nsfw: bool,
+}
+
+impl From<DomainSourceInformation> for AvailableSourceInformation {
+    fn from(value: DomainSourceInformation) -> Self {
+        let language_categories = languages::categorize(&value.languages);
+        let content_type = value.content_type;
+        let nsfw = value.nsfw;
+        Self {
+            information: value.into(),
+            language_categories,
+            content_type,
+            nsfw,
+        }
+    }
 }
 
 impl From<DomainSourceInformation> for SourceInformation {

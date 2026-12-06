@@ -1,3 +1,4 @@
+use shared::log_err::LogErr;
 use std::collections::HashMap;
 use std::fs;
 use std::io::Write;
@@ -67,6 +68,26 @@ pub fn init_logging() {
     }
 
     log::set_max_level(max_level);
+
+    // With `panic = "unwind"` a panic only ends the task or thread it
+    // happened in. Write it to the log, where it would otherwise be lost.
+    std::panic::set_hook(Box::new(|info| {
+        let location = info
+            .location()
+            .map(|l| format!("{}:{}", l.file(), l.line()))
+            .unwrap_or_default();
+        let payload = info.payload();
+        let message = payload
+            .downcast_ref::<&str>()
+            .map(|s| s.to_string())
+            .or_else(|| payload.downcast_ref::<String>().cloned())
+            .unwrap_or_default();
+        let thread = std::thread::current();
+        log::error!(
+            "panic in thread {} at {location}: {message}",
+            thread.name().unwrap_or("?")
+        );
+    }));
 }
 
 fn parse_log_level(rust_log: &str) -> LevelFilter {
@@ -265,7 +286,7 @@ pub async fn build_state(home_path: PathBuf) -> Result<State> {
 
     if settings.ram_storage_enabled {
         // Clean up old files on startup
-        let _ = chapter_storage.clean_tmpfs().await;
+        chapter_storage.clean_tmpfs().await.log_err("cleaning tmpfs");
         if let Err(e) = chapter_storage.enable_ram(settings.ram_storage_size_mb) {
             let hint = crate::error::setcap_hint();
             let msg = format!("RAM storage unavailable at startup: {e:#}{hint}");

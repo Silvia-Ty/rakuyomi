@@ -386,14 +386,14 @@ fn register_globals(
     globals.set("btoa", Function::new(ctx.clone(), host_btoa))?;
 
     ctx.eval::<(), _>(LIBS_JS)
-        .map_err(|e| anyhow!("failed to evaluate libs.js: {}", e))?;
+        .map_err(|e| anyhow!("failed to evaluate libs.js: {:#}", e))?;
 
     let load_plugin: Function = globals
         .get("__rakuyomiLoadPlugin")
         .context("missing __rakuyomiLoadPlugin")?;
     load_plugin
         .call::<_, bool>(())
-        .map_err(|e| anyhow!("plugin load failed: {}", e))?;
+        .map_err(|e| anyhow!("plugin load failed: {:#}", e))?;
     Ok(())
 }
 

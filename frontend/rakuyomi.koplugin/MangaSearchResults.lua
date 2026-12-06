@@ -1,4 +1,3 @@
-local ButtonDialog = require("ui/widget/buttondialog")
 local UIManager = require("ui/uimanager")
 local Screen = require("device").screen
 local InfoMessage = require("ui/widget/infomessage")
@@ -9,14 +8,15 @@ local T = require("ffi/util").template
 
 local Backend = require("Backend")
 local ErrorDialog = require("ErrorDialog")
-local Menu = require("widgets/Menu")
 local MenuCustom = require("patch/MenuCustom")
-local MenuItem = require("MenuItem")
 local MenuItemCover = require("patch/MenuItemCover")
 local MenuItemGrid = require("patch/MenuItemGrid")
-local Size = require("ui/size")
+local ListMenuItem = require("widgets/ListMenuItem")
+local RefreshTimer = require("widgets/RefreshTimer")
+local HoldMenu = require("widgets/HoldMenu")
 local LoadingDialog = require("LoadingDialog")
 local ChapterListing = require("ChapterListing")
+local SearchJob = require("jobs/SearchJob")
 local Testing = require("testing")
 local Icons = require("Icons")
 local MangaInfoWidget = require("MangaInfoWidget")
@@ -24,6 +24,22 @@ local calcLastReadText = require("utils/calcLastReadText")
 local Trapper = require("ui/trapper")
 local format_languages = require("utils/formatLanguages")
 
+--- How often a running search is asked for new hits (and the list redrawn).
+local REFRESH_INTERVAL_SECONDS = 2.5
+
+local formatSearchErrors
+
+--- The orders of the sort button, in the order it switches through them.
+local SORT_MODES = {
+  arrival = { glyph = Icons.FA_SORT_ARRIVAL, next = "score", text = function() return _("Order: arrival") end },
+  score = { glyph = Icons.FA_SORT_SCORE, next = "az", text = function() return _("Order: source score") end },
+  az = { glyph = Icons.FA_SORT_ALPHA, next = "arrival", text = function() return _("Order: A–Z") end },
+}
+
+--- The results of a search, shown while the search is still running: hits
+--- are appended in the order they arrive, the title shows the progress.
+--- Closing the list (back) cancels and deletes the search; opening a hit
+--- does not, the list comes back with the search still running.
 --- @class MangaSearchResults: { [any]: any }
 --- @field results Manga[]
 --- @field on_return_callback fun(): nil
@@ -34,42 +50,195 @@ local MangaSearchResults = MenuCustom:extend {
   title = _("Search results..."),
   with_context_menu = true,
 
-  -- list of mangas
+  -- list of mangas, in arrival order
   results = nil,
   -- callback to be called when pressing the back button
   on_return_callback = nil,
-  -- pagination
+  -- the search
   search_text = nil,
   exclude = nil,
+  only = nil,
   result_page = 1,
-  has_next_page = false,
+  --- @type SearchJob|nil
+  job = nil,
+  --- @type SearchProgress|nil the last progress of `job`
+  progress = nil,
+  -- errors of the searches before `job` ("Load more")
+  prior_errors = nil,
+  -- sources skipped by the searches before `job` and not searched since
+  prior_skipped = nil,
+  -- order of the shown results, only when finished: "arrival", "score"
+  -- (score of the source, best first) or "az"
+  sort_mode = "arrival",
+  -- the source scores of the "score" order, by source id
+  source_scores = nil,
 }
 
 function MangaSearchResults:init()
-  local results = self.results or {}
-  self.title = self.source_name or self.title
+  self.results = self.results or {}
+  self.prior_errors = self.prior_errors or {}
+  self.prior_skipped = self.prior_skipped or {}
   local settings_response = Backend.getSettings()
   self.search_view_mode = (settings_response.type ~= 'ERROR' and settings_response.body.search_view_mode) or "base"
-  self.pending_cover_pages = self.pending_cover_pages or {
-    [1] = self.search_view_mode == "base" and #results > 0 or nil,
-  }
-
-  self.title_bar_left_icon = "column.two"
-  self.onLeftButtonTap = function()
-    self:cycleViewMode()
-  end
 
   self.width = Screen:getWidth()
   self.height = Screen:getHeight()
   local page = self.page
-  Menu.init(self)
+  MenuCustom.init(self)
   self.page = page
 
   -- see `ChapterListing` for an explanation on this
-  -- FIXME we could refactor this into a single class
   self.paths = { 0 }
-  self.results = results
   self:updateItems()
+
+  self.refresh_timer = RefreshTimer:new {
+    interval_s = REFRESH_INTERVAL_SECONDS,
+    on_tick = function() return self:onRefreshTick() end,
+  }
+  if self:isRunning() then
+    self.refresh_timer:start()
+  end
+end
+
+--- @private
+function MangaSearchResults:isRunning()
+  return self.job ~= nil and (self.progress == nil or self.progress.state == 'RUNNING')
+end
+
+--- @private
+function MangaSearchResults:isFinished()
+  return self.job ~= nil and not self:isRunning()
+end
+
+--- All errors of this search, "Load more" included.
+--- @private
+--- @return SearchError[]
+function MangaSearchResults:allErrors()
+  local errors = {}
+  for __, err in ipairs(self.prior_errors) do table.insert(errors, err) end
+  for __, err in ipairs(self.progress and self.progress.errors or {}) do table.insert(errors, err) end
+  return errors
+end
+
+--- All sources the search skipped and that were not searched since.
+--- @private
+--- @return SourceInformation[]
+function MangaSearchResults:allSkipped()
+  local skipped = {}
+  for __, source in ipairs(self.prior_skipped) do table.insert(skipped, source) end
+  for __, source in ipairs(self.progress and self.progress.skipped or {}) do table.insert(skipped, source) end
+  return skipped
+end
+
+--- Fetches the new hits; returns false (stops the timer) once the search
+--- is no longer running. A failed poll is retried on the next tick.
+--- @private
+function MangaSearchResults:onRefreshTick()
+  if not self.job then return false end
+  local progress, new_mangas = self.job:fetch()
+  if progress == nil then
+    return true
+  end
+  self.progress = progress
+  for __, manga in ipairs(new_mangas) do
+    table.insert(self.results, manga)
+  end
+  self:refreshTitleBar()
+  self:updateItems()
+  if not self:isRunning() then
+    Testing:emitEvent("manga_search_results_shown")
+    return false
+  end
+  return true
+end
+
+--- Starts a search and shows its results at once.
+--- @private
+--- @return boolean ok
+function MangaSearchResults:startJob(page, only)
+  local job, message = SearchJob:new(self.search_text, page, self.exclude, only)
+  if not job then
+    ErrorDialog:show(message)
+    return false
+  end
+  self.job = job
+  self.progress = nil
+  self.result_page = page
+  self.sort_mode = "arrival"
+  return true
+end
+
+--- Starts the same search again from page 1 (the view mode decides
+--- whether covers are fetched).
+--- @private
+function MangaSearchResults:restartSearch()
+  if not self.search_text then return end
+  self.refresh_timer:stop()
+  self.results = {}
+  self.prior_errors = {}
+  self.prior_skipped = {}
+  if self:startJob(1, self.only) then
+    self.refresh_timer:start()
+  end
+  self:refreshTitleBar()
+  self:updateItems()
+end
+
+--- Searches further sources and appends their hits; the errors and skipped
+--- sources so far stay listed (but `searched_id`, which is searched now).
+--- @private
+--- @param page number
+--- @param only string[]
+--- @param searched_id string|nil
+function MangaSearchResults:continueSearch(page, only, searched_id)
+  local errors = self:allErrors()
+  local skipped = {}
+  for __, source in ipairs(self:allSkipped()) do
+    if source.id ~= searched_id then table.insert(skipped, source) end
+  end
+  self.refresh_timer:stop()
+  if self:startJob(page, only) then
+    self.prior_errors = errors
+    self.prior_skipped = skipped
+    self.refresh_timer:start()
+  end
+  self:refreshTitleBar()
+  self:updateItems()
+end
+
+--- Searches the sources that have another page and appends their hits.
+--- @private
+function MangaSearchResults:loadMore()
+  if not self:isFinished() or #self.progress.more_sources == 0 then return end
+  self:continueSearch(self.result_page + 1, self.progress.more_sources)
+end
+
+--- Searches a skipped source anyway and appends its hits.
+--- @private
+--- @param source SourceInformation
+function MangaSearchResults:searchSkipped(source)
+  if self:isRunning() then
+    UIManager:show(InfoMessage:new { text = _("Wait until the search is done."), timeout = 2 })
+    return
+  end
+  self:continueSearch(1, { source.id }, source.id)
+end
+
+--- The errors and skipped sources: each skipped source can be searched
+--- anyway by tapping it.
+--- @private
+function MangaSearchResults:showErrors()
+  local rows = {}
+  for __, source in ipairs(self:allSkipped()) do
+    table.insert(rows, { {
+      text = T(_("Search anyway: %1"), source.name),
+      callback = function() self:searchSkipped(source) end,
+    } })
+  end
+  HoldMenu.show {
+    title = formatSearchErrors(self:allErrors(), self:allSkipped()),
+    rows = rows,
+  }
 end
 
 function MangaSearchResults:cycleViewMode()
@@ -93,115 +262,114 @@ function MangaSearchResults:cycleViewMode()
     return
   end
 
+  local had_covers = self.search_view_mode ~= "base"
   self.search_view_mode = next_mode
-  self:updateItems()
   Testing:emitEvent("search_view_mode_changed", { mode = next_mode })
-  if next_mode ~= "base" and next(self.pending_cover_pages) and self.search_text and NetworkMgr:isConnected() then
-    Trapper:wrap(function() self:loadMissingCovers() end)
-  end
-end
-
---- The search endpoint does not download covers in list mode. Reuse it in
---- the new mode and merge only cover paths into the current result set.
-function MangaSearchResults:loadMissingCovers()
-  local covers = {}
-  local error_message
-  for page = 1, self.result_page do
-    if self.pending_cover_pages[page] then
-      local cancel_id = Backend.createCancelId()
-      local response, cancelled = LoadingDialog:showAndRun(
-        _("Loading covers..."),
-        function() return Backend.searchMangas(cancel_id, self.search_text, self.exclude, page) end,
-        function() Backend.cancel(cancel_id) end
-      )
-      if cancelled then break end
-      if response.type == 'ERROR' then
-        error_message = response.message
-        break
-      end
-
-      for __, manga in ipairs(response.body[1]) do
-        if manga.manga_cover and manga.manga_cover:match("^file://") then
-          local source_id = manga.source.id
-          covers[source_id] = covers[source_id] or {}
-          covers[source_id][manga.id] = manga.manga_cover
-        end
-      end
-      if #response.body[2] == 0 then
-        self.pending_cover_pages[page] = nil
-      end
-    end
-  end
-
-  if next(covers) then
-    for __, manga in ipairs(self.results) do
-      local source_covers = covers[manga.source.id]
-      manga.manga_cover = source_covers and source_covers[manga.id] or manga.manga_cover
-    end
+  -- The list mode does not fetch covers: search again to get them.
+  if not had_covers and next_mode ~= "base" and NetworkMgr:isConnected() then
+    self:restartSearch()
+  else
     self:updateItems()
-  end
-  if error_message then
-    ErrorDialog:show(error_message)
   end
 end
 
 function MangaSearchResults:_recalculateDimen(flag)
-  if self.search_view_mode ~= "base" then
-    MenuCustom._recalculateDimen(self, flag)
-    self.page = math.min(self.page, self.page_num)
-  else
-    Menu._recalculateDimen(self, flag)
-    -- Use the native menu's leading widget slot and reserve its width before
-    -- KOReader lays out the title and the existing source and status text.
-    local size = math.max(1, math.min(Screen:scaleBySize(40), self.item_dimen.h - 2 * self.linesize))
-    self.state_w = size + Size.span.horizontal_small
-    local first = (self.page - 1) * self.perpage + 1
-    for i = first, math.min(first + self.perpage - 1, #self.item_table) do
-      local item = self.item_table[i]
-      if item.info_callback then
-        item.state = MenuItem.newActionButton(Icons.INFO, size, self.show_parent, item.info_callback)
-      end
-    end
-  end
+  MenuCustom._recalculateDimen(self, flag)
+  self.page = math.min(self.page, self.page_num)
 end
 
+--- Back: cancels and deletes the search.
 function MangaSearchResults:onClose()
+  if self.job then
+    self.job:delete()
+    self.job = nil
+  end
   UIManager:close(self)
   if self.on_return_callback then
     self.on_return_callback()
   end
 end
 
+function MangaSearchResults:onCloseWidget()
+  self.refresh_timer:stop()
+end
+
 --- Updates the menu item contents with the manga information
 --- @private
 function MangaSearchResults:updateItems()
-  self.item_table = self:generateItemTableFromSearchResults(self.results)
-
-  if #self.item_table > 0 then
-    self.multilines_show_more_text = false
-    self.single_line = true
-    self.items_per_page = nil
-  else
-    self.multilines_show_more_text = true
-    self.single_line = false
-    self.items_per_page = 1
-  end
+  self.item_table = self:generateItemTableFromSearchResults(self:shownResults())
 
   local mode = self.search_view_mode
-  local MenuItemChoice = MenuItemCover
+  local MenuItemChoice = ListMenuItem
   if mode == "grid" then
     MenuItemChoice = MenuItemGrid
     self.grid_columns = G_reader_settings:readSetting("rakuyomi_grid_columns") or 3
   else
     self.grid_columns = nil
+    if mode == "cover" then
+      MenuItemChoice = MenuItemCover
+    end
   end
 
-  if mode ~= "base" then
-    self.state_w = nil
-    MenuCustom.updateItems(self, MenuItemChoice)
-  else
-    Menu.updateItems(self)
+  MenuCustom.updateItems(self, MenuItemChoice)
+end
+
+--- Switches to the next order of the sort button. The "score" order reads
+--- the scores as they are now, so a source that failed after the search
+--- already counts.
+--- @private
+function MangaSearchResults:cycleSortMode()
+  local next_mode = SORT_MODES[self.sort_mode].next
+  if next_mode == "score" then
+    local response = Backend.getSourceScores()
+    if response.type == 'ERROR' then
+      ErrorDialog:show(response.message)
+      return
+    end
+    self.source_scores = response.body
   end
+  self.sort_mode = next_mode
+  UIManager:show(InfoMessage:new {
+    text = SORT_MODES[next_mode].text(),
+    timeout = 1,
+  })
+  self:refreshTitleBar()
+  self:updateItems()
+end
+
+--- The results in the order chosen with the sort button.
+--- @private
+--- @return Manga[]
+function MangaSearchResults:shownResults()
+  if self.sort_mode == "arrival" then
+    return self.results
+  end
+  -- table.sort is not stable: equal keys keep their arrival order by index.
+  local entries = {}
+  for i, manga in ipairs(self.results) do entries[i] = { manga = manga, index = i } end
+  local less
+  if self.sort_mode == "score" then
+    local scores = self.source_scores or {}
+    local function scoreOf(manga)
+      local score = scores[manga.source.id]
+      return score and score.score or 0
+    end
+    less = function(a, b)
+      local sa, sb = scoreOf(a.manga), scoreOf(b.manga)
+      if sa ~= sb then return sa > sb end
+      return a.index < b.index
+    end
+  else
+    less = function(a, b)
+      local ta, tb = (a.manga.title or ""):lower(), (b.manga.title or ""):lower()
+      if ta ~= tb then return ta < tb end
+      return a.index < b.index
+    end
+  end
+  table.sort(entries, less)
+  local sorted = {}
+  for i, entry in ipairs(entries) do sorted[i] = entry.manga end
+  return sorted
 end
 
 --- Generates the item table for displaying the search results.
@@ -210,6 +378,7 @@ end
 --- @return table
 function MangaSearchResults:generateItemTableFromSearchResults(results)
   local item_table = {}
+  local is_base = self.search_view_mode == "base"
   local is_cover = self.search_view_mode == "cover"
 
   for __, manga in ipairs(results) do
@@ -238,27 +407,17 @@ function MangaSearchResults:generateItemTableFromSearchResults(results)
       manga = manga,
       text = manga.title,
       source_text = source_text,
-      post_text = is_cover and mandatory or source_text,
-      manga_cover = self.search_view_mode ~= "base" and manga.manga_cover or nil,
+      second_text = is_base and source_text or nil,
+      post_text = is_cover and mandatory or (not is_base and source_text or nil),
+      manga_cover = not is_base and manga.manga_cover or nil,
       mandatory = is_cover and Icons.FA_ELLIPSIS_VERTICAL or mandatory,
       info_callback = function() self:showMangaDetails(manga) end,
     })
   end
 
-  if self.has_next_page then
-    table.insert(item_table, {
-      text = "(" .. _("Next page") .. " " .. (self.result_page + 1) .. ")",
-      manga = {
-        callback = function()
-          self:loadNextPage()
-        end,
-      },
-      bold = true
-    })
-  end
-  if #item_table == 0 and self.source_name then
+  if #item_table == 0 then
     item_table[1] = {
-      text = _("No titles found."),
+      text = self:isRunning() and _("Searching...") or _("No titles found."),
       dim = true,
       select_enabled = false,
     }
@@ -275,148 +434,69 @@ function MangaSearchResults:onReturn()
 end
 
 --- @param errors SearchError[]
-local function formatSearchErrors(errors)
-  if not errors or #errors == 0 then
+--- @param skipped SourceInformation[]
+function formatSearchErrors(errors, skipped)
+  if #errors == 0 and #skipped == 0 then
     return _("No errors")
   end
 
-  local max_items = 5
   local lines = {}
-
-  for i = 1, math.min(#errors, max_items) do
-    local err = errors[i]
-    table.insert(lines, string.format(
-      "%s | %s",
-      err.source_id,
-      err.reason
-    ))
+  for __, err in ipairs(errors) do
+    local reason = err.reason
+    if reason == "timeout" then
+      reason = _("Timed out")
+    end
+    table.insert(lines, (err.source_name or err.source_id) .. " | " .. reason)
   end
-
-  if #errors > max_items then
-    table.insert(lines, string.format(_("… and %d more errors"), #errors - max_items))
+  for __, source in ipairs(skipped) do
+    table.insert(lines, source.name .. " | " .. _("Skipped"))
   end
 
   return table.concat(lines, "\n")
 end
 
-local function searchMessage(search_text, source_name)
-  if search_text == "" then
-    return source_name and T(_("Exploring %1..."), source_name) or _("Exploring sources...")
+--- @private
+function MangaSearchResults:titleText()
+  local prefix = self.source_name and (self.source_name .. " · ") or ""
+  if not self.job then
+    return prefix .. self.title
   end
-  return _("Searching for") .. " \"" .. search_text .. "\""
+  local progress = self.progress or { done = 0, total = 0 }
+  local errors = #self:allErrors()
+  if self:isRunning() then
+    return prefix .. T(_("Searching · %1 of %2 sources · %3 errors"), progress.done, progress.total, errors)
+  end
+  return prefix .. T(_("Done · %1 sources · %2 errors"), progress.total, errors)
 end
 
---- Searches for mangas and shows the results.
+--- Searches for mangas and shows the results at once; the hits come in
+--- while the list is shown.
 --- @param search_text string The text to be searched for.
 --- @param exclude string[]|nil
 --- @param onReturnCallback any
 --- @param source_name string|nil
+--- @param only string[]|nil Only search these sources (searched even when they do not work).
 --- @return boolean
-function MangaSearchResults:searchAndShow(search_text, exclude, onReturnCallback, source_name)
-  local cancel_id = Backend.createCancelId()
-  local response, cancelled = LoadingDialog:showAndRun(
-    searchMessage(search_text, source_name),
-    function() return Backend.searchMangas(cancel_id, search_text, exclude) end,
-    function()
-      Backend.cancel(cancel_id)
-      local cancelledMessage = InfoMessage:new {
-        text = _("Search cancelled."),
-      }
-      UIManager:show(cancelledMessage)
-    end
-  )
-
-  if cancelled then
+function MangaSearchResults:searchAndShow(search_text, exclude, onReturnCallback, source_name, only)
+  local job, message = SearchJob:new(search_text, 1, exclude, only)
+  if not job then
+    ErrorDialog:show(message)
     return false
   end
-
-  if response.type == 'ERROR' then
-    ErrorDialog:show(response.message)
-
-    return false
-  end
-
-  local results = response.body[1]
-  local has_next_page = response.body[3] == true
 
   local ui = MangaSearchResults:new {
-    results = results,
+    job = job,
     search_text = search_text,
     source_name = source_name,
     exclude = exclude,
+    only = only,
     result_page = 1,
-    has_next_page = has_next_page,
     on_return_callback = onReturnCallback,
     covers_fullscreen = true, -- hint for UIManager:_repaint()
-    page = self.page
   }
-  ui.on_return_callback = onReturnCallback
   UIManager:show(ui)
-  if #response.body[2] > 0 then
-    UIManager:show(InfoMessage:new {
-      text = formatSearchErrors(response.body[2])
-    })
-  end
-
-
-  Testing:emitEvent("manga_search_results_shown")
 
   return true
-end
-
---- Loads the next page of search results.
---- @private
-function MangaSearchResults:loadNextPage()
-  Trapper:wrap(function()
-    local search_text = self.search_text
-    if not search_text then
-      return
-    end
-
-    local cancel_id = Backend.createCancelId()
-    local next_page = self.result_page + 1
-    local response, cancelled = LoadingDialog:showAndRun(
-      searchMessage(search_text, self.source_name),
-      function() return Backend.searchMangas(cancel_id, search_text, self.exclude, next_page) end,
-      function()
-        Backend.cancel(cancel_id)
-
-        local cancelledMessage = InfoMessage:new {
-          text = _("Search cancelled."),
-        }
-        UIManager:show(cancelledMessage)
-      end
-    )
-
-    if cancelled then
-      return
-    end
-
-    if response.type == 'ERROR' then
-      ErrorDialog:show(response.message)
-      return
-    end
-
-    local results = response.body[1]
-    self.has_next_page = response.body[3] == true
-
-    for __, manga in ipairs(results) do
-      table.insert(self.results, manga)
-    end
-    if self.search_view_mode == "base" and #results > 0 then
-      self.pending_cover_pages[next_page] = true
-    end
-    self.result_page = next_page
-    self:updateItems()
-
-    if #response.body[2] > 0 then
-      UIManager:show(InfoMessage:new {
-        text = formatSearchErrors(response.body[2])
-      })
-    end
-
-    Testing:emitEvent("manga_search_results_shown")
-  end)
 end
 
 function MangaSearchResults:showMangaDetails(manga)
@@ -430,15 +510,13 @@ function MangaSearchResults:onMenuSelect(item, pos)
     -- Grid tiles have their own context button. All remaining space opens chapters.
     return self:onPrimaryMenuChoice(item)
   end
-  return Menu.onMenuSelect(self, item, pos)
+  return MenuCustom.onMenuSelect(self, item, pos)
 end
 
+--- Opens a hit; the search keeps running and the list comes back with it.
 --- @private
 function MangaSearchResults:onPrimaryMenuChoice(item)
-  if item.manga and item.manga.callback then
-    item.manga.callback()
-    return
-  end
+  if not item.manga then return end
 
   Trapper:wrap(function()
     --- @type Manga
@@ -447,17 +525,21 @@ function MangaSearchResults:onPrimaryMenuChoice(item)
     local onReturnCallback = function()
       local ui = MangaSearchResults:new {
         results = self.results,
+        job = self.job,
+        progress = self.progress,
+        prior_errors = self.prior_errors,
+        prior_skipped = self.prior_skipped,
+        sort_mode = self.sort_mode,
+        source_scores = self.source_scores,
         search_text = self.search_text,
         source_name = self.source_name,
         exclude = self.exclude,
+        only = self.only,
         result_page = self.result_page,
-        has_next_page = self.has_next_page,
-        pending_cover_pages = self.pending_cover_pages,
         on_return_callback = self.on_return_callback,
         covers_fullscreen = true, -- hint for UIManager:_repaint()
         page = self.page
       }
-      ui.on_return_callback = self.on_return_callback
       UIManager:show(ui)
     end
 
@@ -468,18 +550,39 @@ function MangaSearchResults:onPrimaryMenuChoice(item)
 end
 
 --- @private
-function MangaSearchResults:onContextMenuChoice(item)
-  if not item.manga then return end
-  if item.manga.callback then
-    item.manga.callback()
-    return
-  end
+function MangaSearchResults:titleButtons()
+  local finished = self:isFinished()
+  local errors = self:allErrors()
+  local more = finished and #self.progress.more_sources > 0
+  return {
+    left = {
+      { icon = "column.two", callback = function() self:cycleViewMode() end },
+      {
+        glyph = SORT_MODES[self.sort_mode].glyph,
+        enabled = finished,
+        callback = function() self:cycleSortMode() end,
+      },
+    },
+    right = {
+      { glyph = Icons.FA_ANGLES_DOWN, enabled = more, callback = function() self:loadMore() end },
+      {
+        glyph = Icons.FA_WARNING,
+        count = #errors + #self:allSkipped(),
+        enabled = #errors + #self:allSkipped() > 0,
+        callback = function() self:showErrors() end,
+      },
+    },
+  }
+end
+
+--- @private
+function MangaSearchResults:holdMenu(item)
+  if not item.manga then return nil end
 
   --- @type Manga
   local manga = item.manga
 
-  local dialog
-  local buttons = {
+  local rows = {
     {
       {
         text_func = function()
@@ -490,8 +593,6 @@ function MangaSearchResults:onContextMenuChoice(item)
           return Icons.FA_BELL .. " " .. _("Add to Library")
         end,
         callback = function()
-          UIManager:close(dialog)
-
           Trapper:wrap(function()
             --- @type ErrorResponse
             local err
@@ -552,7 +653,6 @@ function MangaSearchResults:onContextMenuChoice(item)
       {
         text = Icons.FA_PLUS .. " " .. _("Add to Playlist"),
         callback = function()
-          UIManager:close(dialog)
           addToPlaylist(manga)
         end
       }
@@ -561,18 +661,12 @@ function MangaSearchResults:onContextMenuChoice(item)
       {
         text = Icons.INFO .. " " .. _("Details"),
         callback = function()
-          UIManager:close(dialog)
           self:showMangaDetails(manga)
         end
       }
     },
   }
-
-  dialog = ButtonDialog:new {
-    buttons = buttons,
-  }
-
-  UIManager:show(dialog)
+  return { rows = rows }
 end
 
 return MangaSearchResults

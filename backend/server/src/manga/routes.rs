@@ -1,3 +1,4 @@
+use shared::log_err::LogErr;
 use std::collections::HashMap;
 use std::sync::{Arc, LazyLock};
 use std::time::Duration;
@@ -41,7 +42,6 @@ pub fn routes() -> Router<State> {
             "/{source_id}/handle-source-notification/{key}",
             post(handle_source_notification),
         )
-        .route("/mangas", get(get_mangas))
         .route("/cancel-request", post(post_cancel_request))
         .route(
             "/mangas/{source_id}/{manga_id}/add-to-library",
@@ -224,7 +224,7 @@ async fn delete_file(
 ) -> Result<Json<()>, AppError> {
     let chapter_storage = chapter_storage.lock().await;
 
-    let _ = chapter_storage.delete_filename(filename, false).await;
+    chapter_storage.delete_filename(filename, false).await.log_err("deleting file");
 
     Ok(Json(()))
 }
@@ -240,7 +240,7 @@ async fn delete_files(
     let chapter_storage = chapter_storage.lock().await;
 
     for filename in filenames {
-        let _ = chapter_storage.delete_filename(filename, false).await;
+        chapter_storage.delete_filename(filename, false).await.log_err("deleting file");
     }
 
     Ok(Json(()))
@@ -302,69 +302,6 @@ struct FileSummary {
     filenames: Vec<String>,
     total_size: u64,
     total_text: String,
-}
-
-#[derive(Deserialize)]
-struct GetMangasQuery {
-    cancel_id: Option<usize>,
-    exclude: Option<String>,
-    q: String,
-    page: Option<i32>,
-}
-
-async fn get_mangas(
-    StateExtractor(State {
-        database,
-        source_manager,
-        cancel_token_store,
-        chapter_storage,
-        settings,
-        ..
-    }): StateExtractor<State>,
-    Query(GetMangasQuery {
-        cancel_id,
-        exclude,
-        q,
-        page,
-    }): Query<GetMangasQuery>,
-) -> Result<Json<(Vec<Manga>, Vec<usecases::search_mangas::SearchError>, bool)>, AppError> {
-    let chapter_storage = chapter_storage.lock().await;
-    let settings = settings.lock().await;
-    let source_manager = source_manager.lock().await;
-    let token = create_token(cancel_token_store, cancel_id).await;
-
-    let exclude = exclude.map(|v| {
-        v.split(",")
-            .map(|x| x.trim().to_string())
-            .collect::<Vec<_>>()
-    });
-
-    let page = page.unwrap_or(1).max(1);
-
-    let (mut mangas, errors, has_next_page) =
-        cancel_after(&token.0, Duration::from_secs(59), |token| {
-            usecases::search_mangas(
-                &*source_manager,
-                &database,
-                &chapter_storage,
-                &settings,
-                token,
-                q,
-                &exclude,
-                page,
-                30,
-            )
-        })
-        .await
-        .map_err(AppError::from_search_mangas_error)?;
-
-    if settings.search_view_mode != shared::settings::SearchViewMode::Base {
-        resolve_manga_covers(&mut mangas, &chapter_storage);
-    }
-
-    let results = mangas.into_iter().map(Manga::from).collect();
-
-    Ok(Json((results, errors, has_next_page)))
 }
 
 async fn post_cancel_request(
@@ -579,6 +516,14 @@ async fn get_cached_manga_details(
     Query(GetCheckMangasUpdate { cancel_id }): Query<GetCheckMangasUpdate>,
 ) -> Result<Json<(shared::source::model::Manga, f64)>, AppError> {
     let manga_id = MangaId::from(params);
+
+    // Only the details page asks for this: the source is in use.
+    if let Err(e) = database
+        .mark_source_details_opened(manga_id.source_id().value())
+        .await
+    {
+        log::warn!("failed to remember opened details: {e:#}");
+    }
 
     let chapter_storage = &*chapter_storage.lock().await;
 
@@ -940,7 +885,7 @@ async fn link_tracking_binding(
     // Automatically pull progress from the newly linked service.
     let mut settings = settings.lock().await;
     let chapter_storage = chapter_storage.lock().await;
-    let _ = usecases::sync_manga_tracking(
+    usecases::sync_manga_tracking(
         &database,
         &chapter_storage,
         &mut settings,
@@ -948,8 +893,8 @@ async fn link_tracking_binding(
         Some(candidate.service),
         TrackingSyncDirection::Pull,
     )
-    .await;
-    let _ = settings.save_to_file(&settings_path);
+    .await.log_err("syncing manga tracking");
+    settings.save_to_file(&settings_path).log_err("saving settings");
 
     Ok(Json(()))
 }
@@ -1100,7 +1045,7 @@ fn spawn_tracking_sync_after_local_update(
                 manga_id.value()
             );
         } else {
-            let _ = settings.save_to_file(&settings_path);
+            settings.save_to_file(&settings_path).log_err("saving settings");
         }
 
         let mut map = tokens.lock().await;

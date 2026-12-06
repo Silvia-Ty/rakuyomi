@@ -1,3 +1,4 @@
+use crate::log_err::LogErr;
 use std::collections::{BTreeMap, HashMap};
 use std::path::Path;
 use std::sync::{OnceLock, RwLock};
@@ -481,7 +482,7 @@ pub fn save_cookies_to_disk() {
     let Some(Ok(store)) = global_cookie_store().map(|s| s.read()) else {
         return;
     };
-    let _ = store.save_to_file(Path::new(path));
+    store.save_to_file(Path::new(path)).log_err("saving cookie store");
 }
 
 pub fn get_sync_hash() -> Option<String> {

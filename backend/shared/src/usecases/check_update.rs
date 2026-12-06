@@ -1,3 +1,4 @@
+use crate::log_err::LogErr;
 use std::time::Duration;
 
 use anyhow::Context;
@@ -56,7 +57,7 @@ async fn check_bridge_update(bridge_version: &str) -> Option<BridgeUpdate> {
     let current = Version::parse(bridge_version.trim().trim_start_matches('v')).ok()?;
     let release = fetch_latest_release("Silvia-Ty/rakuyomi_bridge")
         .await
-        .ok()?;
+        .log_ok("fetching latest release")?;
     let latest = Version::parse(release.tag_name.trim_start_matches('v')).ok()?;
 
     (latest > current).then(|| BridgeUpdate {

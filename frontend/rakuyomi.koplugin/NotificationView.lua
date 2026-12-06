@@ -44,23 +44,6 @@ local NotificationView = MenuCustom:extend {
 function NotificationView:init()
   self.mangas = self.mangas or {}
 
-  self.title_bar_left_icon = "appbar.pokeball"
-  self.onLeftButtonTap = function()
-    local response = Backend.clearNotifications()
-    if response.type == 'ERROR' then
-      ErrorDialog:show(response.message)
-
-      return
-    end
-
-    UIManager:show(InfoMessage:new {
-      text = _("Cleared all notifications!")
-    })
-
-    self.notifications = {}
-    self:updateItems()
-  end
-
   self.width = Screen:getWidth()
   self.height = Screen:getHeight()
 
@@ -70,6 +53,27 @@ function NotificationView:init()
   self.page = page
 
   -- self:updateItems()
+end
+
+function NotificationView:titleButtons()
+  return { left = { { icon = "appbar.pokeball", callback = function() self:clearNotifications() end } } }
+end
+
+--- @private
+function NotificationView:clearNotifications()
+  local response = Backend.clearNotifications()
+  if response.type == 'ERROR' then
+    ErrorDialog:show(response.message)
+
+    return
+  end
+
+  UIManager:show(InfoMessage:new {
+    text = _("Cleared all notifications!")
+  })
+
+  self.notifications = {}
+  self:updateItems()
 end
 
 --- @param select_number number|nil

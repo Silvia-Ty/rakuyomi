@@ -1,29 +1,32 @@
 local UIManager = require("ui/uimanager")
-local ButtonDialog = require("ui/widget/buttondialog")
 local ConfirmBox = require("ui/widget/confirmbox")
 local InputDialog = require("ui/widget/inputdialog")
 local Screen = require("device").screen
 local Trapper = require("ui/trapper")
+local logger = require("logger")
+local T = require("ffi/util").template
 local _ = require("gettext+")
 
 local AvailableSourcesListing = require("AvailableSourcesListing")
 local Backend = require("Backend")
-local Menu = require("widgets/Menu")
+local Icons = require("Icons")
+local ListMarking = require("widgets/ListMarking")
+local ListMenuItem = require("widgets/ListMenuItem")
 local MangaSearchResults = require("MangaSearchResults")
+local MenuCustom = require("patch/MenuCustom")
 local ErrorDialog = require("ErrorDialog")
+local SourceRow = require("widgets/SourceRow")
 local SourceSettings = require("SourceSettings")
 local Testing = require("testing")
-local format_languages = require("utils/formatLanguages")
 
 --- @class InstalledSourcesListing: { [any]: any }
 --- @field installed_sources SourceInformation[]
 --- @field on_return_callback fun(): nil
-local InstalledSourcesListing = Menu:extend {
+local InstalledSourcesListing = MenuCustom:extend {
   name = "installed_sources_listing",
   is_enable_shortcut = false,
   is_popout = false,
   title = _("Installed sources"),
-  with_context_menu = true,
 
   installed_sources = nil,
   -- callback to be called when pressing the back button
@@ -32,22 +35,17 @@ local InstalledSourcesListing = Menu:extend {
 
 function InstalledSourcesListing:init()
   self.installed_sources = self.installed_sources or {}
-  self.title_bar_left_icon = "plus"
-  self.onLeftButtonTap = function()
-    self:openAvailableSourcesListing()
-  end
+  self.marked = {}
 
   self.width = Screen:getWidth()
   self.height = Screen:getHeight()
   local page = self.page
-  Menu.init(self)
+  MenuCustom.init(self)
   self.page = page
 
   -- see `ChapterListing` for an explanation on this
   -- FIXME we could refactor this into a single class
   self.paths = { 0 }
-
-  -- self:updateItems()
 end
 
 function InstalledSourcesListing:onClose()
@@ -57,115 +55,71 @@ function InstalledSourcesListing:onClose()
   end
 end
 
---- Updates the menu item contents with the sources information
---- @private
-function InstalledSourcesListing:updateItems()
-  if #self.installed_sources > 0 then
-    self.item_table = self:generateItemTableFromInstalledSources(self.installed_sources)
-    self.multilines_show_more_text = false
-    self.items_per_page = nil
-    self.single_line = true
-  else
-    self.item_table = self:generateEmptyViewItemTable()
-    self.multilines_show_more_text = true
-    self.items_per_page = 1
-    self.single_line = false
-  end
-
-  Menu.updateItems(self)
-end
-
---- Generates the item table for displaying the search results.
---- @private
---- @param installed_sources SourceInformation[]
---- @return table
-function InstalledSourcesListing:generateItemTableFromInstalledSources(installed_sources)
-  local item_table = {}
-  for __,source_information in ipairs(installed_sources) do
-    local languages_text = format_languages(source_information.languages)
-    local post_text = source_information.source_of_source and string.sub(source_information.source_of_source, 0, 6) .. "..." or
-        _("Unknown")
-    if languages_text then
-      post_text = languages_text .. " · " .. post_text
-    end
-
-    table.insert(item_table, {
-      source_information = source_information,
-      text = source_information.name .. " (" .. _("version") .. " " .. tostring(source_information.version) .. ")",
-      post_text = post_text,
-    })
-  end
-
-  return item_table
-end
-
---- @private
-function InstalledSourcesListing:generateEmptyViewItemTable()
+function InstalledSourcesListing:titleButtons()
+  local right = ListMarking.buttons(self)
   return {
-    {
-      text =
-          _("No installed sources found") .. ". " .. _("Try installing some by tapping") ..
-          _("the top-left button to list the available sources."),
-      dim = true,
-      select_enabled = false,
-    }
+    left = { { icon = "plus", callback = function() self:openAvailableSourcesListing() end } },
+    right = right,
   }
 end
 
---- @private
-function InstalledSourcesListing:onPrimaryMenuChoice(item)
-  --- @type SourceInformation
-  local source_information = item.source_information
-
-  local on_return_callback = function()
-    self:fetchAndShow(self.on_return_callback)
-  end
-
-  SourceSettings:fetchAndShow(source_information.id, on_return_callback)
-
-  UIManager:close(self)
+function InstalledSourcesListing:markKey(item)
+  return item.source_information and item.source_information.id or nil
 end
 
---- @private
-function InstalledSourcesListing:onContextMenuChoice(item)
-  --- @type SourceInformation
-  local source_information = item.source_information
-  if not source_information then return end
+function InstalledSourcesListing:markAction()
+  return { glyph = Icons.FA_TRASH, callback = function() self:removeMarkedSources() end }
+end
 
-  local dialog
-  dialog = ButtonDialog:new {
-    title = source_information.name,
-    buttons = {
-      {
-        {
-          text = _("Search this source"),
-          callback = function()
-            UIManager:close(dialog)
-            self:showSourceSearch(source_information)
-          end,
-        },
-      },
-      {
-        {
-          text = _("Explore source"),
-          callback = function()
-            UIManager:close(dialog)
-            self:searchSource(source_information, "")
-          end,
-        },
-      },
-      {
-        {
-          text = _("Remove"),
-          callback = function()
-            UIManager:close(dialog)
-            self:confirmRemoveSource(source_information)
-          end,
-        },
-      },
+function InstalledSourcesListing:holdMenu(item)
+  --- @type SourceInformation
+  local source = item.source_information
+  if not source then return nil end
+  return {
+    title = SourceRow.details(source, nil, self:scoreOf(source)),
+    rows = {
+      { { text = _("Settings"), callback = function() self:openSourceSettings(source) end } },
+      { { text = _("Search this source"), callback = function() self:showSourceSearch(source) end } },
+      { { text = _("Explore source"), callback = function() self:searchSource(source, "") end } },
+      { { text = _("Remove"), callback = function() self:removeSources({ source }) end } },
     },
   }
-  UIManager:show(dialog)
+end
+
+--- The score of a source; one nothing is known about has 0.
+--- @return SourceScore
+function InstalledSourcesListing:scoreOf(source)
+  return (self.scores or {})[source.id] or { score = 0, empty = 0 }
+end
+
+--- Updates the menu item contents with the sources information
+--- @private
+function InstalledSourcesListing:updateItems(select_number, no_recalculate_dimen)
+  if #self.installed_sources > 0 then
+    self.item_table = {}
+    for __, source in ipairs(self.installed_sources) do
+      table.insert(self.item_table, SourceRow.item(source, Icons.FA_CHECK, self:scoreOf(source)))
+    end
+  else
+    self.item_table = {
+      {
+        text = _("No installed sources found") .. ". " .. _("Try installing some by tapping") ..
+            _("the top-left button to list the available sources."),
+        dim = true,
+        select_enabled = false,
+      }
+    }
+  end
+
+  MenuCustom.updateItems(self, ListMenuItem, select_number, no_recalculate_dimen)
+end
+
+--- @private
+function InstalledSourcesListing:openSourceSettings(source)
+  SourceSettings:fetchAndShow(source.id, function()
+    self:fetchAndShow(self.on_return_callback)
+  end)
+  UIManager:close(self)
 end
 
 function InstalledSourcesListing:showSourceSearch(source)
@@ -197,42 +151,66 @@ function InstalledSourcesListing:showSourceSearch(source)
 end
 
 function InstalledSourcesListing:searchSource(source, query)
-  local exclude = {}
-  for __, installed_source in ipairs(self.installed_sources) do
-    if installed_source.id ~= source.id then
-      exclude[#exclude + 1] = installed_source.id
-    end
-  end
-
   Trapper:wrap(function()
-    MangaSearchResults:searchAndShow(query, exclude, nil, source.name or source.id)
+    MangaSearchResults:searchAndShow(query, nil, nil, source.name or source.id, { source.id })
   end)
 end
 
-function InstalledSourcesListing:confirmRemoveSource(source_information)
+--- @private
+function InstalledSourcesListing:removeMarkedSources()
+  local sources = {}
+  for __, source in ipairs(self.installed_sources) do
+    if self.marked[source.id] then
+      sources[#sources + 1] = source
+    end
+  end
+  self:removeSources(sources)
+end
+
+--- Removes sources after a confirmation that names how many library
+--- entries come from them.
+--- @private
+--- @param sources SourceInformation[]
+function InstalledSourcesListing:removeSources(sources)
+  if #sources == 0 then return end
+  local ids = {}
+  for __, source in ipairs(sources) do ids[#ids + 1] = source.id end
+
+  local text
+  if #sources == 1 then
+    text = _("Do you want to remove the") .. " \"" .. sources[1].name .. "\" " .. _("source?")
+  else
+    text = T(_("Do you want to remove %1 sources?"), #sources)
+  end
+  local entries = SourceRow.libraryEntries(ids)
+  if entries then
+    text = text .. "\n\n" .. T(_("Your library has %1 entries from these sources."), entries)
+  end
+
   UIManager:show(ConfirmBox:new {
-    text = _("Do you want to remove the") .. " \"" .. source_information.name .. "\" " .. _("source?"),
+    text = text,
     ok_text = _("Remove"),
     ok_callback = function()
-      local response = Backend.uninstallSource(source_information.id)
-
-      if response.type == 'ERROR' then
-        ErrorDialog:show(response.message)
-
-        return
+      local failed = {}
+      for __, source in ipairs(sources) do
+        local response = Backend.uninstallSource(source.id)
+        if response.type == 'ERROR' then
+          logger.warn("rakuyomi: removing source failed", source.id, response.message)
+          failed[#failed + 1] = source.name .. ": " .. response.message
+        end
       end
+      ListMarking.unmark(self, ids)
 
       local response_s = Backend.listInstalledSources()
-
-      if response_s.type == 'ERROR' then
-        ErrorDialog:show(response_s.message)
-
-        return
+      if response_s.type == 'SUCCESS' then
+        self.installed_sources = response_s.body
       end
-
-      self.installed_sources = response_s.body
-
+      self:refreshTitleBar()
       self:updateItems()
+
+      if #failed > 0 then
+        ErrorDialog:show(table.concat(failed, "\n"))
+      end
     end
   })
 end
@@ -268,9 +246,13 @@ function InstalledSourcesListing:fetchAndShow(onReturnCallback)
   end
 
   local installed_sources = response.body
+  -- Without scores the list still works, every source then shows 0.
+  local scores_response = Backend.getSourceScores()
+  local scores = scores_response.type == 'SUCCESS' and scores_response.body or {}
 
   local ui = InstalledSourcesListing:new {
     installed_sources = installed_sources,
+    scores = scores,
     on_return_callback = onReturnCallback,
     covers_fullscreen = true, -- hint for UIManager:_repaint()
     page = self.page

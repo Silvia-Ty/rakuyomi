@@ -1,3 +1,4 @@
+use crate::log_err::LogErr;
 use anyhow::Context;
 use futures_util::StreamExt;
 use log::{error, info, warn};
@@ -98,9 +99,9 @@ fn cleanup_tmp() -> anyhow::Result<()> {
         if let Some(name) = path.file_name().and_then(|n| n.to_str()) {
             if name.starts_with("rakuyomi") {
                 if path.is_dir() {
-                    let _ = std::fs::remove_dir_all(&path);
+                    std::fs::remove_dir_all(&path).log_err("removing update folder");
                 } else {
-                    let _ = std::fs::remove_file(&path);
+                    std::fs::remove_file(&path).log_err("removing update file");
                 }
             }
         }

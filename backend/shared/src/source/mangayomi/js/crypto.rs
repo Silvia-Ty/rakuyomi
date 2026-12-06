@@ -107,7 +107,7 @@ pub fn decrypt_aes_gcm(encrypted: &str, key_hex: &str, iv_hex: &str, tag_hex: &s
             Nonce::try_from(&iv_bytes[..]).map_err(|_| anyhow!("invalid AES-GCM nonce length"))?;
         let plain = cipher
             .decrypt(&nonce, data.as_ref())
-            .map_err(|e| anyhow!("aes-gcm decrypt failed: {e}"))?;
+            .map_err(|e| anyhow!("aes-gcm decrypt failed: {e:#}"))?;
         Ok::<String, anyhow::Error>(String::from_utf8_lossy(&plain).into_owned())
     })();
     result.unwrap_or_else(|_| encrypted.to_string())

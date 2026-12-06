@@ -1,3 +1,4 @@
+use crate::log_err::LogErr;
 use std::{
     collections::{BTreeSet, HashMap},
     fs,
@@ -98,12 +99,12 @@ impl SourceManager {
         {
             // Probe failed: remove the plugin and metadata files to avoid
             // leaving a partially installed source on disk.
-            let _ = fs::remove_file(&target_path);
+            fs::remove_file(&target_path).log_err("removing source file");
             if let Ok(meta_path) = crate::source::BlockingSource::meta_source_path(&target_path) {
-                let _ = fs::remove_file(&meta_path);
+                fs::remove_file(&meta_path).log_err("removing source metadata");
             }
             let probe_path = self.lnreader_probe_path(id);
-            let _ = fs::remove_file(&probe_path);
+            fs::remove_file(&probe_path).log_err("removing probe file");
             return Err(e);
         }
         self.sources_by_id.insert(id.clone(), source);
@@ -177,13 +178,13 @@ impl SourceManager {
         {
             // Probe failed: remove the extension, metadata, and meta files to
             // avoid leaving a partially installed source on disk.
-            let _ = fs::remove_file(&target_path);
-            let _ = fs::remove_file(target_path.with_extension("json"));
+            fs::remove_file(&target_path).log_err("removing source file");
+            fs::remove_file(target_path.with_extension("json")).log_err("removing source json");
             if let Ok(meta_path) = crate::source::BlockingSource::meta_source_path(&target_path) {
-                let _ = fs::remove_file(&meta_path);
+                fs::remove_file(&meta_path).log_err("removing source metadata");
             }
             let probe_path = self.mangayomi_probe_path(id);
-            let _ = fs::remove_file(&probe_path);
+            fs::remove_file(&probe_path).log_err("removing probe file");
             return Err(e);
         }
         self.sources_by_id.insert(id.clone(), source);

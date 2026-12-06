@@ -7,12 +7,15 @@ pub mod cookie_store;
 /// The aidoku-rs types used across the source API.
 pub use aidoku;
 pub mod database;
+pub mod languages;
+pub mod log_err;
 pub mod model;
 pub mod resource_usage;
 pub mod settings;
 pub mod source;
 pub mod source_collection;
 pub mod source_manager;
+pub mod source_score;
 pub mod tls;
 pub mod tracking;
 pub(crate) mod unscrable_image;

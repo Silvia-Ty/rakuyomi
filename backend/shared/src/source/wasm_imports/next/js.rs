@@ -32,6 +32,13 @@ pub fn register_js_imports(linker: &mut Linker<WasmStore>) -> Result<()> {
 
 type FFIResult = Result<i32>;
 
+/// The error of a host function this build does not provide; the source
+/// still gets -1 (`MissingResult`), the caller gets the reason.
+#[cfg(feature = "all")]
+fn not_supported(function: &str) -> anyhow::Error {
+    anyhow::anyhow!("von rakuyomi nicht unterstützt: Web-Ansicht (js.{function})")
+}
+
 enum ResultContext {
     // Success,
     #[allow(clippy::enum_variant_names)]
@@ -80,9 +87,9 @@ fn context_eval(mut caller: Caller<'_, WasmStore>, ctx_id: i32, src: Option<Stri
         return Ok(ResultContext::InvalidString.into());
     };
 
-    let Ok(result_string) = context.eval(&src) else {
-        return Ok(ResultContext::MissingResult.into());
-    };
+    let result_string = context
+        .eval(&src)
+        .map_err(|e| anyhow::anyhow!("js.context_eval failed: {e:#}"))?;
 
     Ok(store.store_std_value(Value::String(result_string).into(), None) as i32)
 }
@@ -107,9 +114,9 @@ fn context_get(mut caller: Caller<'_, WasmStore>, ctx_id: i32, name: Option<Stri
         return Ok(ResultContext::InvalidString.into());
     };
 
-    let Ok(result_string) = context.get_global(&name) else {
-        return Ok(ResultContext::MissingResult.into());
-    };
+    let result_string = context
+        .get_global(&name)
+        .map_err(|e| anyhow::anyhow!("js.context_get {name} failed: {e:#}"))?;
 
     Ok(store.store_std_value(Value::String(result_string).into(), None) as i32)
 }
@@ -124,7 +131,7 @@ fn webview_create(mut caller: Caller<'_, WasmStore>) -> FFIResult {
     }
 
     #[cfg(feature = "all")]
-    Ok(-1)
+    Err(not_supported("webview_create"))
 }
 #[aidoku_wasm_function]
 fn webview_set_rule_list(
@@ -152,7 +159,7 @@ fn webview_set_rule_list(
     }
 
     #[cfg(feature = "all")]
-    Ok(-1)
+    Err(not_supported("webview_set_rule_list"))
 }
 #[aidoku_wasm_function]
 fn webview_load(
@@ -170,7 +177,7 @@ fn webview_load(
     }
 
     #[cfg(feature = "all")]
-    Ok(-1)
+    Err(not_supported("webview_load"))
 }
 #[aidoku_wasm_function]
 fn webview_load_html(
@@ -196,7 +203,7 @@ fn webview_load_html(
     }
 
     #[cfg(feature = "all")]
-    Ok(-1)
+    Err(not_supported("webview_load_html"))
 }
 #[aidoku_wasm_function]
 fn webview_wait_for_load(mut caller: Caller<'_, WasmStore>, webview_ptr: i32) -> FFIResult {
@@ -216,7 +223,7 @@ fn webview_wait_for_load(mut caller: Caller<'_, WasmStore>, webview_ptr: i32) ->
     }
 
     #[cfg(feature = "all")]
-    Ok(-1)
+    Err(not_supported("webview_wait_for_load"))
 }
 #[aidoku_wasm_function]
 fn webview_eval(
@@ -243,7 +250,7 @@ fn webview_eval(
     }
 
     #[cfg(feature = "all")]
-    Ok(-1)
+    Err(not_supported("webview_eval"))
 }
 #[aidoku_wasm_function]
 fn webview_eval_async(
@@ -283,5 +290,5 @@ fn webview_add_user_script(
     }
 
     #[cfg(feature = "all")]
-    Ok(-1)
+    Err(not_supported("webview_add_user_script"))
 }

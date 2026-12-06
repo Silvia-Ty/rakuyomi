@@ -1,4 +1,3 @@
-local ButtonDialog = require("ui/widget/buttondialog")
 local InputDialog = require("ui/widget/inputdialog")
 local UIManager = require("ui/uimanager")
 local Screen = require("device").screen
@@ -24,11 +23,6 @@ local LanguagesListing = Menu:extend {
 }
 
 function LanguagesListing:init()
-  self.title_bar_left_icon = "plus"
-  self.onLeftButtonTap = function()
-    self:showAddLanguage()
-  end
-
   self.width = Screen:getWidth()
   self.height = Screen:getHeight()
   Menu.init(self)
@@ -94,32 +88,23 @@ function LanguagesListing:generateEmptyViewItemTable()
 end
 
 --- @private
-function LanguagesListing:onPrimaryMenuChoice(item)
-  local dialog_context_menu
+function LanguagesListing:titleButtons()
+  return { left = { { icon = "plus", callback = function() self:showAddLanguage() end } } }
+end
 
-  dialog_context_menu = ButtonDialog:new {
+--- Tapping or holding a language opens its menu.
+--- @private
+function LanguagesListing:holdMenu(item)
+  if not item.language then return nil end
+  return {
     title = item.language,
-    buttons = {
+    rows = {
       {
-        {
-          text = _("Remove"),
-          callback = function()
-            UIManager:close(dialog_context_menu)
-
-            self:removeLanguage(item.index)
-          end
-        },
-        {
-          text = _("Cancel"),
-          callback = function()
-            UIManager:close(dialog_context_menu)
-          end
-        }
-      }
-    }
+        { text = _("Remove"), callback = function() self:removeLanguage(item.index) end },
+        { text = _("Cancel"), callback = function() end },
+      },
+    },
   }
-
-  UIManager:show(dialog_context_menu)
 end
 
 --- Opens the input dialog to add a new language code.

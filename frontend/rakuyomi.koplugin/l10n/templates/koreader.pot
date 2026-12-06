@@ -2015,3 +2015,207 @@ msgstr ""
 #: ../Settings.lua
 msgid "Open Rakuyomi when KOReader starts"
 msgstr ""
+
+#: ../LanguageFilterDialog.lua
+msgid "Search languages"
+msgstr ""
+
+#: ../LanguageFilterDialog.lua
+msgid "Select all"
+msgstr ""
+
+#: ../LanguageFilterDialog.lua
+msgid "Select none"
+msgstr ""
+
+#: ../AvailableSourcesListing.lua
+msgid "Multiple languages"
+msgstr ""
+
+#: ../AvailableSourcesListing.lua
+msgid "Unknown language"
+msgstr ""
+
+#: ../AvailableSourcesListing.lua
+msgid "Manga"
+msgstr ""
+
+#: ../AvailableSourcesListing.lua
+msgid "Novel"
+msgstr ""
+
+#: ../AvailableSourcesListing.lua
+msgid "Unknown type"
+msgstr ""
+
+#: ../AvailableSourcesListing.lua
+msgid "Types"
+msgstr ""
+
+#: ../AvailableSourcesListing.lua
+msgid "SFW mode"
+msgstr ""
+
+#: ../AvailableSourcesListing.lua
+msgid "Hide installed"
+msgstr ""
+
+#: ../AvailableSourcesListing.lua
+msgid "Reset filters"
+msgstr ""
+
+#: ../AvailableSourcesListing.lua
+msgid "Filters"
+msgstr ""
+
+#: ../AvailableSourcesListing.lua
+msgid "Checking library..."
+msgstr ""
+
+#: ../AvailableSourcesListing.lua
+msgid "Replace"
+msgstr ""
+
+#: ../AvailableSourcesListing.lua
+msgid "%1 of %2 sources"
+msgstr ""
+
+#: ../AvailableSourcesListing.lua
+msgid "Your library has %1 entries from this source. Whether they keep working with the new version depends on the repository."
+msgstr ""
+
+#: ../AvailableSourcesListing.lua
+msgid "The number of library entries from this source could not be determined."
+msgstr ""
+
+#: ../AvailableSourcesListing.lua
+msgid "Replaces \"%1\" from %2 (version %3)."
+msgstr ""
+
+#: ../SourceListsListing.lua
+msgid "Change position"
+msgstr ""
+
+#: ../SourceListsListing.lua
+msgid "Move to top"
+msgstr ""
+
+#: ../SourceListsListing.lua
+msgid "Move to bottom"
+msgstr ""
+
+#: ../SourceListsListing.lua
+msgid "Move"
+msgstr ""
+
+#: ../SourceListsListing.lua
+msgid "New position (1–%1)"
+msgstr ""
+
+#: ../SourceListsListing.lua
+msgid "Please enter a number from 1 to %1."
+msgstr ""
+
+#: ../AvailableSourcesListing.lua
+msgid "Install"
+msgstr ""
+
+#: ../AvailableSourcesListing.lua
+msgid "Update"
+msgstr ""
+
+#: ../AvailableSourcesListing.lua
+msgid "%1 sources will be installed, %2 of them updates."
+msgstr ""
+
+#: ../AvailableSourcesListing.lua
+msgid "Skipped: %1 (already installed from another repository)."
+msgstr ""
+
+#: ../AvailableSourcesListing.lua
+msgid "Skipped: %1 (the same source from a higher repository is installed)."
+msgstr ""
+
+#: ../AvailableSourcesListing.lua
+msgid "%1 packages with several languages: only the languages of the language filter are installed."
+msgstr ""
+
+#: ../AvailableSourcesListing.lua
+msgid "%1 packages with several languages: all their languages are installed (no language filter)."
+msgstr ""
+
+#: ../AvailableSourcesListing.lua
+msgid "Hidden anime sources (not supported): %1."
+msgstr ""
+
+#: ../AvailableSourcesListing.lua
+msgid "Installing %1 of %2: %3"
+msgstr ""
+
+#: ../AvailableSourcesListing.lua
+msgid "Tap to cancel."
+msgstr ""
+
+#: ../AvailableSourcesListing.lua
+msgid "language selection required"
+msgstr ""
+
+#: ../AvailableSourcesListing.lua
+msgid "%1 (%2 languages)"
+msgstr ""
+
+#: ../AvailableSourcesListing.lua
+msgid "Installed"
+msgstr ""
+
+#: ../AvailableSourcesListing.lua
+msgid "Failed"
+msgstr ""
+
+#: ../AvailableSourcesListing.lua
+msgid "Skipped: no matching language"
+msgstr ""
+
+#: ../AvailableSourcesListing.lua
+msgid "Skipped: already installed from another repository"
+msgstr ""
+
+#: ../AvailableSourcesListing.lua
+msgid "Skipped: same source from a higher repository"
+msgstr ""
+
+#: ../AvailableSourcesListing.lua
+msgid "Install report"
+msgstr ""
+
+#: ../AvailableSourcesListing.lua
+msgid "Mark all shown (%1)"
+msgstr ""
+
+#: ../AvailableSourcesListing.lua
+msgid "Remove all marks (%1)"
+msgstr ""
+
+#: ../utils/formatLanguages.lua
+msgid "%1 languages"
+msgstr ""
+
+#: ../InstalledSourcesListing.lua
+msgid "Do you want to remove %1 sources?"
+msgstr ""
+
+#: ../InstalledSourcesListing.lua
+msgid "Your library has %1 entries from these sources."
+msgstr ""
+
+#: ../widgets/SourceRow.lua
+msgid "Repository"
+msgstr ""
+
+#: ../InstalledSourcesListing.lua
+msgid "Search this source"
+msgstr ""
+
+#: ../InstalledSourcesListing.lua
+msgid "Explore source"
+msgstr ""

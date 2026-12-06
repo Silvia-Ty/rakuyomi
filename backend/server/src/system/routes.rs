@@ -250,7 +250,7 @@ async fn system_stats(
 
     // Storage path: settings.storage_path or default
     let storage = read_filesystem_info(&downloads_path)
-        .map_err(|e| crate::AppError::Other(anyhow::anyhow!("failed to stat storage: {e}")))?;
+        .map_err(|e| crate::AppError::Other(anyhow::anyhow!("failed to stat storage: {e:#}")))?;
 
     let tmpfs = if is_ram_enabled {
         if tmpfs_path.exists() {

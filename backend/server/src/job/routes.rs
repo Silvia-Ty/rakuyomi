@@ -1,7 +1,7 @@
 use crate::{job::State, AppError};
 use anyhow::anyhow;
 use axum::{
-    extract::{Path, State as StateExtractor},
+    extract::{Path, Query, State as StateExtractor},
     routing::{delete, get, post},
     Json, Router,
 };
@@ -23,6 +23,7 @@ use super::{
     download_unread_chapters::DownloadUnreadChaptersJob,
     refresh_library_chapters::RefreshLibraryChaptersJob,
     refresh_library_details::RefreshLibraryDetailsJob,
+    search::SearchJob,
     state::Job,
 };
 
@@ -49,6 +50,7 @@ pub fn routes() -> Router<AppState> {
             "/jobs/refresh-library-details",
             post(create_refresh_library_details_job),
         )
+        .route("/jobs/search", post(create_search_job))
         .route("/jobs/{id}", get(get_job))
         .route("/jobs/{id}", delete(cancel_job))
 }
@@ -351,9 +353,16 @@ struct GetJobParams {
     id: Uuid,
 }
 
+#[derive(Deserialize)]
+struct GetJobQuery {
+    /// For a search: how many mangas the plugin already has.
+    since: Option<usize>,
+}
+
 async fn get_job(
     StateExtractor(State { job_registry }): StateExtractor<State>,
     Path(GetJobParams { id }): Path<GetJobParams>,
+    Query(GetJobQuery { since }): Query<GetJobQuery>,
 ) -> Result<Json<JobDetail>, AppError> {
     let job = job_registry
         .lock()
@@ -361,7 +370,7 @@ async fn get_job(
         .remove(&id)
         .ok_or_else(|| anyhow!("couldn't find job"))?;
 
-    let (detail, incomplete_job) = JobDetail::from_job(job).await;
+    let (detail, incomplete_job) = JobDetail::from_job(job, since.unwrap_or(0)).await;
 
     if let Some(incomplete_job) = incomplete_job {
         job_registry.lock().await.insert(id, incomplete_job);
@@ -374,7 +383,7 @@ async fn cancel_job(
     StateExtractor(State { job_registry }): StateExtractor<State>,
     Path(GetJobParams { id }): Path<GetJobParams>,
 ) -> Result<Json<()>, AppError> {
-    let job_registry = job_registry.lock().await;
+    let mut job_registry = job_registry.lock().await;
     let job = job_registry
         .get(&id)
         .ok_or_else(|| anyhow!("couldn't find job"))?;
@@ -385,7 +394,85 @@ async fn cancel_job(
         RunningJob::ScanlatorChapters(job) => job.cancel().await?,
         RunningJob::LibraryChapters(job) => job.cancel().await?,
         RunningJob::LibraryDetails(job) => job.cancel().await?,
+        RunningJob::Search(job) => {
+            // A search is never fetched to completion and dropped like the
+            // other jobs: cancelling it also deletes it.
+            job.cancel();
+            job_registry.remove(&id);
+        }
     };
 
     Ok(Json(()))
+}
+
+#[derive(Deserialize)]
+struct CreateSearchJobBody {
+    q: String,
+    page: Option<i32>,
+    /// Sources not to search.
+    exclude: Option<Vec<String>>,
+    /// Only search these sources (e.g. the ones that have another page).
+    only: Option<Vec<String>>,
+}
+
+/// Starts a search over the installed sources. A search still running is
+/// cancelled and deleted first: there is only ever one.
+async fn create_search_job(
+    StateExtractor(AppState {
+        source_manager,
+        database,
+        chapter_storage,
+        settings,
+        ..
+    }): StateExtractor<AppState>,
+    StateExtractor(State { job_registry }): StateExtractor<State>,
+    Json(CreateSearchJobBody {
+        q,
+        page,
+        exclude,
+        only,
+    }): Json<CreateSearchJobBody>,
+) -> Result<Json<Uuid>, AppError> {
+    // Copies only: the search holds no lock while it runs.
+    let chapter_storage = chapter_storage.lock().await.clone();
+    let settings = settings.lock().await.clone();
+    let sources: Vec<_> = {
+        let source_manager = source_manager.lock().await;
+        source_manager
+            .sources()
+            .into_iter()
+            .filter(|source| {
+                let id = &source.manifest().info.id;
+                let excluded = exclude.as_ref().is_some_and(|e| e.contains(id));
+                let wanted = only.as_ref().map_or(true, |o| o.contains(id));
+                wanted && !excluded
+            })
+            .cloned()
+            .collect()
+    };
+
+    let mut job_registry = job_registry.lock().await;
+    job_registry.retain(|_, job| match job {
+        RunningJob::Search(search) => {
+            search.cancel();
+            false
+        }
+        _ => true,
+    });
+
+    // Sources asked for by name are searched even when they do not work.
+    let skip_failing = only.is_none();
+    let id = Uuid::new_v4();
+    let job = SearchJob::spawn_new(
+        sources,
+        skip_failing,
+        database,
+        chapter_storage,
+        settings,
+        q,
+        page.unwrap_or(1).max(1),
+    );
+    job_registry.insert(id, RunningJob::Search(job));
+
+    Ok(Json(id))
 }

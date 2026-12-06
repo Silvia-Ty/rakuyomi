@@ -23,6 +23,7 @@ local _ = require("gettext+")
 
 local Backend = require("Backend")
 local ErrorDialog = require("ErrorDialog")
+local RefreshTimer = require("widgets/RefreshTimer")
 local Testing = require("testing")
 local TopZoneHandler = require("widgets/TopZoneHandler")
 local formatBytes = require("utils/formatBytes")
@@ -117,6 +118,10 @@ function TaskManagerView:init()
   self:loadColumnPrefs()
   self.auto_refresh = G_reader_settings:readSetting(KEY_AUTO_REFRESH, true)
   self.refresh_interval_s = G_reader_settings:readSetting(KEY_REFRESH_INTERVAL, 5)
+  self.refresh_timer = RefreshTimer:new {
+    interval_s = self.refresh_interval_s,
+    on_tick = function() return self:onRefreshTick() end,
+  }
   -- Persisted sort, defaulting to memory descending (heaviest first).
   local sort_column = G_reader_settings:readSetting(KEY_SORT_COLUMN, "memory")
   if columnByKey(sort_column) then
@@ -202,7 +207,9 @@ function TaskManagerView:init()
     content,
   }
 
-  self:scheduleRefresh()
+  if self.auto_refresh then
+    self.refresh_timer:start()
+  end
 
   UIManager:setDirty(self, "ui")
 end
@@ -214,7 +221,7 @@ end
 
 --- @private
 function TaskManagerView:onCloseWidget()
-  self:unscheduleRefresh()
+  self.refresh_timer:stop()
   if not self._return_called then
     self._return_called = true
     if self.on_return_callback then
@@ -636,9 +643,9 @@ function TaskManagerView:onToggleAutoRefresh()
   self.auto_refresh = not self.auto_refresh
   G_reader_settings:saveSetting(KEY_AUTO_REFRESH, self.auto_refresh)
   if self.auto_refresh then
-    self:scheduleRefresh()
+    self.refresh_timer:start()
   else
-    self:unscheduleRefresh()
+    self.refresh_timer:stop()
   end
 end
 
@@ -646,8 +653,7 @@ end
 function TaskManagerView:onSetRefreshInterval(interval)
   self.refresh_interval_s = interval
   G_reader_settings:saveSetting(KEY_REFRESH_INTERVAL, interval)
-  self:unscheduleRefresh()
-  self:scheduleRefresh()
+  self.refresh_timer:setInterval(interval)
 end
 
 --- @private
@@ -912,32 +918,10 @@ function TaskManagerSettingsView:rebuildRows()
 end
 
 --- @private
-function TaskManagerView:scheduleRefresh()
-  if not self.auto_refresh or self.refresh_timer then
-    return
-  end
-  local function on_refresh()
-    self.refresh_timer = nil
-    self:onRefreshTick()
-  end
-  -- UIManager:scheduleIn expects seconds and does not return a handle, so
-  -- keep the callback itself and unschedule with the same reference.
-  self.refresh_timer = on_refresh
-  UIManager:scheduleIn(self.refresh_interval_s, on_refresh)
-end
-
---- @private
-function TaskManagerView:unscheduleRefresh()
-  if self.refresh_timer then
-    UIManager:unschedule(self.refresh_timer)
-    self.refresh_timer = nil
-  end
-end
-
---- @private
+--- @return boolean keep_running
 function TaskManagerView:onRefreshTick()
   if not self.auto_refresh then
-    return
+    return false
   end
   local usage_response = Backend.getSourceUsages()
   if usage_response.type ~= 'ERROR' then
@@ -945,7 +929,7 @@ function TaskManagerView:onRefreshTick()
     self:rebuildTable()
     UIManager:setDirty(self, "ui")
   end
-  self:scheduleRefresh()
+  return true
 end
 
 --- Fetches the usage of every installed source and shows the task manager.

@@ -9,11 +9,6 @@ local logger = require("logger")
 local LoadingDialog = require("LoadingDialog")
 local ffiutil = require("ffi/util")
 local _ = require("gettext+")
-local IconButton = require("ui/widget/iconbutton")
-local HorizontalGroup = require("ui/widget/horizontalgroup")
-local VerticalGroup = require("ui/widget/verticalgroup")
-local VerticalSpan = require("ui/widget/verticalspan")
-local Button = require("ui/widget/button")
 local md5 = require("ffi/sha2").md5
 local DataStorage = require("datastorage")
 local LuaSettings = require("luasettings")
@@ -41,9 +36,6 @@ local TrackingMenu = require("TrackingMenu")
 local findNextChapter = require("chapters/findNextChapter")
 local findPreviousChapter = require("chapters/findPreviousChapter")
 
-local DGENERIC_ICON_SIZE = G_defaults:readSetting("DGENERIC_ICON_SIZE")
-local Font = require("ui/font")
-local SMALL_FONT_FACE = Font:getFace("smallffont")
 
 --- @class ChapterListing : { [any]: any }
 --- @field manga Manga
@@ -78,11 +70,6 @@ local ChapterListing = Menu:extend {
 }
 
 function ChapterListing:init()
-  self.title_bar_left_icon = "appbar.menu"
-  self.onLeftButtonTap = function()
-    self:openMenu()
-  end
-
   self.width = Screen:getWidth()
   self.height = Screen:getHeight()
 
@@ -156,7 +143,7 @@ function ChapterListing:updateChapterList()
       if not self.langs_selected or #self.langs_selected == 0 then
         self.langs_selected = langs_list
       end
-      self:patchTitleBar(#self.langs_selected)
+      self:refreshTitleBar()
       UIManager:setDirty(self.show_parent, "ui", self.dimen)
       self.chapters = filterChaptersByLang(self.raw_chapters, self.langs_selected)
     else
@@ -164,7 +151,7 @@ function ChapterListing:updateChapterList()
       self.langs = {}
       self.langs_selected = {}
       self.chapters = self.raw_chapters
-      self:patchTitleBar(0)
+      self:refreshTitleBar()
     end
 
     self:extractAvailableScanlators()
@@ -175,70 +162,15 @@ function ChapterListing:updateChapterList()
   self:updateItems()
 end
 
---- @private
---- @param count_lang number
-function ChapterListing:patchTitleBar(count_lang)
-  -- custom
-  local left_icon_size_ratio = self.title_bar.left_icon_size_ratio
-
-  local left_icon_size = Screen:scaleBySize(DGENERIC_ICON_SIZE * left_icon_size_ratio)
-  local button_padding = Screen:scaleBySize(11)
-
-  self.title_bar.left_button = HorizontalGroup:new {
-    IconButton:new {
-      icon = "appbar.menu",
-      icon_rotation_angle = self.left_icon_rotation_angle,
-      width = left_icon_size,
-      height = left_icon_size,
-      padding = button_padding,
-      padding_bottom = left_icon_size,
-      callback = self.title_bar.left_icon_tap_callback,
-      hold_callback = self.title_bar.left_icon_hold_callback,
-      allow_flash = self.title_bar.left_icon_allow_flash,
-      show_parent = self.title_bar.show_parent,
-    },
-
-    IconButton:new {
-      icon = "cre.render.reload",
-      width = left_icon_size,
-      height = left_icon_size,
-      padding = button_padding,
-      padding_bottom = left_icon_size,
-      callback = function()
-        self:refreshChapters()
-      end,
-      allow_flash = self.title_bar.left_icon_allow_flash,
-      show_parent = self.title_bar.show_parent,
-    },
+function ChapterListing:titleButtons()
+  local left = {
+    { icon = "appbar.menu", callback = function() self:openMenu() end },
+    { icon = "cre.render.reload", callback = function() self:refreshChapters() end },
   }
-  if count_lang >= 2 then
-    table.insert(self.title_bar.left_button,
-      VerticalGroup:new {
-        Button:new {
-          text = Icons.LANG .. " " .. count_lang,
-          face = SMALL_FONT_FACE,
-          bordersize = 0,
-          enabled = true,
-          width = left_icon_size,
-          height = left_icon_size,
-          text_font_size = 16,
-          text_font_bold = false,
-          callback = function()
-            self:showSelectLanguage()
-          end
-        },
-        VerticalSpan:new {
-          width = left_icon_size / 2
-        }
-      })
+  if #self.langs_selected >= 2 then
+    left[#left + 1] = { glyph = Icons.LANG, count = #self.langs_selected, callback = function() self:showSelectLanguage() end }
   end
-
-  --- [1] title
-  --- [2] left button
-  --- [3] right button
-  if self.title_bar[2] ~= nil then
-    self.title_bar[2] = self.title_bar.left_button
-  end
+  return { left = left }
 end
 
 --- @private
@@ -269,7 +201,7 @@ function ChapterListing:showSelectLanguage()
       self:loadSavedScanlatorPreference()
       self:updateItems()
 
-      self:patchTitleBar(#self.langs_selected)
+      self:refreshTitleBar()
       UIManager:setDirty(self.show_parent, "ui", self.dimen)
     end
   }
@@ -549,20 +481,15 @@ function ChapterListing:onPrimaryMenuChoice(item)
 end
 
 --- @private
-function ChapterListing:onContextMenuChoice(item)
+function ChapterListing:holdMenu(item)
   ---@type Chapter
   local chapter = item.chapter
 
-
-  local dialog_context_menu
-
-  local context_menu_buttons = {
+  local rows = {
     {
       {
         text = Icons.FA_OPEN .. " " .. _("Open"),
         callback = function()
-          UIManager:close(dialog_context_menu)
-
           self:onPrimaryMenuChoice(item)
         end
       }
@@ -571,8 +498,6 @@ function ChapterListing:onContextMenuChoice(item)
       {
         text = Icons.REFRESHING .. " " .. _("Refresh"),
         callback = function()
-          UIManager:close(dialog_context_menu)
-
           self:revokeChapter(chapter, false)
           self:downloadChapter(chapter, nil, function(__)
             UIManager:show(InfoMessage:new { text = _("Chapter refreshed") })
@@ -584,7 +509,6 @@ function ChapterListing:onContextMenuChoice(item)
           return Icons.CHECK_ALL .. " " .. _(chapter.read and "Mark unread" or "Mark read")
         end,
         callback = function()
-          UIManager:close(dialog_context_menu)
           self:markChapterAs(chapter, not chapter.read)
         end
       }
@@ -595,8 +519,6 @@ function ChapterListing:onContextMenuChoice(item)
           return Icons.FA_DOWNLOAD .. " " .. (chapter.downloaded and _("Remove") or _("Download"))
         end,
         callback = function()
-          UIManager:close(dialog_context_menu)
-
           if chapter.downloaded then
             self:revokeChapter(chapter)
           else
@@ -608,11 +530,10 @@ function ChapterListing:onContextMenuChoice(item)
       }
     }
   }
-  dialog_context_menu = ButtonDialog:new {
+  return {
     title = item.text,
-    buttons = context_menu_buttons,
+    rows = rows,
   }
-  UIManager:show(dialog_context_menu)
 end
 
 --- @private

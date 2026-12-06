@@ -242,7 +242,7 @@ fn worker_loop(
     }) {
         Ok(()) => {}
         Err(err) => {
-            eprintln!("[mangayomi-js] worker init failed: {:#}", err);
+            log::warn!("[mangayomi-js] worker init failed: {:#}", err);
             return Err(err);
         }
     }

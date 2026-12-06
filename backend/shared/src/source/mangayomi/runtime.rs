@@ -219,10 +219,10 @@ fn worker_loop(
     let code = code.replace("Client(source)", "Client()");
     let result = ctx
         .execute(&code, "main", vec![msource], HashMap::new())
-        .map_err(|e| anyhow!("MangaYomi extension main() failed: {e}"))?;
+        .map_err(|e| anyhow!("MangaYomi extension main() failed: {e:#}"))?;
     if matches!(result, Value::Future(_)) {
         ctx.pump_to_completion(result)
-            .map_err(|e| anyhow!("MangaYomi extension main() failed to complete: {e}"))?;
+            .map_err(|e| anyhow!("MangaYomi extension main() failed to complete: {e:#}"))?;
     }
     log::debug!("MangaYomi extension worker started");
     if usage.is_active() {

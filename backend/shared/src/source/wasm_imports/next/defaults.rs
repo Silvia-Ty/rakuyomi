@@ -139,6 +139,6 @@ fn set(
         &value,
     )?;
 
-    println!("defaults.set: {:?} -> {:?}", key, value);
+    log::info!("defaults.set: {:?} -> {:?}", key, value);
     Ok(0)
 }

@@ -322,12 +322,12 @@ pub async fn download_image(
         let request = source
             .get_image_request(url.clone(), None)
             .await
-            .map_err(|err| anyhow!(format!("failed WASM modify request {err}")))?;
+            .map_err(|err| anyhow!(format!("failed WASM modify request {err:#}")))?;
         let req_url = request.url().clone();
 
         let response = request_with_forced_referer_from_request(client, request, 10)
             .await
-            .map_err(|err| anyhow!(format!("Request error: {err}")))?;
+            .map_err(|err| anyhow!(format!("Request error: {err:#}")))?;
 
         response
             .bytes()

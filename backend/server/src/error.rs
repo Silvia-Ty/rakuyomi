@@ -8,10 +8,7 @@ use axum::{
 use log::error;
 use serde::Serialize;
 
-use shared::usecases::{
-    fetch_manga_chapter::Error as FetchMangaChaptersError,
-    search_mangas::Error as SearchMangasError,
-};
+use shared::usecases::fetch_manga_chapter::Error as FetchMangaChaptersError;
 
 pub(crate) fn setcap_hint() -> String {
     let bin_path = std::env::current_exe().unwrap_or_else(|_| PathBuf::from("./server"));
@@ -36,12 +33,6 @@ pub struct ErrorResponse {
 }
 
 impl AppError {
-    pub fn from_search_mangas_error(value: SearchMangasError) -> Self {
-        match value {
-            SearchMangasError::SourceError(e) => Self::NetworkFailure(e),
-        }
-    }
-
     pub fn from_fetch_manga_chapters_error(value: FetchMangaChaptersError) -> Self {
         match value {
             FetchMangaChaptersError::DownloadError(e) => Self::NetworkFailure(e),
@@ -70,7 +61,7 @@ impl From<&AppError> for ErrorResponse {
                 "No download is in progress.".to_string()
             }
             AppError::NetworkFailure(e) => {
-                eprintln!("Networke error: {:?}", e);
+                log::warn!("Networke error: {:?}", e);
                 format!(
                     "There was a network error. Check your connection and try again ({:?})",
                     e
@@ -78,9 +69,9 @@ impl From<&AppError> for ErrorResponse {
             }
             AppError::MountTmpFs(ref e) => format!("Failed to mount tmpfs: {}{}", e, setcap_hint()),
             AppError::Other(ref e) => {
-                eprintln!("Unexpected error: {:?}", e);
+                log::warn!("Unexpected error: {:?}", e);
 
-                format!("Something went wrong: {}", e)
+                format!("Something went wrong: {:#}", e)
             }
         };
 
