@@ -37,7 +37,7 @@ function SourceRow.scoreDetails(score)
   part((score.empty or 0) < 0, T(_("Finds nothing %1: -0.1 per search without results"),
     string.format("%.1f", score.empty or 0)))
   part(score.library, _("Library +2: a manga of this source is in the library"))
-  part(score.details, _("Details +1: details opened within 7 days"))
+  part(score.details, _("Details +0: details opened within 7 days"))
   part(score.read, _("Read +1: a chapter read within 7 days"))
   if score.skipped then
     lines[#lines + 1] = _("Skipped by the search over all sources.")

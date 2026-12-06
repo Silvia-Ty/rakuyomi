@@ -60,7 +60,8 @@ function ListMenuItem:init()
   end
 
   local entry = self.entry or {}
-  local content_width = self.dimen.w
+  -- The frame below puts its padding on both sides of the content.
+  local content_width = self.dimen.w - 2 * Size.padding.large
   -- In a list the row must fit the height the list gives it, padding and
   -- separator line included.
   local inner_h = self.dimen.h
@@ -175,7 +176,7 @@ function ListMenuItem:init()
     background = Blitbuffer.COLOR_WHITE,
     dimen = Geom:new {
       x = 0, y = 0,
-      w = content_width,
+      w = self.dimen.w,
       h = self.dimen.h,
     },
     show_parent = self.show_parent,

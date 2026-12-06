@@ -2290,8 +2290,8 @@ msgid "Library +2: a manga of this source is in the library"
 msgstr "Bibliothek +2: ein Manga dieser Quelle ist in der Bibliothek"
 
 #: ../widgets/SourceRow.lua
-msgid "Details +1: details opened within 7 days"
-msgstr "Details +1: Details in den letzten 7 Tagen geöffnet"
+msgid "Details +0: details opened within 7 days"
+msgstr "Details +0: Details in den letzten 7 Tagen geöffnet"
 
 #: ../widgets/SourceRow.lua
 msgid "Read +1: a chapter read within 7 days"
