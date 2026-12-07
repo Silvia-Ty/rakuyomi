@@ -32,6 +32,7 @@ import { bytesToUtf8, utf8ToBytes } from "./b64";
 import { isUrlAbsolute } from "./webapi";
 import { storageApi } from "./storage";
 import { fetchApi, fetchProto, fetchText } from "./fetch";
+import * as pluginError from "./pluginError";
 
 const modules: Record<string, unknown> = {};
 
@@ -80,7 +81,7 @@ export function registerModules(): void {
 
   __register("@libs/novelStatus", { NovelStatus });
   __register("@libs/defaultCover", { defaultCover });
-  __register("@/types/constants", { defaultCover });
+  __register("@/types/constants", { defaultCover, PluginError: pluginError.PluginError });
   __register("@libs/isAbsoluteUrl", { isUrlAbsolute });
   __register("@libs/filterInputs", { FilterTypes });
   __register("@libs/aes", {
@@ -89,4 +90,5 @@ export function registerModules(): void {
   __register("@libs/utils", { utf8ToBytes, bytesToUtf8 });
   __register("@libs/storage", storageApi);
   __register("@libs/fetch", { fetchApi, fetchText, fetchProto });
+  __register("@libs/pluginError", pluginError);
 }

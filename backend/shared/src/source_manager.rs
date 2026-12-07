@@ -20,6 +20,85 @@ use crate::{
 /// preview, so a preview left behind by a crash is removed at the next start.
 const PREVIEW_FILE: &str = ".preview";
 
+/// Appended to the files of an installed source while a new version of it is
+/// installed (see [`ReplacedFiles`]).
+const REPLACED_SUFFIX: &str = ".replaced";
+
+/// The files of an installed source that an install of a new version
+/// writes over. They are set aside before the new files are written: put
+/// back when the new version fails to load, so the installed version keeps
+/// working, and removed once it loaded. A crash in between leaves them set
+/// aside; [`SourceManager::from_folder`] puts them back.
+struct ReplacedFiles {
+    files: Vec<PathBuf>,
+}
+
+impl ReplacedFiles {
+    fn replaced_path(file: &Path) -> PathBuf {
+        let mut name = file.as_os_str().to_owned();
+        name.push(REPLACED_SUFFIX);
+        PathBuf::from(name)
+    }
+
+    /// Sets aside every one of `files` that exists.
+    fn set_aside(files: Vec<PathBuf>) -> Result<Self> {
+        let replaced = Self { files };
+        for file in &replaced.files {
+            if file.exists() {
+                if let Err(error) = fs::rename(file, Self::replaced_path(file)) {
+                    replaced.put_back();
+                    return Err(error)
+                        .with_context(|| format!("while setting aside {}", file.display()));
+                }
+            }
+        }
+        Ok(replaced)
+    }
+
+    /// Removes the files written since and puts the set aside ones back.
+    fn put_back(&self) {
+        for file in &self.files {
+            let replaced = Self::replaced_path(file);
+            if replaced.exists() {
+                fs::rename(&replaced, file).log_err("putting back a replaced source file");
+            } else if file.exists() {
+                fs::remove_file(file).log_err("removing a source file of a failed install");
+            }
+        }
+    }
+
+    /// Removes the set aside files: the new version is installed.
+    fn drop_replaced(&self) {
+        for file in &self.files {
+            let replaced = Self::replaced_path(file);
+            if replaced.exists() {
+                fs::remove_file(&replaced).log_err("removing a replaced source file");
+            }
+        }
+    }
+
+    /// Puts back the files a crash during an install left set aside.
+    fn restore_interrupted(folder: &Path) -> Result<()> {
+        for entry in fs::read_dir(folder)?.flatten() {
+            let path = entry.path();
+            let Some(original) = path
+                .to_str()
+                .and_then(|path| path.strip_suffix(REPLACED_SUFFIX))
+                .map(PathBuf::from)
+            else {
+                continue;
+            };
+            log::warn!(
+                "putting back {} after an interrupted install",
+                original.display()
+            );
+            fs::rename(&path, &original)
+                .with_context(|| format!("while putting back {}", original.display()))?;
+        }
+        Ok(())
+    }
+}
+
 /// A source loaded to be looked at before installing it: its file lies in
 /// the sources folder like an installed one, but its sources are left out
 /// of [`SourceCollection::sources`] and the file is removed again unless the
@@ -60,6 +139,9 @@ impl SourceManager {
 
     pub fn from_folder(path: PathBuf, settings: Settings) -> Result<Self> {
         fs::create_dir_all(&path).context("while trying to ensure sources folder exists")?;
+        // A failure here must not stop the backend from starting.
+        ReplacedFiles::restore_interrupted(&path)
+            .log_err("putting back the files of an interrupted install");
 
         Ok(Self {
             sources_folder: path,
@@ -168,6 +250,35 @@ impl SourceManager {
             .is_some_and(|preview| preview.ids.contains(id))
     }
 
+    /// Runs `write_and_load`, which writes the files of a new version of a
+    /// source and loads it, with the installed `files` set aside (see
+    /// [`ReplacedFiles`]): when it fails, the installed version is put back
+    /// as it was, so a failed update never breaks the installed source.
+    fn replace_source_files<T>(
+        &self,
+        files: Vec<PathBuf>,
+        write_and_load: impl FnOnce(&Self) -> Result<T>,
+    ) -> Result<T> {
+        let replaced = ReplacedFiles::set_aside(files)?;
+        match write_and_load(self) {
+            Ok(value) => {
+                replaced.drop_replaced();
+                Ok(value)
+            }
+            Err(error) => {
+                replaced.put_back();
+                Err(error)
+            }
+        }
+    }
+
+    /// The source file `path` and its meta file.
+    fn with_meta_file(path: &Path) -> Vec<PathBuf> {
+        let mut files = vec![path.to_path_buf()];
+        files.extend(crate::source::BlockingSource::meta_source_path(path).ok());
+        files
+    }
+
     pub fn install_source(
         &mut self,
         id: &SourceId,
@@ -176,11 +287,11 @@ impl SourceManager {
         arc_manager: &Arc<Mutex<SourceManager>>,
     ) -> Result<()> {
         let target_path = self.source_path(id);
-        fs::write(&target_path, contents)?;
-
-        Source::write_meta_file(&target_path, source_of_source, None)?;
-
-        let source = Source::from_aix_file(&target_path, self, arc_manager)?;
+        let source = self.replace_source_files(Self::with_meta_file(&target_path), |manager| {
+            fs::write(&target_path, contents)?;
+            Source::write_meta_file(&target_path, source_of_source, None)?;
+            Source::from_aix_file(&target_path, manager, arc_manager)
+        })?;
         self.sources_by_id.insert(id.clone(), source);
         #[cfg(not(feature = "all"))]
         self.file_sources.insert(
@@ -200,29 +311,22 @@ impl SourceManager {
         arc_manager: &Arc<Mutex<SourceManager>>,
     ) -> Result<()> {
         let target_path = self.lnreader_source_path(id);
-        fs::write(&target_path, contents)?;
-
-        Source::write_meta_file(&target_path, source_of_source, None)?;
-
-        let source = Source::from_lnreader_file(&target_path, self, arc_manager)?;
-        // Installing is an explicit user action with the network up, so the
-        // probe runs right away: it writes the probe cache (later loads read
-        // it and skip the JS evaluation) and the source is fully probed from
-        // the start, showing its real manifest in the installed-sources list.
-        if let Err(e) = source
-            .probe()
-            .with_context(|| format!("failed to probe LNReader plugin {}", id.value()))
-        {
-            // Probe failed: remove the plugin and metadata files to avoid
-            // leaving a partially installed source on disk.
-            fs::remove_file(&target_path).log_err("removing source file");
-            if let Ok(meta_path) = crate::source::BlockingSource::meta_source_path(&target_path) {
-                fs::remove_file(&meta_path).log_err("removing source metadata");
-            }
-            let probe_path = self.lnreader_probe_path(id);
-            fs::remove_file(&probe_path).log_err("removing probe file");
-            return Err(e);
-        }
+        let mut files = Self::with_meta_file(&target_path);
+        files.push(self.lnreader_probe_path(id));
+        let source = self.replace_source_files(files, |manager| {
+            fs::write(&target_path, contents)?;
+            Source::write_meta_file(&target_path, source_of_source, None)?;
+            let source = Source::from_lnreader_file(&target_path, manager, arc_manager)?;
+            // Installing is an explicit user action with the network up, so
+            // the probe runs right away: it writes the probe cache (later
+            // loads read it and skip the JS evaluation) and the source is
+            // fully probed from the start, showing its real manifest in the
+            // installed-sources list.
+            source
+                .probe()
+                .with_context(|| format!("failed to probe LNReader plugin {}", id.value()))?;
+            Ok(source)
+        })?;
         self.sources_by_id.insert(id.clone(), source);
         #[cfg(not(feature = "all"))]
         self.file_sources.insert(
@@ -280,29 +384,22 @@ impl SourceManager {
         } else {
             self.mangayomi_source_path(id)
         };
-        fs::write(&target_path, code)?;
-        fs::write(target_path.with_extension("json"), metadata.to_string())?;
-
-        Source::write_meta_file(&target_path, source_of_source, None)?;
-
-        let source = Source::from_mangayomi_file(&target_path, self, arc_manager)?;
-        // See `install_lnreader_source`: the probe runs eagerly so the probe
-        // cache is written and the source is fully probed from the start.
-        if let Err(e) = source
-            .probe()
-            .with_context(|| format!("failed to probe MangaYomi extension {}", id.value()))
-        {
-            // Probe failed: remove the extension, metadata, and meta files to
-            // avoid leaving a partially installed source on disk.
-            fs::remove_file(&target_path).log_err("removing source file");
-            fs::remove_file(target_path.with_extension("json")).log_err("removing source json");
-            if let Ok(meta_path) = crate::source::BlockingSource::meta_source_path(&target_path) {
-                fs::remove_file(&meta_path).log_err("removing source metadata");
-            }
-            let probe_path = self.mangayomi_probe_path(id);
-            fs::remove_file(&probe_path).log_err("removing probe file");
-            return Err(e);
-        }
+        let mut files = Self::with_meta_file(&target_path);
+        files.push(target_path.with_extension("json"));
+        files.push(self.mangayomi_probe_path(id));
+        let source = self.replace_source_files(files, |manager| {
+            fs::write(&target_path, code)?;
+            fs::write(target_path.with_extension("json"), metadata.to_string())?;
+            Source::write_meta_file(&target_path, source_of_source, None)?;
+            let source = Source::from_mangayomi_file(&target_path, manager, arc_manager)?;
+            // See `install_lnreader_source`: the probe runs eagerly so the
+            // probe cache is written and the source is fully probed from the
+            // start.
+            source
+                .probe()
+                .with_context(|| format!("failed to probe MangaYomi extension {}", id.value()))?;
+            Ok(source)
+        })?;
         self.sources_by_id.insert(id.clone(), source);
         #[cfg(not(feature = "all"))]
         self.file_sources.insert(
@@ -332,13 +429,17 @@ impl SourceManager {
         }
 
         let target_path = self.keiyoushi_source_path(id);
-        fs::write(&target_path, contents)?;
-
-        Source::write_meta_file(
-            &target_path,
-            source_of_source,
-            languages.map(|l| l.to_vec()),
-        )?;
+        let mut files = Self::with_meta_file(&target_path);
+        files.push(self.keiyoushi_probe_path(id));
+        let sources = self.replace_source_files(files, |manager| {
+            fs::write(&target_path, contents)?;
+            Source::write_meta_file(
+                &target_path,
+                source_of_source,
+                languages.map(|l| l.to_vec()),
+            )?;
+            Source::from_keiyoushi_file(&target_path, manager, arc_manager)
+        })?;
 
         // The selection in the meta file replaces any previous one, so drop
         // the sources previously registered from this APK first; otherwise
@@ -359,7 +460,6 @@ impl SourceManager {
             self.file_sources.remove(doomed_id.value());
         }
 
-        let sources = Source::from_keiyoushi_file(&target_path, self, arc_manager)?;
         for source in sources {
             let source_id = SourceId::new(source.manifest().info.id.clone());
             #[cfg(not(feature = "all"))]
@@ -417,11 +517,15 @@ impl SourceManager {
         // An APK/JS container can register several sources under one file
         // (keiyoushi multiple extensions): every registered source whose
         // file was removed is dropped together with the requested one, so
-        // the list never keeps dangling sources.
+        // the list never keeps dangling sources. The requested source goes in
+        // any case, also when it has no file left.
         let doomed: Vec<SourceId> = self
             .sources_by_id
             .keys()
             .filter(|id2| {
+                if *id2 == id {
+                    return true;
+                }
                 let candidates = [
                     self.source_path(id2),
                     self.lnreader_source_path(id2),
@@ -879,6 +983,72 @@ mod tests {
         assert!(restarted.get_by_id(&id).is_none());
         assert!(!directory.path().join("en.test.aix").exists());
         assert!(!directory.path().join(PREVIEW_FILE).exists());
+    }
+
+    /// No file of the source folder is set aside.
+    fn assert_nothing_set_aside(directory: &Path) {
+        let set_aside: Vec<_> = std::fs::read_dir(directory)
+            .unwrap()
+            .flatten()
+            .filter(|entry| {
+                entry
+                    .file_name()
+                    .to_string_lossy()
+                    .ends_with(REPLACED_SUFFIX)
+            })
+            .collect();
+        assert!(set_aside.is_empty(), "left set aside: {set_aside:?}");
+    }
+
+    /// An update that fails to load leaves the installed version as it was:
+    /// its file on disk and its registration.
+    #[test]
+    fn failed_update_keeps_the_installed_version() {
+        let directory = tempfile::tempdir().unwrap();
+        let id = SourceId::new("en.test".to_string());
+        let (mut manager, arc) = manager_with_fixture(directory.path());
+        let file = directory.path().join("en.test.aix");
+        let installed = std::fs::read(&file).unwrap();
+
+        let result = manager.install_source(&id, b"not a zip archive", "list".to_string(), &arc);
+
+        assert!(result.is_err(), "a broken update must fail");
+        assert_eq!(std::fs::read(&file).unwrap(), installed);
+        assert!(
+            manager.get_by_id(&id).is_some(),
+            "the installed version stays"
+        );
+        assert_nothing_set_aside(directory.path());
+    }
+
+    /// A source whose file is gone is still removed by an uninstall.
+    #[test]
+    fn uninstall_removes_a_source_without_file() {
+        let directory = tempfile::tempdir().unwrap();
+        let id = SourceId::new("en.test".to_string());
+        let (mut manager, _arc) = manager_with_fixture(directory.path());
+        std::fs::remove_file(directory.path().join("en.test.aix")).unwrap();
+
+        manager.uninstall_any_source(&id).unwrap();
+
+        assert!(manager.get_by_id(&id).is_none());
+    }
+
+    /// Files an install set aside before a crash are put back at startup,
+    /// over the unfinished new version.
+    #[test]
+    fn interrupted_install_is_put_back_at_startup() {
+        let directory = tempfile::tempdir().unwrap();
+        let file = directory.path().join("en.test.aix");
+        write_minimal_aix(&file);
+        let installed = std::fs::read(&file).unwrap();
+        std::fs::rename(&file, ReplacedFiles::replaced_path(&file)).unwrap();
+        std::fs::write(&file, b"unfinished new version").unwrap();
+
+        SourceManager::from_folder(directory.path().to_path_buf(), Settings::default()).unwrap();
+
+        assert_eq!(std::fs::read(&file).unwrap(), installed);
+        assert_nothing_set_aside(directory.path());
     }
 
     /// A settings change must replace the live source.

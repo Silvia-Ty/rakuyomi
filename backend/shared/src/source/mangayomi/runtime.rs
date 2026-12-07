@@ -11,7 +11,7 @@
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
-use std::sync::mpsc::{channel, Receiver, Sender};
+use std::sync::mpsc::{channel, Receiver, RecvTimeoutError, Sender};
 use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 use std::time::Duration;
@@ -65,6 +65,9 @@ pub struct MangayomiRuntime {
 struct WorkerHandle {
     tx: Sender<WorkerRequest>,
     thread: JoinHandle<()>,
+    /// Why the worker stopped, set when it ends with an error (e.g. the
+    /// extension failed to load), so the caller can report it.
+    failure: Arc<Mutex<Option<String>>>,
 }
 
 impl MangayomiRuntime {
@@ -137,7 +140,23 @@ impl MangayomiRuntime {
                     let json = result?;
                     return serde_json::from_str(&json).context("extension returned invalid JSON");
                 }
-                Err(_) => {
+                Err(RecvTimeoutError::Disconnected) => {
+                    // The worker ended without answering. When it ended with
+                    // an error (the extension failed to load, ...), a restart
+                    // fails the same way: report that error.
+                    let handle = self.worker.lock().unwrap().take();
+                    if let Some(handle) = handle {
+                        let _ = handle.thread.join();
+                        if let Some(failure) = handle.failure.lock().unwrap().take() {
+                            bail!("extension runtime stopped: {failure}");
+                        }
+                    }
+                    attempts += 1;
+                    if attempts >= 2 {
+                        bail!("extension call `{}` got no answer twice", method);
+                    }
+                }
+                Err(RecvTimeoutError::Timeout) => {
                     // The worker is stuck (e.g. the extension entered an
                     // infinite loop). Restart it so the next call works.
                     log::warn!(
@@ -163,18 +182,35 @@ impl MangayomiRuntime {
         let timeout = self.timeout;
         let usage = self.usage.clone();
 
+        let failure = Arc::new(Mutex::new(None));
+        let worker_failure = failure.clone();
+
         let (tx, rx) = channel();
         let thread = std::thread::Builder::new()
             .name("mangayomi-worker".to_string())
             .spawn(move || {
-                worker_main(rx, &source_id, &code, &metadata, prefs, timeout, usage);
+                worker_main(
+                    rx,
+                    &source_id,
+                    &code,
+                    &metadata,
+                    prefs,
+                    timeout,
+                    usage,
+                    worker_failure,
+                );
             })
             .context("failed to spawn MangaYomi extension worker thread")?;
-        *self.worker.lock().unwrap() = Some(WorkerHandle { tx, thread });
+        *self.worker.lock().unwrap() = Some(WorkerHandle {
+            tx,
+            thread,
+            failure,
+        });
         Ok(())
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn worker_main(
     rx: Receiver<WorkerRequest>,
     source_id: &str,
@@ -183,9 +219,11 @@ fn worker_main(
     prefs: Arc<Mutex<SourceSettings>>,
     timeout: Duration,
     usage: ResourceRegistry,
+    failure: Arc<Mutex<Option<String>>>,
 ) {
     if let Err(err) = worker_loop(rx, source_id, code, metadata, prefs, timeout, usage) {
         log::warn!("MangaYomi extension worker exited: {:#}", err);
+        *failure.lock().unwrap() = Some(format!("{:#}", err));
     }
 }
 

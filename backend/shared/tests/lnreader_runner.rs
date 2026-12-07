@@ -721,6 +721,64 @@ async fn runner_rejects_invalid_plugins() {
     std::fs::remove_dir_all(&dir).ok();
 }
 
+/// `@libs/pluginError` is there like in the LNReader app; a module that is
+/// missing names itself in the error, and an update that fails this way
+/// leaves the installed version working (file and registration).
+#[tokio::test]
+async fn runner_plugin_modules_and_failed_update() {
+    let dir = temp_sources_dir("modules");
+    let manager = manager(&dir);
+
+    let with_plugin_error = FALLBACK_PLUGIN.replace(
+        "exports.default = {",
+        "var pluginError = require('@libs/pluginError');\n\
+         if (typeof pluginError.checkResponse !== 'function'\n\
+             || pluginError.httpError(429).message !== pluginError.PluginError.RateLimited) {\n\
+           throw new Error('incomplete @libs/pluginError');\n\
+         }\n\
+         exports.default = {",
+    );
+    let source_id = install(&manager, "fallbackplugin", &with_plugin_error).await;
+    let file = manager.lock().await.lnreader_source_path(&source_id);
+    let installed = std::fs::read(&file).unwrap();
+
+    let missing_module = FALLBACK_PLUGIN
+        .replace("version: '0.9.0'", "version: '1.0.0'")
+        .replace(
+            "exports.default = {",
+            "require('@libs/notThere');\nexports.default = {",
+        );
+    let error = manager
+        .lock()
+        .await
+        .install_lnreader_source(
+            &source_id,
+            missing_module.as_bytes(),
+            "LNReader".to_string(),
+            &manager,
+        )
+        .expect_err("a plugin needing a missing module must fail");
+    let error = format!("{error:#}");
+    assert!(
+        error.contains("Module not found: @libs/notThere"),
+        "the error names the missing module: {error}"
+    );
+
+    assert_eq!(std::fs::read(&file).unwrap(), installed);
+    let source = manager
+        .lock()
+        .await
+        .get_by_id(&source_id)
+        .expect("the installed version stays registered")
+        .clone();
+    assert_eq!(
+        source.manifest().info.version,
+        Value::String("0.9.0".to_string())
+    );
+
+    std::fs::remove_dir_all(&dir).ok();
+}
+
 #[tokio::test]
 async fn runner_setting_definitions_and_filters() {
     // LNReader plugins expose their browse filters and plugin settings in
