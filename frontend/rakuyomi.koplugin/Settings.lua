@@ -12,6 +12,7 @@ local UIManager = require("ui/uimanager")
 local VerticalGroup = require("ui/widget/verticalgroup")
 local VerticalSpan = require("ui/widget/verticalspan")
 local InfoMessage = require("ui/widget/infomessage")
+local ConfirmBox = require("ui/widget/confirmbox")
 local _ = require("gettext+")
 local Paths = require("Paths")
 local Device = require("device")
@@ -22,6 +23,7 @@ local MovableContainer = require("ui/widget/container/movablecontainer")
 
 local Backend = require("Backend")
 local ErrorDialog = require("ErrorDialog")
+local Icons = require("Icons")
 local SettingItem = require('widgets/SettingItem')
 local formatBytes = require("utils/formatBytes")
 
@@ -206,6 +208,29 @@ Settings.setting_value_definitions = {
         { label = _("Grid"),  value = "grid" },
       },
       default = "base",
+    }
+  },
+  {
+    nil,
+    {
+      type = 'label',
+      title = _("Success rates of all sources"),
+      text = function() return _("Reset") .. " " .. Icons.UNICODE_ARROW_RIGHT end,
+      callback = function()
+        UIManager:show(ConfirmBox:new {
+          text = _("Reset the success rates of all sources?") .. "\n\n" ..
+              _("The recorded requests, the last success and the last error of every source are cleared. Library and reading history stay."),
+          ok_text = _("Reset"),
+          ok_callback = function()
+            local response = Backend.resetSourceRecords()
+            if response.type == 'ERROR' then
+              ErrorDialog:show(response.message)
+              return
+            end
+            UIManager:show(InfoMessage:new { text = _("Done") })
+          end,
+        })
+      end,
     }
   },
   {

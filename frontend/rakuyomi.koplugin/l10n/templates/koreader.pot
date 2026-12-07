@@ -2069,3 +2069,47 @@ msgstr ""
 #: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
 msgid "Reset"
 msgstr ""
+
+#: ../widgets/ListMarking.lua
+msgid "Invert marks of the shown (%1)"
+msgstr ""
+
+#: ../widgets/ListMarking.lua
+msgid "Please enter a number."
+msgstr ""
+
+#: ../InstalledSourcesListing.lua
+msgid "Mark by language"
+msgstr ""
+
+#: ../InstalledSourcesListing.lua
+msgid "Mark by repository"
+msgstr ""
+
+#: ../InstalledSourcesListing.lua
+msgid "Mark with points up to …"
+msgstr ""
+
+#: ../InstalledSourcesListing.lua
+msgid "from -3 to +3, e.g. -1"
+msgstr ""
+
+#: ../MangaSearchResults.lua
+msgid "Sort search results"
+msgstr ""
+
+#: ../MangaSearchResults.lua
+msgid "Arrival"
+msgstr ""
+
+#: ../MangaSearchResults.lua
+msgid "Relevance"
+msgstr ""
+
+#: ../MangaSearchResults.lua
+msgid "Source score"
+msgstr ""
+
+#: ../MangaSearchResults.lua
+msgid "A–Z"
+msgstr ""

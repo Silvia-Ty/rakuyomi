@@ -24,18 +24,30 @@ local calcLastReadText = require("utils/calcLastReadText")
 local Trapper = require("ui/trapper")
 local format_languages = require("utils/formatLanguages")
 local SourceSearch = require("widgets/SourceSearch")
+local SortChoice = require("widgets/SortChoice")
+local Relevance = require("utils/relevance")
 
 --- How often a running search is asked for new hits (and the list redrawn).
 local REFRESH_INTERVAL_SECONDS = 2.5
 
 local formatSearchErrors
 
---- The orders of the sort button, in the order it switches through them.
-local SORT_MODES = {
-  arrival = { glyph = Icons.FA_SORT_ARRIVAL, next = "score", text = function() return _("Order: arrival") end },
-  score = { glyph = Icons.FA_SORT_SCORE, next = "az", text = function() return _("Order: source score") end },
-  az = { glyph = Icons.FA_SORT_ALPHA, next = "arrival", text = function() return _("Order: A–Z") end },
+--- The orders of the results, as the sort button offers them; the button
+--- shows the glyph of the chosen one.
+local SORT_ORDERS = {
+  { value = "arrival",   label = _("Arrival"),      glyph = Icons.FA_SORT_ARRIVAL },
+  { value = "relevance", label = _("Relevance"),    glyph = Icons.FA_BULLSEYE },
+  { value = "score",     label = _("Source (used, then reliable)"), glyph = Icons.FA_SORT_SCORE },
+  { value = "az",        label = _("A–Z"),          glyph = Icons.FA_SORT_ALPHA },
 }
+
+--- @return string the glyph of an order
+local function sortGlyph(value)
+  for __, order in ipairs(SORT_ORDERS) do
+    if order.value == value then return order.glyph end
+  end
+  return SORT_ORDERS[1].glyph
+end
 
 --- The results of a search, shown while the search is still running: hits
 --- are appended in the order they arrive, the title shows the progress.
@@ -68,10 +80,12 @@ local MangaSearchResults = MenuCustom:extend {
   prior_errors = nil,
   -- sources skipped by the searches before `job` and not searched since
   prior_skipped = nil,
-  -- order of the shown results, only when finished: "arrival", "score"
-  -- (score of the source, best first) or "az"
+  -- order of the shown results, also while the search runs (new hits are
+  -- sorted in): "arrival", "relevance" (how well the title fits the
+  -- search, see `utils/relevance`), "score" (rank of the source, best
+  -- first) or "az"; kept for the next searches of the open list
   sort_mode = "arrival",
-  -- the source scores of the "score" order, by source id
+  -- the source records of the "score" order, by source id
   source_scores = nil,
 }
 
@@ -165,7 +179,6 @@ function MangaSearchResults:startJob(page, only)
   self.job = job
   self.progress = nil
   self.result_page = page
-  self.sort_mode = "arrival"
   return true
 end
 
@@ -315,27 +328,46 @@ function MangaSearchResults:updateItems()
   MenuCustom.updateItems(self, MenuItemChoice)
 end
 
---- Switches to the next order of the sort button. The "score" order reads
---- the scores as they are now, so a source that failed after the search
+--- Offers the orders of the results. The "score" order reads the records
+--- as they are when chosen, so a source that failed during the search
 --- already counts.
 --- @private
-function MangaSearchResults:cycleSortMode()
-  local next_mode = SORT_MODES[self.sort_mode].next
-  if next_mode == "score" then
-    local response = Backend.getSourceScores()
-    if response.type == 'ERROR' then
-      ErrorDialog:show(response.message)
-      return
-    end
-    self.source_scores = response.body
+function MangaSearchResults:showSortChoice()
+  SortChoice.show {
+    title = _("Sort search results"),
+    options = SORT_ORDERS,
+    current = self.sort_mode,
+    on_choose = function(value)
+      if value == "score" then
+        local response = Backend.getSourceScores()
+        if response.type == 'ERROR' then
+          ErrorDialog:show(response.message)
+          return false
+        end
+        self.source_scores = response.body
+      end
+      self.sort_mode = value
+      self:refreshTitleBar()
+      self:updateItems()
+    end,
+  }
+end
+
+--- How well a hit (title, then description) fits the search, kept per hit
+--- for the current search text.
+--- @private
+--- @return number
+function MangaSearchResults:relevanceOf(manga)
+  if not self.relevance or self.relevance.text ~= self.search_text then
+    self.relevance = { text = self.search_text, query = Relevance.query(self.search_text or ""), by_hit = {} }
   end
-  self.sort_mode = next_mode
-  UIManager:show(InfoMessage:new {
-    text = SORT_MODES[next_mode].text(),
-    timeout = 1,
-  })
-  self:refreshTitleBar()
-  self:updateItems()
+  local key = manga.source.id .. "\0" .. manga.id
+  local value = self.relevance.by_hit[key]
+  if value == nil then
+    value = Relevance.of(self.relevance.query, manga.title or "", manga.description)
+    self.relevance.by_hit[key] = value
+  end
+  return value
 end
 
 --- The results in the order chosen with the sort button.
@@ -349,11 +381,17 @@ function MangaSearchResults:shownResults()
   local entries = {}
   for i, manga in ipairs(self.results) do entries[i] = { manga = manga, index = i } end
   local less
-  if self.sort_mode == "score" then
+  if self.sort_mode == "relevance" then
+    less = function(a, b)
+      local ra, rb = self:relevanceOf(a.manga), self:relevanceOf(b.manga)
+      if ra ~= rb then return ra > rb end
+      return a.index < b.index
+    end
+  elseif self.sort_mode == "score" then
     local scores = self.source_scores or {}
     local function scoreOf(manga)
       local score = scores[manga.source.id]
-      return score and score.score or 0
+      return score and score.rank or 0
     end
     less = function(a, b)
       local sa, sb = scoreOf(a.manga), scoreOf(b.manga)
@@ -560,11 +598,7 @@ function MangaSearchResults:titleButtons()
   return {
     left = {
       { icon = "column.two", callback = function() self:cycleViewMode() end },
-      {
-        glyph = SORT_MODES[self.sort_mode].glyph,
-        enabled = finished,
-        callback = function() self:cycleSortMode() end,
-      },
+      { glyph = sortGlyph(self.sort_mode), callback = function() self:showSortChoice() end },
     },
     right = {
       { glyph = Icons.FA_ANGLES_DOWN, enabled = more, callback = function() self:loadMore() end },

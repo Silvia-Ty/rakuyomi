@@ -43,9 +43,9 @@ pub struct SearchError {
     pub reason: String,
 }
 
-/// Puts the sources in the order of their score (best first, equal scores
-/// keep their order). With `skip_failing`, sources whose every negative
-/// switch is on are taken out and returned apart.
+/// Puts the sources in the order of their rank (see `source_score`; best
+/// first, equal ranks keep their order). With `skip_failing`, sources whose
+/// last requests all failed are taken out and returned apart.
 pub async fn order_sources_by_score(
     db: &Database,
     sources: Vec<Source>,
@@ -69,7 +69,7 @@ pub async fn order_sources_by_score(
         if skip_failing && score.skipped {
             skipped.push(source.manifest().into());
         } else {
-            kept.push((score.score, source));
+            kept.push((score.rank, source));
         }
     }
     kept.sort_by(|(a, _), (b, _)| b.total_cmp(a));
@@ -249,15 +249,6 @@ async fn search_one_source(
         {
             warn!("failed to record search response time of {source_id}: {e:#}");
         }
-        // Only the first page says whether the source finds anything.
-        if page == 1 {
-            if let Err(e) = db
-                .record_search_result_count(&source_id, source_mangas.len())
-                .await
-            {
-                warn!("failed to record search result count of {source_id}: {e:#}");
-            }
-        }
     }
 
     let (manga_informations, has_next_page, error): (Vec<MangaInformation>, bool, _) = match result
@@ -314,6 +305,29 @@ async fn search_one_source(
     db.upsert_cached_manga_information(&manga_informations)
         .await
         .log_err("caching manga information");
+
+    // Hits the source sent without a description get the one of their
+    // details stored earlier, so the relevance order can look into it.
+    let mut manga_informations = manga_informations;
+    let undescribed: Vec<_> = manga_informations
+        .iter()
+        .filter(|info| info.description.is_none())
+        .map(|info| info.id.clone())
+        .collect();
+    if !undescribed.is_empty() {
+        if let Some(mut stored) = db
+            .fetch_stored_descriptions(&undescribed)
+            .await
+            .log_ok("reading stored descriptions")
+        {
+            for info in manga_informations
+                .iter_mut()
+                .filter(|info| info.description.is_none())
+            {
+                info.description = stored.remove(&info.id);
+            }
+        }
+    }
 
     if settings.search_view_mode != SearchViewMode::Base {
         // Download posters concurrently so cover/grid view can render them

@@ -1,28 +1,28 @@
-//! The score of a source: how well it works and how much it is used. The
-//! search starts sources in the order of their score and skips sources that
-//! do not work at all.
+//! The record of a source: how often its last requests failed and how much
+//! it is used. The search starts the sources in the order of their rank and
+//! skips sources whose last requests all failed.
 //!
-//! The switches belong to the source, not to an action: an error while
-//! searching, fetching chapters or fetching details sets the same error
-//! switch, and so on.
+//! Only real failures count: an error, a timeout, or a manga whose chapter
+//! list comes back empty. A request that is answered counts as a success,
+//! also a search without results: a source with few mangas simply does not
+//! have most titles.
+//!
+//! The record belongs to the source, not to an action: a failed search,
+//! chapter list or details request counts the same.
 
 use serde::Serialize;
 
-/// Error-free requests (of any kind) after which an error or timeout
-/// switch turns off again.
-pub const OK_REQUESTS_TO_CLEAR: i64 = 3;
-/// How long an opened details page or a read chapter counts.
+/// How many of the last requests of a source are kept.
+pub const REQUESTS_KEPT: usize = 20;
+/// The search skips a source whose last `FAILURES_TO_SKIP` requests all
+/// failed.
+pub const FAILURES_TO_SKIP: usize = 5;
+/// How long an opened details page or a read chapter counts as use.
 pub const RECENT_USE_SECS: i64 = 7 * 24 * 60 * 60;
 
-const ERROR_POINTS: f64 = -1.0;
-const TIMEOUT_POINTS: f64 = -1.0;
-const EMPTY_POINTS_PER_SEARCH: f64 = -0.1;
-const EMPTY_POINTS_MAX: f64 = -1.0;
-const LIBRARY_POINTS: f64 = 2.0;
-const DETAILS_POINTS: f64 = 0.0;
-const READ_POINTS: f64 = 1.0;
-const SCORE_MIN: f64 = -3.0;
-const SCORE_MAX: f64 = 3.0;
+/// A failed request in the stored outcomes of a source; '0' is a success.
+pub const FAILED: char = '1';
+pub const SUCCEEDED: char = '0';
 
 /// How a request to a source ended.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -32,54 +32,66 @@ pub enum RequestOutcome {
     Timeout,
 }
 
-/// What is known about a source; every part of its score.
+/// What is known about a source.
 #[derive(Debug, Clone, Default, Serialize)]
 pub struct SourceScore {
-    /// The sum of all parts, clamped to -3..+3.
-    pub score: f64,
-    /// "Fehler": the last requests failed.
-    pub error: bool,
-    /// "Timeout": a recent request ran out of time.
-    pub timeout: bool,
-    /// "Liefert nichts": points for searches without results (0 to -1).
-    pub empty: f64,
-    /// "Bibliothek": a manga of the source is in the library.
+    /// How many of its last requests are recorded (at most `REQUESTS_KEPT`).
+    pub requests: usize,
+    /// How many of them failed.
+    pub failures: usize,
+    /// When a request last succeeded (Unix seconds), if ever.
+    pub last_success_at: Option<i64>,
+    /// The cause of the last failed request.
+    pub last_error: Option<String>,
+    /// A manga of the source is in the library.
     pub library: bool,
-    /// "Details": details of one of its mangas opened within 7 days.
+    /// Details of one of its mangas opened within 7 days.
     pub details: bool,
-    /// "Gelesen": a chapter of the source read within 7 days.
+    /// A chapter of the source read within 7 days.
     pub read: bool,
-    /// Every negative switch is fully on: the search skips the source.
+    /// Its last `FAILURES_TO_SKIP` requests all failed: the search skips it.
     pub skipped: bool,
+    /// The order of the search, highest first: use first (library, then
+    /// read), then the lower failure rate. Not shown.
+    pub rank: f64,
 }
 
 impl SourceScore {
+    /// `outcomes` holds the last requests, oldest first, as `FAILED` and
+    /// `SUCCEEDED` characters.
     pub fn new(
-        error: bool,
-        timeout: bool,
-        empty_searches: i64,
+        outcomes: &str,
+        last_success_at: Option<i64>,
+        last_error: Option<String>,
         library: bool,
         details: bool,
         read: bool,
     ) -> Self {
-        let empty = (empty_searches as f64 * EMPTY_POINTS_PER_SEARCH).max(EMPTY_POINTS_MAX);
-        let negative = if error { ERROR_POINTS } else { 0.0 }
-            + if timeout { TIMEOUT_POINTS } else { 0.0 }
-            + empty;
-        let positive = if library { LIBRARY_POINTS } else { 0.0 }
-            + if details { DETAILS_POINTS } else { 0.0 }
-            + if read { READ_POINTS } else { 0.0 };
-        // Rounded to tenths: -0.1 steps summed up must still reach -1 and -3.
-        let negative = (negative * 10.0).round() / 10.0;
+        let requests = outcomes.chars().count();
+        let failures = outcomes.chars().filter(|&c| c == FAILED).count();
+        let failure_rate = if requests == 0 {
+            0.0
+        } else {
+            failures as f64 / requests as f64
+        };
+        let skipped = requests >= FAILURES_TO_SKIP
+            && outcomes
+                .chars()
+                .rev()
+                .take(FAILURES_TO_SKIP)
+                .all(|c| c == FAILED);
+        let usage = if library { 2.0 } else { 0.0 } + if read { 1.0 } else { 0.0 };
         Self {
-            score: (negative + positive).clamp(SCORE_MIN, SCORE_MAX),
-            error,
-            timeout,
-            empty,
+            requests,
+            failures,
+            last_success_at,
+            last_error,
             library,
             details,
             read,
-            skipped: negative <= SCORE_MIN,
+            skipped,
+            // The failure rate (0..1) only orders sources of equal use.
+            rank: usage * 2.0 - failure_rate,
         }
     }
 }
@@ -88,35 +100,32 @@ impl SourceScore {
 mod tests {
     use super::*;
 
-    #[test]
-    fn parts_add_up_and_clamp() {
-        assert_eq!(SourceScore::default().score, 0.0);
-        assert_eq!(
-            SourceScore::new(true, false, 0, false, false, false).score,
-            -1.0
-        );
-        assert_eq!(
-            SourceScore::new(false, false, 3, false, false, false).score,
-            -0.3
-        );
-        assert_eq!(
-            SourceScore::new(false, false, 25, false, false, false).score,
-            -1.0
-        );
-        assert_eq!(
-            SourceScore::new(false, false, 0, true, true, true).score,
-            3.0
-        );
-        assert_eq!(
-            SourceScore::new(true, true, 10, true, false, false).score,
-            -1.0
-        );
+    fn score(outcomes: &str) -> SourceScore {
+        SourceScore::new(outcomes, None, None, false, false, false)
     }
 
     #[test]
-    fn skipped_only_when_every_negative_is_on() {
-        assert!(SourceScore::new(true, true, 10, true, true, true).skipped);
-        assert!(!SourceScore::new(true, true, 9, false, false, false).skipped);
-        assert!(!SourceScore::new(true, false, 10, false, false, false).skipped);
+    fn counts_failures_of_the_kept_requests() {
+        let s = score("0110");
+        assert_eq!((s.requests, s.failures), (4, 2));
+        assert_eq!(score("").requests, 0);
+    }
+
+    #[test]
+    fn use_ranks_before_failure_rate() {
+        let used_but_failing = SourceScore::new("1111", None, None, true, false, false);
+        let unused_working = score("0000");
+        let unused_failing = score("0011");
+        assert!(used_but_failing.rank > unused_working.rank);
+        assert!(unused_working.rank > unused_failing.rank);
+        let read = SourceScore::new("", None, None, false, false, true);
+        assert!(used_but_failing.rank > read.rank && read.rank > unused_working.rank);
+    }
+
+    #[test]
+    fn skipped_only_after_the_last_requests_all_failed() {
+        assert!(score("0011111").skipped);
+        assert!(!score("1111").skipped);
+        assert!(!score("1111011").skipped);
     }
 }

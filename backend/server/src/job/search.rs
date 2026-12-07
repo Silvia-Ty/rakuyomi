@@ -28,7 +28,7 @@ struct Status {
     errors: Vec<SearchError>,
     /// Ids of the sources that said they have another page.
     more_sources: Vec<String>,
-    /// Sources left out because nothing about them works (see `source_score`).
+    /// Sources left out because their last requests all failed (see `source_score`).
     skipped: Vec<serde_json::Value>,
     finished: bool,
 }

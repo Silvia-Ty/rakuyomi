@@ -403,6 +403,7 @@ end
 --- @field in_library boolean Whether this manga is in the user's library.
 --- @field viewer MangaViewer The preferred viewer mode from the source ("DefaultViewer", "Rtl", "Ltr", "Vertical", "Scroll").
 --- @field state_viewer boolean The viewer mode set by user?
+--- @field description string|nil Only in search results, when known: sent by the source with its results or taken from details opened before.
 
 --- @class Chapter
 --- @field id string The ID of this chapter.
@@ -840,21 +841,31 @@ function Backend.listInstalledSources()
 end
 
 --- @class SourceScore
---- @field score number The sum of all parts, -3 to +3.
---- @field error boolean
---- @field timeout boolean
---- @field empty number Points for searches without results (0 to -1).
+--- @field requests number How many of its last requests are recorded (at most 20).
+--- @field failures number How many of them failed.
+--- @field last_success_at number|nil When a request last succeeded (Unix seconds).
+--- @field last_error string|nil The cause of the last failed request.
 --- @field library boolean
 --- @field details boolean
 --- @field read boolean
---- @field skipped boolean
+--- @field skipped boolean Its last 5 requests failed: the search skips it.
+--- @field rank number The order of the search, highest first.
 
---- The score of every source something is known about, by source id; any
---- other source has a score of 0.
+--- The record of every source something is known about, by source id; any
+--- other source has an empty record.
 --- @return SuccessfulResponse<table<string, SourceScore>>|ErrorResponse
 function Backend.getSourceScores()
   return Backend.requestJson({
     path = "/installed-sources/scores",
+  })
+end
+
+--- Clears the request record (failures, last success, last error) of
+--- every source.
+function Backend.resetSourceRecords()
+  return Backend.requestJson({
+    path = "/installed-sources/scores/reset",
+    method = "POST"
   })
 end
 

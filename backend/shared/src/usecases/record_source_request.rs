@@ -4,7 +4,7 @@ use tokio_util::sync::CancellationToken;
 use crate::{database::Database, source::keiyoushi::InvokeTimedOut, source_score::RequestOutcome};
 
 /// Records how a request to a source (search, chapters, details) ended in
-/// the switches of the source (see `source_score`). `reason` is the cause of a
+/// the record of the source (see `source_score`). `reason` is the cause of a
 /// failure, kept as the last error of the source. A cancelled request
 /// says nothing about the source and is not recorded.
 pub async fn record_source_request(

@@ -25,7 +25,9 @@ use crate::{
     },
     source::model::{MangaViewer, PublishingStatus},
     source_collection::SourceCollection,
-    source_score::{RequestOutcome, SourceScore, OK_REQUESTS_TO_CLEAR, RECENT_USE_SECS},
+    source_score::{
+        RequestOutcome, SourceScore, FAILED, RECENT_USE_SECS, REQUESTS_KEPT, SUCCEEDED,
+    },
 };
 
 pub struct Database {
@@ -963,6 +965,7 @@ impl Database {
                     artist: row.artist,
                     cover_url: row.cover_url.and_then(|url| Url::parse(&url).ok()),
                     viewer: MangaViewer::from(row.viewer.unwrap_or(0) as u8),
+                    description: None,
                 };
 
                 Some(Manga {
@@ -1620,6 +1623,42 @@ impl Database {
         }
 
         Ok(())
+    }
+
+    /// The descriptions of stored details (opened earlier) of the given
+    /// mangas; mangas without stored details or description are missing.
+    pub async fn fetch_stored_descriptions(
+        &self,
+        manga_ids: &[MangaId],
+    ) -> Result<HashMap<MangaId, String>> {
+        let mut descriptions = HashMap::new();
+        // Two parameters per manga.
+        for chunk in manga_ids.chunks(BIND_LIMIT / 2) {
+            let mut builder = QueryBuilder::<Sqlite>::new(
+                "SELECT source_id, id, description FROM manga_details \
+                 WHERE description IS NOT NULL AND description != '' AND (source_id, id) IN (VALUES ",
+            );
+            for (index, manga_id) in chunk.iter().enumerate() {
+                if index > 0 {
+                    builder.push(", ");
+                }
+                builder
+                    .push("(")
+                    .push_bind(manga_id.source_id().value().clone())
+                    .push(", ")
+                    .push_bind(manga_id.value().clone())
+                    .push(")");
+            }
+            builder.push(")");
+            let rows: Vec<(String, String, String)> = builder
+                .build_query_as()
+                .fetch_all(&*self.pool.read().await)
+                .await?;
+            for (source_id, id, description) in rows {
+                descriptions.insert(MangaId::from_strings(source_id, id), description);
+            }
+        }
+        Ok(descriptions)
     }
 
     pub async fn find_cached_manga_details(
@@ -2526,64 +2565,47 @@ impl Database {
         Ok(())
     }
 
-    /// Sets the error or timeout switch of a source, or counts an
-    /// error-free request towards turning them off (see `source_score`).
+    /// Adds how a request to a source ended to its record (see
+    /// `source_score`), keeping the last `REQUESTS_KEPT`. `reason` is the
+    /// cause of a failure, kept as the last error of the source.
     pub async fn record_source_request(
         &self,
         source_id: &str,
         outcome: RequestOutcome,
         reason: Option<&str>,
     ) -> Result<()> {
-        let sql = match outcome {
-            RequestOutcome::Ok => {
+        let now = chrono::Utc::now().timestamp();
+        let kept = -i64::try_from(REQUESTS_KEPT)?;
+        let query = if outcome == RequestOutcome::Ok {
+            sqlx::query(
                 r#"
-                INSERT INTO source_search_stats (source_id, error_ok_streak, timeout_ok_streak)
-                VALUES (?1, 1, 1)
+                INSERT INTO source_search_stats (source_id, request_outcomes, last_success_at)
+                VALUES (?1, ?2, ?3)
                 ON CONFLICT(source_id) DO UPDATE SET
-                    error_ok_streak = error_ok_streak + 1,
-                    timeout_ok_streak = timeout_ok_streak + 1,
-                    error_active = CASE WHEN error_ok_streak + 1 >= ?2 THEN 0 ELSE error_active END,
-                    timeout_active = CASE WHEN timeout_ok_streak + 1 >= ?2 THEN 0 ELSE timeout_active END
-                "#
-            }
-            RequestOutcome::Error => {
+                    request_outcomes = substr(request_outcomes || ?2, ?4),
+                    last_success_at = ?3
+                "#,
+            )
+            .bind(source_id)
+            .bind(SUCCEEDED.to_string())
+            .bind(now)
+            .bind(kept)
+        } else {
+            sqlx::query(
                 r#"
-                INSERT INTO source_search_stats (source_id, error_active, error_ok_streak, last_error)
-                VALUES (?1, 1, 0, ?3)
-                ON CONFLICT(source_id) DO UPDATE SET error_active = 1, error_ok_streak = 0, last_error = ?3
-                "#
-            }
-            RequestOutcome::Timeout => {
-                r#"
-                INSERT INTO source_search_stats (source_id, timeout_active, timeout_ok_streak, last_error)
-                VALUES (?1, 1, 0, ?3)
-                ON CONFLICT(source_id) DO UPDATE SET timeout_active = 1, timeout_ok_streak = 0, last_error = ?3
-                "#
-            }
+                INSERT INTO source_search_stats (source_id, request_outcomes, last_error)
+                VALUES (?1, ?2, ?3)
+                ON CONFLICT(source_id) DO UPDATE SET
+                    request_outcomes = substr(request_outcomes || ?2, ?4),
+                    last_error = ?3
+                "#,
+            )
+            .bind(source_id)
+            .bind(FAILED.to_string())
+            .bind(reason)
+            .bind(kept)
         };
-        let mut query = sqlx::query(sql).bind(source_id).bind(OK_REQUESTS_TO_CLEAR);
-        if outcome != RequestOutcome::Ok {
-            query = query.bind(reason);
-        }
         query.execute(&*self.pool.read().await).await?;
-
-        Ok(())
-    }
-
-    /// Counts a search of a source without results; a search with results
-    /// starts the count again.
-    pub async fn record_search_result_count(&self, source_id: &str, results: usize) -> Result<()> {
-        sqlx::query(
-            r#"
-            INSERT INTO source_search_stats (source_id, empty_count) VALUES (?1, ?2)
-            ON CONFLICT(source_id) DO UPDATE SET
-                empty_count = CASE WHEN ?2 = 0 THEN 0 ELSE empty_count + 1 END
-            "#,
-        )
-        .bind(source_id)
-        .bind(i64::from(results == 0))
-        .execute(&*self.pool.read().await)
-        .await?;
 
         Ok(())
     }
@@ -2604,8 +2626,24 @@ impl Database {
         Ok(())
     }
 
-    /// The score of every source something is known about; any other
-    /// source has the default score of 0.
+    /// Clears the request record (failures, last success, last error) of
+    /// every source. Its use follows the library and the reading history,
+    /// and the response times set the search time limit: both stay.
+    pub async fn reset_source_records(&self) -> Result<()> {
+        sqlx::query(
+            r#"
+            UPDATE source_search_stats SET
+                request_outcomes = '', last_success_at = NULL, last_error = NULL
+            "#,
+        )
+        .execute(&*self.pool.read().await)
+        .await?;
+
+        Ok(())
+    }
+
+    /// The record of every source something is known about; any other
+    /// source has an empty record.
     pub async fn find_source_scores(&self) -> Result<HashMap<String, SourceScore>> {
         use sqlx::Row as _;
 
@@ -2628,39 +2666,37 @@ impl Database {
                 .collect();
         let stats = sqlx::query(
             r#"
-            SELECT source_id, error_active, timeout_active, empty_count, details_opened_at
+            SELECT source_id, request_outcomes, last_success_at, last_error, details_opened_at
             FROM source_search_stats
             "#,
         )
         .fetch_all(&*pool)
         .await?;
 
-        let score = |source_id: &String, error: bool, timeout: bool, empty: i64, details: bool| {
-            SourceScore::new(
-                error,
-                timeout,
-                empty,
-                library.contains(source_id),
-                details,
-                read.contains(source_id),
-            )
-        };
         let mut scores = HashMap::new();
         for row in stats {
             let source_id: String = row.get("source_id");
             let details_opened_at: Option<i64> = row.get("details_opened_at");
-            let value = score(
-                &source_id,
-                row.get::<i64, _>("error_active") != 0,
-                row.get::<i64, _>("timeout_active") != 0,
-                row.get("empty_count"),
+            let value = SourceScore::new(
+                row.get::<String, _>("request_outcomes").as_str(),
+                row.get("last_success_at"),
+                row.get("last_error"),
+                library.contains(&source_id),
                 details_opened_at.is_some_and(|at| at >= recent),
+                read.contains(&source_id),
             );
             scores.insert(source_id, value);
         }
         for source_id in library.iter().chain(read.iter()) {
             if !scores.contains_key(source_id) {
-                let value = score(source_id, false, false, 0, false);
+                let value = SourceScore::new(
+                    "",
+                    None,
+                    None,
+                    library.contains(source_id),
+                    false,
+                    read.contains(source_id),
+                );
                 scores.insert(source_id.clone(), value);
             }
         }
@@ -3507,6 +3543,7 @@ impl Database {
                     artist: row.artist,
                     cover_url: row.cover_url.and_then(|url| Url::parse(&url).ok()),
                     viewer: MangaViewer::from(row.viewer.unwrap_or(0) as u8),
+                    description: None,
                 };
 
                 Some(Manga {
@@ -3580,6 +3617,7 @@ impl From<MangaInformationsRow> for MangaInformation {
                 .cover_url
                 .map(|url_string| url_string.as_str().try_into().unwrap()),
             viewer: MangaViewer::default(),
+            description: None,
         }
     }
 }
@@ -3855,6 +3893,82 @@ mod tests {
             url: None,
             locked: None,
         }
+    }
+
+    #[tokio::test]
+    async fn source_record_keeps_the_last_requests_and_resets() {
+        let directory = tempdir().unwrap();
+        let database = Database::new(&directory.path().join("database.sqlite"))
+            .await
+            .unwrap();
+        database
+            .record_source_request("source", RequestOutcome::Error, Some("boom"))
+            .await
+            .unwrap();
+        for _ in 0..REQUESTS_KEPT {
+            database
+                .record_source_request("source", RequestOutcome::Ok, None)
+                .await
+                .unwrap();
+        }
+        database
+            .record_source_request("source", RequestOutcome::Timeout, Some("timeout"))
+            .await
+            .unwrap();
+        database
+            .record_search_response_time("source", 1234, 10)
+            .await
+            .unwrap();
+
+        let scores = database.find_source_scores().await.unwrap();
+        let record = &scores["source"];
+        // The first error fell out of the kept requests, the timeout is in.
+        assert_eq!((record.requests, record.failures), (REQUESTS_KEPT, 1));
+        assert!(record.last_success_at.is_some());
+        assert_eq!(record.last_error.as_deref(), Some("timeout"));
+
+        database.reset_source_records().await.unwrap();
+
+        let scores = database.find_source_scores().await.unwrap();
+        let record = &scores["source"];
+        assert_eq!((record.requests, record.failures), (0, 0));
+        assert!(record.last_success_at.is_none() && record.last_error.is_none());
+        let times = database.find_search_response_times().await.unwrap();
+        assert_eq!(times["source"], vec![1234]);
+    }
+
+    #[tokio::test]
+    async fn fetch_stored_descriptions_returns_only_described_details() {
+        let directory = tempdir().unwrap();
+        let database = Database::new(&directory.path().join("database.sqlite"))
+            .await
+            .unwrap();
+        let described = MangaId::from_strings("source".to_string(), "described".to_string());
+        let empty = MangaId::from_strings("source".to_string(), "empty".to_string());
+        let unknown = MangaId::from_strings("source".to_string(), "unknown".to_string());
+        for (manga_id, description) in [(&described, Some("Re:Zero")), (&empty, None)] {
+            let manga = crate::source::model::Manga {
+                source_id: "source".to_string(),
+                id: manga_id.value().clone(),
+                description: description.map(str::to_string),
+                ..Default::default()
+            };
+            database
+                .upsert_cached_manga_details(manga_id, &manga)
+                .await
+                .unwrap();
+        }
+
+        let descriptions = database
+            .fetch_stored_descriptions(&[described.clone(), empty, unknown])
+            .await
+            .unwrap();
+
+        assert_eq!(descriptions.len(), 1);
+        assert_eq!(
+            descriptions.get(&described).map(String::as_str),
+            Some("Re:Zero")
+        );
     }
 
     #[tokio::test]

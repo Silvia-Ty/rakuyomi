@@ -19,6 +19,8 @@ local SortChoice = require("widgets/SortChoice")
 local SourceRow = require("widgets/SourceRow")
 local SourceSettings = require("SourceSettings")
 local Testing = require("testing")
+local language_label = require("utils/languageLabel")
+local langNames = require("utils/languageNames")
 
 --- @class InstalledSourcesListing: { [any]: any }
 --- @field installed_sources SourceInformation[]
@@ -30,6 +32,9 @@ local InstalledSourcesListing = MenuCustom:extend {
   title = _("Installed sources"),
 
   installed_sources = nil,
+  -- the backend's language table, for the names of the languages
+  -- (`LanguageInformation[]`)
+  language_table = nil,
   -- the text filter of the list, see `ListSearch`
   search_query = "",
   -- callback to be called when pressing the back button
@@ -91,6 +96,42 @@ function InstalledSourcesListing:markAction()
   return { glyph = Icons.FA_TRASH, callback = function() self:removeMarkedSources() end }
 end
 
+function InstalledSourcesListing:markGroups()
+  local by_code = {}
+  for __, language in ipairs(self.language_table or {}) do
+    by_code[language.code] = language
+  end
+  return {
+    {
+      text = _("Mark by language"),
+      values = function(item)
+        local names = {}
+        for __, code in ipairs(item.source_information.languages or {}) do
+          names[#names + 1] = language_label(by_code[code], code)
+        end
+        if #names == 0 then
+          names[1] = _("Unknown language")
+        end
+        return names
+      end,
+    },
+    {
+      text = _("Mark by repository"),
+      values = function(item)
+        return { item.source_information.source_of_source or _("Unknown") }
+      end,
+    },
+    {
+      text = _("Mark with success rate up to … %"),
+      hint = _("0 to 100, e.g. 50"),
+      -- Sources without recorded requests have no rate and are not marked.
+      number = function(item)
+        return SourceRow.successPercent(self:scoreOf(item.source_information))
+      end,
+    },
+  }
+end
+
 function InstalledSourcesListing:holdMenu(item)
   --- @type SourceInformation
   local source = item.source_information
@@ -113,20 +154,35 @@ end
 --- Where the chosen order of the installed sources is kept.
 local SORTING_SETTING = "rakuyomi_installed_sources_sorting"
 
---- The orders the installed sources can be listed in; the first one is the
---- default.
+--- The orders the installed sources can be listed in, each in both
+--- directions; the first one is the default.
 local SORTING_ORDERS = {
-  { label = _("Name"),                value = "name" },
-  { label = _("Points (best first)"), value = "score" },
-  { label = _("Language"),            value = "language" },
+  { label = _("Name (A–Z)"),                   value = "name" },
+  { label = _("Name (Z–A)"),                   value = "name_desc" },
+  { label = _("Success rate (lowest first)"),  value = "success" },
+  { label = _("Success rate (highest first)"), value = "success_desc" },
+  { label = _("Language (A–Z)"),               value = "language" },
+  { label = _("Language (Z–A)"),               value = "language_desc" },
 }
+
+--- The chosen order; a stored one that no longer exists gives the default.
+--- @return string
+local function chosenOrder()
+  local stored = G_reader_settings:readSetting(SORTING_SETTING)
+  for __, option in ipairs(SORTING_ORDERS) do
+    if option.value == stored then
+      return stored
+    end
+  end
+  return SORTING_ORDERS[1].value
+end
 
 --- @private
 function InstalledSourcesListing:showSortChoice()
   SortChoice.show {
     title = _("Sort installed sources"),
     options = SORTING_ORDERS,
-    current = G_reader_settings:readSetting(SORTING_SETTING, SORTING_ORDERS[1].value),
+    current = chosenOrder(),
     on_choose = function(value)
       G_reader_settings:saveSetting(SORTING_SETTING, value)
       self:updateItems()
@@ -134,37 +190,68 @@ function InstalledSourcesListing:showSortChoice()
   }
 end
 
---- The installed sources in the chosen order. Sources that are equal in
---- it are ordered by name, then as the backend listed them.
+--- The language a source is sorted by: the first one its row shows.
+--- @param source SourceInformation
+--- @return string|nil
+local function sortLanguage(source)
+  local first
+  for __, code in ipairs(source.languages or {}) do
+    local key = langNames.normalize(code)
+    if first == nil or key < first then
+      first = key
+    end
+  end
+  return first
+end
+
+--- The installed sources in the chosen order. Sources the order knows
+--- nothing about (no recorded request, no language) come last in both
+--- directions; sources with the same success rate come with more recorded
+--- requests first, as their rate is surer. Sources that are still equal
+--- are ordered by name, then as the backend listed them.
 --- @private
 --- @return SourceInformation[]
 function InstalledSourcesListing:sortedSources()
-  local order = G_reader_settings:readSetting(SORTING_SETTING, SORTING_ORDERS[1].value)
-  local sources, position = {}, {}
+  local order = chosenOrder()
+  local descending = order:match("_desc$") ~= nil
+  local kind = order:gsub("_desc$", "")
+  local sources, position, key, requests = {}, {}, {}, {}
   for i, source in ipairs(self.installed_sources) do
     sources[i] = source
     position[source] = i
+    if kind == "success" then
+      key[source] = SourceRow.successPercent(self:scoreOf(source))
+      requests[source] = self:scoreOf(source).requests or 0
+    elseif kind == "language" then
+      key[source] = sortLanguage(source)
+    end
+  end
+
+  --- Whether `x` comes before `y` in the chosen direction.
+  local function before(x, y)
+    if descending then return x > y end
+    return x < y
   end
 
   table.sort(sources, function(a, b)
-    if order == "score" then
-      local score_a, score_b = self:scoreOf(a).score, self:scoreOf(b).score
-      if score_a ~= score_b then
-        return score_a > score_b
-      end
-    elseif order == "language" then
-      -- Sources without a language come last.
-      local lang_a, lang_b = (a.languages or {})[1], (b.languages or {})[1]
-      if lang_a ~= lang_b then
-        if lang_a == nil or lang_b == nil then
-          return lang_b == nil
+    if kind ~= "name" then
+      local key_a, key_b = key[a], key[b]
+      if key_a ~= key_b then
+        if key_a == nil or key_b == nil then
+          return key_b == nil
         end
-        return lang_a < lang_b
+        return before(key_a, key_b)
+      end
+      if requests[a] ~= requests[b] then
+        return requests[a] > requests[b]
       end
     end
 
     local name_a, name_b = a.name:lower(), b.name:lower()
     if name_a ~= name_b then
+      if kind == "name" then
+        return before(name_a, name_b)
+      end
       return name_a < name_b
     end
     return position[a] < position[b]
@@ -175,7 +262,7 @@ end
 --- The score of a source; one nothing is known about has 0.
 --- @return SourceScore
 function InstalledSourcesListing:scoreOf(source)
-  return (self.scores or {})[source.id] or { score = 0, empty = 0 }
+  return (self.scores or {})[source.id] or { requests = 0, failures = 0 }
 end
 
 --- Updates the menu item contents with the sources information
@@ -313,10 +400,14 @@ function InstalledSourcesListing:fetchAndShow(onReturnCallback)
   -- Without scores the list still works, every source then shows 0.
   local scores_response = Backend.getSourceScores()
   local scores = scores_response.type == 'SUCCESS' and scores_response.body or {}
+  -- Without the language table, languages are shown by their codes.
+  local languages_response = Backend.listLanguages()
+  local language_table = languages_response.type == 'SUCCESS' and languages_response.body or {}
 
   local ui = InstalledSourcesListing:new {
     installed_sources = installed_sources,
     scores = scores,
+    language_table = language_table,
     on_return_callback = onReturnCallback,
     covers_fullscreen = true, -- hint for UIManager:_repaint()
     page = self.page

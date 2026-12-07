@@ -41,5 +41,6 @@ return {
   FA_SORT_ALPHA        = "\u{f15d}",
   FA_SORT_ARRIVAL      = "\u{f160}",
   FA_SORT_SCORE        = "\u{f162}",
+  FA_BULLSEYE          = "\u{f140}",
   FA_ANGLES_DOWN       = "\u{f103}",
 }

@@ -160,6 +160,10 @@ pub struct MangaInformation {
     pub artist: Option<String>,
     pub cover_url: Option<Url>,
     pub viewer: MangaViewer,
+    /// The description, when known: sent along with the search results by
+    /// some sources, otherwise taken from details stored earlier. Not kept
+    /// in `manga_informations`.
+    pub description: Option<String>,
 }
 
 #[derive(Clone, Debug)]
@@ -356,6 +360,7 @@ impl From<SourceManga> for MangaInformation {
             artist: value.artist,
             cover_url: value.cover_url,
             viewer: value.viewer,
+            description: value.description,
         }
     }
 }

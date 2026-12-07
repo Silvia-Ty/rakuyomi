@@ -12,44 +12,66 @@ local format_languages = require("utils/formatLanguages")
 
 local SourceRow = {}
 
---- The score of a source as shown, e.g. "+1.5", "-0.3", "0".
+--- The success rate of a source in percent; nil while no request of it is
+--- recorded.
 --- @param score SourceScore|nil
---- @return string
-function SourceRow.scoreText(score)
-  local value = score and score.score or 0
-  if math.abs(value) < 0.05 then
-    return "0"
+--- @return number|nil
+function SourceRow.successPercent(score)
+  if not score or (score.requests or 0) == 0 then
+    return nil
   end
-  return string.format("%+.1f", value)
+  return math.floor((score.requests - score.failures) * 100 / score.requests + 0.5)
 end
 
---- The parts of the score of a source, one per line, for its details.
+--- The success rate of a source as shown in its row, e.g. "85 % works";
+--- nil while no request of it is recorded.
+--- @param score SourceScore|nil
+--- @return string|nil
+function SourceRow.recordText(score)
+  local percent = SourceRow.successPercent(score)
+  return percent and T(_("%1 % works"), percent) or nil
+end
+
+--- The record of a source, one fact per line, for its details.
 --- @param score SourceScore|nil
 --- @return string
-function SourceRow.scoreDetails(score)
-  score = score or { score = 0, empty = 0 }
-  local lines = { T(_("Score: %1 (from -3 to +3)"), SourceRow.scoreText(score)) }
-  local function part(active, text)
-    if active then lines[#lines + 1] = "  " .. text end
+function SourceRow.recordDetails(score)
+  score = score or { requests = 0, failures = 0 }
+  local lines = {}
+  if (score.requests or 0) == 0 then
+    lines[#lines + 1] = _("No requests recorded yet.")
+  else
+    lines[#lines + 1] = T(_("Works: %1 of the last %2 requests (%3 %)"),
+      score.requests - score.failures, score.requests, SourceRow.successPercent(score))
+    if score.last_success_at then
+      lines[#lines + 1] = T(_("Last success: %1"), os.date("%Y-%m-%d %H:%M", score.last_success_at))
+    else
+      lines[#lines + 1] = _("Not successful once since the record started.")
+    end
   end
-  part(score.error, _("Error -1: the last requests failed; off after 3 error-free requests"))
-  part(score.timeout, _("Timeout -1: a request ran out of time; off after 3 error-free requests"))
-  part((score.empty or 0) < 0, T(_("Finds nothing %1: -0.1 per search without results"),
-    string.format("%.1f", score.empty or 0)))
-  part(score.library, _("Library +2: a manga of this source is in the library"))
-  part(score.details, _("Details +0: details opened within 7 days"))
-  part(score.read, _("Read +1: a chapter read within 7 days"))
+  if score.last_error and score.failures > 0 then
+    local reason = score.last_error
+    if #reason > 200 then reason = reason:sub(1, 200) .. "…" end
+    lines[#lines + 1] = T(_("Last error: %1"), reason)
+  end
+  if score.library then
+    lines[#lines + 1] = _("A manga of this source is in the library.")
+  end
+  if score.read then
+    lines[#lines + 1] = _("A chapter of this source was read within 7 days.")
+  end
   if score.skipped then
-    lines[#lines + 1] = _("Skipped by the search over all sources.")
+    lines[#lines + 1] = _("Skipped by the search over all sources: its last 5 requests failed.")
   end
-  lines[#lines + 1] = _("The search over all sources asks the sources with the highest score first.")
+  lines[#lines + 1] = _("Only real failures count: errors, timeouts and mangas without chapters. A search without results counts as a success.")
+  lines[#lines + 1] = _("The search over all sources asks the sources of your library and recently read ones first, then the ones that work more often.")
   return table.concat(lines, "\n")
 end
 
 --- @param source SourceInformation
 --- @param icon string the status icon in front
 --- Builds the row of a source.
---- @param score SourceScore|nil shown on the right when given
+--- @param score SourceScore|nil its failure rate is shown on the right when given
 --- @return table item for a `MenuCustom` list with `ListMenuItem` rows
 function SourceRow.item(source, icon, score)
   local first = icon .. "  " .. source.name .. " (" .. _("version") .. " " .. tostring(source.version) .. ")"
@@ -62,14 +84,14 @@ function SourceRow.item(source, icon, score)
     source_information = source,
     text = first,
     second_text = source.source_of_source or _("Unknown"),
-    mandatory = score and (SourceRow.scoreText(score) .. "  " .. Icons.INFO) or Icons.INFO,
+    mandatory = SourceRow.recordText(score) and (SourceRow.recordText(score) .. "  " .. Icons.INFO) or Icons.INFO,
   }
 end
 
 --- The details of a source, for the top of its hold menu.
 --- @param source SourceInformation
 --- @param status string|nil e.g. "Installable"
---- @param score SourceScore|nil its parts are listed when given
+--- @param score SourceScore|nil its record is listed when given
 --- @return string
 function SourceRow.details(source, status, score)
   local languages = #(source.languages or {}) > 0 and table.concat(source.languages, ", ") or _("Unknown")
@@ -84,7 +106,7 @@ function SourceRow.details(source, status, score)
   end
   if score then
     lines[#lines + 1] = ""
-    lines[#lines + 1] = SourceRow.scoreDetails(score)
+    lines[#lines + 1] = SourceRow.recordDetails(score)
   end
   return table.concat(lines, "\n")
 end

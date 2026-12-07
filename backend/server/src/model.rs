@@ -101,6 +101,9 @@ pub struct Manga {
     manga_cover: Option<url::Url>,
     viewer: MangaViewer,
     state_viewer: bool,
+    /// Only when known (search results), for the relevance order.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    description: Option<String>,
 }
 
 impl From<DomainManga> for Manga {
@@ -115,6 +118,7 @@ impl From<DomainManga> for Manga {
             manga_cover: value.information.cover_url,
             viewer: value.information.viewer,
             state_viewer: value.state_viewer,
+            description: value.information.description,
         }
     }
 }

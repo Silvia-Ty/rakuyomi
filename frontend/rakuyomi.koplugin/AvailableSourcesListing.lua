@@ -25,6 +25,7 @@ local CheckboxDialog = require("CheckboxDialog")
 local DuplicateRule = require("DuplicateRule")
 local LanguageFilterDialog = require("LanguageFilterDialog")
 local langNames = require("utils/languageNames")
+local language_label = require("utils/languageLabel")
 ---@diagnostic disable-next-line: different-requires
 local util = require("util")
 
@@ -221,27 +222,6 @@ local UNKNOWN_CATEGORY = "__unknown"
 --- @return LanguageCategories
 local function categories_of(source)
   return source.language_categories or { languages = {}, multiple = false, unknown = true }
-end
-
---- Returns the name of a language of the backend's language table in the
---- interface language (German or English), followed by its own name when
---- that differs, e.g. "Japanisch · 日本語".
---- @param language LanguageInformation|nil
---- @param code string
---- @return string
-local function language_label(language, code)
-  if not language then
-    return code
-  end
-  local ui_language = G_reader_settings:readSetting("language") or "en"
-  local name = language.en
-  if ui_language:sub(1, 2) == "de" and language.de then
-    name = language.de
-  end
-  if language.native and language.native ~= name then
-    return name .. " · " .. language.native
-  end
-  return name
 end
 
 --- Builds the selectable language categories from the categories the

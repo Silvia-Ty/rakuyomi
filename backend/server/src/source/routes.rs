@@ -47,10 +47,24 @@ pub fn routes() -> Router<State> {
         )
         .route("/installed-sources/usage", get(get_all_source_usage))
         .route("/installed-sources/scores", get(get_source_scores))
+        .route(
+            "/installed-sources/scores/reset",
+            post(reset_source_records),
+        )
 }
 
-/// The score of every source something is known about (see
-/// `shared::source_score`); any other source has a score of 0.
+/// Clears the request record of every source (see
+/// `Database::reset_source_records`).
+async fn reset_source_records(
+    StateExtractor(State { database, .. }): StateExtractor<State>,
+) -> Result<Json<()>, AppError> {
+    database.reset_source_records().await?;
+
+    Ok(Json(()))
+}
+
+/// The record of every source something is known about (see
+/// `shared::source_score`); any other source has an empty record.
 async fn get_source_scores(
     StateExtractor(State { database, .. }): StateExtractor<State>,
 ) -> Result<Json<HashMap<String, SourceScore>>, AppError> {
