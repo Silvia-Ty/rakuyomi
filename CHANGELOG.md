@@ -1,3 +1,19 @@
+# [1.49.0](https://github.com/Silvia-Ty/rakuyomi/compare/v1.48.0...v1.49.0) (2026-12-07)
+
+
+### Bug Fixes
+
+* a failed source update keeps the installed version ([fb86fab](https://github.com/Silvia-Ty/rakuyomi/commit/fb86fabbe5c421ccbfc8577daa7e24ae7578f458))
+* LNReader addresses, Mangayomi headers and the download error log ([34e382e](https://github.com/Silvia-Ty/rakuyomi/commit/34e382e068625f0f32c5de16ab7586521cf105d8))
+* resolve keiyoushi APK names from JSON source lists ([91c4edc](https://github.com/Silvia-Ty/rakuyomi/commit/91c4edcca2fffe5ef07fb65988c336b0a94f2072))
+
+
+### Features
+
+* preview sources before installing and search in source lists ([2cc0a63](https://github.com/Silvia-Ty/rakuyomi/commit/2cc0a63952b8b103328fa4bc1fb8deaff1fb787a))
+* ship without source lists ([88f9a61](https://github.com/Silvia-Ty/rakuyomi/commit/88f9a618236567561725a2e16621a889516ade5e))
+* show how reliably each source works ([0c528f3](https://github.com/Silvia-Ty/rakuyomi/commit/0c528f3f8392939a5b27421fbba336884d722a49))
+
 # [1.48.0](https://github.com/Silvia-Ty/rakuyomi/compare/v1.47.0...v1.48.0) (2026-12-06)
 
 
