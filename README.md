@@ -10,23 +10,20 @@
 Fork of [yuuki-kagura/rakuyomi](https://github.com/yuuki-kagura/rakuyomi). It is meant to be used together with the matching [Rakuyomi Bridge fork](https://github.com/Silvia-Ty/rakuyomi_bridge) on Android.
 
 Changes:
-- Storage cleaner redesigned with three modes: **Normal**, **Library** and **All**
-- Android: per-request timeouts are honoured, crash when reopening rakuyomi fixed
-- German translations for the new texts
-- Search or explore a single source, searchable catalog of available sources
-- Info button on search results
-- Manga details view fits the screen and shows the source
-- Pages that fail to load are retried; chapters with missing pages are marked
-- Refresh buttons instead of swipe gestures
-- Settings reorganised and easier to read
-- Automatic update check, with a hint when the Bridge is outdated
-- Option to open rakuyomi when KOReader starts (replaces startrakuyomi)
-- Search over all sources runs in the background
-- Cloudflare checks are passed in a browser window of the Bridge
-- The Telegram cookie sync bot is removed; the Bridge browser replaces it
-- Clearer source errors; more Tachiyomi/Mihon (Keiyoushi) extensions work
-- Chapter lists stay in order; installed sources can be sorted by name, points or language
-- Small fixes
+- Storage cleaner with three modes
+- Search over all sources in the background, the best sources first
+- Search or browse a single source
+- Searchable source catalog with a preview before installing
+- Mark many sources at once to install or remove them
+- Shows how reliably each source works
+- More Tachiyomi/Mihon and LNReader sources work
+- Cloudflare checks are passed in the Bridge
+- Clearer search results and manga details
+- Reorganised settings and German translations
+- Automatic update check
+- No source lists included, and many small fixes
+
+For details, see the commits.
 
 ## Installation (Android)
 
@@ -36,6 +33,26 @@ Changes:
 4. Restart KOReader. Rakuyomi is in the menu under the magnifying glass.
 
 The plugin finds and installs its own updates (Settings → Updates). Bridge updates are installed by hand from the Bridge releases; rakuyomi tells you when one is out.
+
+## Source lists
+
+This fork comes **without any source lists**: after installing, rakuyomi has no sources yet. You add the lists you want yourself:
+
+1. In the rakuyomi library, open the menu and choose **Source lists**.
+2. Add the URL of a source list and pick its kind (Aidoku, LNReader, MangaYomi or Keiyoushi for Tachiyomi/Mihon).
+3. Tap a list to move it: when the same source is in several lists, the higher list wins.
+4. Under **Manage sources**, tap **+** and install the sources you want.
+
+Supported kinds of source lists:
+
+| Kind | What the URL points to |
+|---|---|
+| Aidoku | an `index.json` or `index.min.json` of an Aidoku source repository |
+| Keiyoushi (Tachiyomi/Mihon) | an `index.min.json` or `index.pb` of an extension repository |
+| MangaYomi | an `index.json` (manga) or `novel_index.json` (novels) of a Mangayomi extension repository |
+| LNReader | a plugins repository on GitHub (`https://github.com/<owner>/<repo>`) |
+
+Don't know any source lists? Repositories are published by the communities of these apps (Aidoku, Mihon, Mangayomi, LNReader). Search for them, or ask an AI assistant something like *"Which Aidoku / Mihon / Mangayomi / LNReader source repositories exist, and what is the URL of their index?"*, and check the answer before adding it. Your source lists are stored only in your own settings on your device; they are kept across updates.
 
 ## Building
 

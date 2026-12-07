@@ -192,12 +192,7 @@ function SourceListsListing:showAddSourceList()
   input_dialog = InputDialog:new {
     title = _("Add source list"),
     input_hint = _("URL of the source list (index.json or plugins index)"),
-    description = _("For example:") .. "\n\n" ..
-        "https://aidoku-community.github.io/sources/index.min.json\n" ..
-        "https://github.com/lnreader/lnreader-plugins\n" ..
-        "https://kodjodevf.github.io/mangayomi-extensions/index.json\n" ..
-        "https://kodjodevf.github.io/mangayomi-extensions/novel_index.json\n" ..
-        "https://github.com/keiyoushi/extensions",
+    description = _("Supported: Aidoku (index.json / index.min.json), Tachiyomi/Mihon (index.min.json / index.pb), Mangayomi (index.json) and LNReader (a plugins repository on GitHub). See the README for how to find source lists."),
     buttons = {
       {
         {

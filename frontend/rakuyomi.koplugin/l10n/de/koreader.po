@@ -2072,55 +2072,24 @@ msgid "Done · %1 sources · %2 errors"
 msgstr "Fertig · %1 Quellen · %2 Fehler"
 
 #: ../MangaSearchResults.lua
-msgid "Order: A–Z"
-msgstr "Reihenfolge: A–Z"
+msgid "Sort search results"
+msgstr "Suchergebnisse sortieren"
 
 #: ../MangaSearchResults.lua
-msgid "Order: arrival"
-msgstr "Reihenfolge: Eingang"
+msgid "Arrival"
+msgstr "Eingang"
 
-msgid "Order: source score"
-msgstr "Reihenfolge: Punkte der Quelle"
+#: ../MangaSearchResults.lua
+msgid "Relevance"
+msgstr "Relevanz"
+
+#: ../MangaSearchResults.lua
+msgid "A–Z"
+msgstr "A–Z"
 
 #: ../MangaSearchResults.lua
 msgid "Searching..."
 msgstr "Suche läuft..."
-
-#: ../widgets/SourceRow.lua
-msgid "Score: %1 (from -3 to +3)"
-msgstr "Punkte: %1 (von -3 bis +3)"
-
-#: ../widgets/SourceRow.lua
-msgid "Error -1: the last requests failed; off after 3 error-free requests"
-msgstr "Fehler -1: die letzten Abfragen schlugen fehl; aus nach 3 fehlerfreien Abfragen"
-
-#: ../widgets/SourceRow.lua
-msgid "Timeout -1: a request ran out of time; off after 3 error-free requests"
-msgstr "Timeout -1: eine Abfrage hat zu lange gedauert; aus nach 3 fehlerfreien Abfragen"
-
-#: ../widgets/SourceRow.lua
-msgid "Finds nothing %1: -0.1 per search without results"
-msgstr "Liefert nichts %1: -0,1 pro Suche ohne Treffer"
-
-#: ../widgets/SourceRow.lua
-msgid "Library +2: a manga of this source is in the library"
-msgstr "Bibliothek +2: ein Manga dieser Quelle ist in der Bibliothek"
-
-#: ../widgets/SourceRow.lua
-msgid "Details +0: details opened within 7 days"
-msgstr "Details +0: Details in den letzten 7 Tagen geöffnet"
-
-#: ../widgets/SourceRow.lua
-msgid "Read +1: a chapter read within 7 days"
-msgstr "Gelesen +1: ein Kapitel in den letzten 7 Tagen gelesen"
-
-#: ../widgets/SourceRow.lua
-msgid "Skipped by the search over all sources."
-msgstr "Wird bei der Suche über alle Quellen übersprungen."
-
-#: ../widgets/SourceRow.lua
-msgid "The search over all sources asks the sources with the highest score first."
-msgstr "Die Suche über alle Quellen fragt die Quellen mit den meisten Punkten zuerst."
 
 #: ../MangaSearchResults.lua
 msgid "Wait until the search is done."
@@ -2139,12 +2108,6 @@ msgstr "Installierte Quellen sortieren"
 
 msgid "Name"
 msgstr "Name"
-
-msgid "Points (best first)"
-msgstr "Punkte (beste zuerst)"
-
-msgid "Language"
-msgstr "Sprache"
 
 #: ../AvailableSourcesListing.lua
 msgid "Preview"
@@ -2181,3 +2144,115 @@ msgstr "Name, Version, Sprache oder Repository"
 #: ../InstalledSourcesListing.lua ../AvailableSourcesListing.lua
 msgid "Reset"
 msgstr "Zurücksetzen"
+
+#: ../widgets/ListMarking.lua
+msgid "Invert marks of the shown (%1)"
+msgstr "Markierung der angezeigten umkehren (%1)"
+
+#: ../widgets/ListMarking.lua
+msgid "Please enter a number."
+msgstr "Bitte eine Zahl eingeben."
+
+#: ../InstalledSourcesListing.lua
+msgid "Mark by language"
+msgstr "Nach Sprache markieren"
+
+#: ../InstalledSourcesListing.lua
+msgid "Mark by repository"
+msgstr "Nach Repository markieren"
+
+#: ../widgets/SourceRow.lua
+msgid "%1 % works"
+msgstr "%1 % funktioniert"
+
+#: ../widgets/SourceRow.lua
+msgid "No requests recorded yet."
+msgstr "Noch keine Abfragen erfasst."
+
+#: ../widgets/SourceRow.lua
+msgid "Works: %1 of the last %2 requests (%3 %)"
+msgstr "Funktioniert: %1 der letzten %2 Abfragen (%3 %)"
+
+#: ../widgets/SourceRow.lua
+msgid "Last success: %1"
+msgstr "Zuletzt erfolgreich: %1"
+
+#: ../widgets/SourceRow.lua
+msgid "Not successful once since the record started."
+msgstr "Seit Beginn der Erfassung kein einziges Mal erfolgreich."
+
+#: ../widgets/SourceRow.lua
+msgid "Last error: %1"
+msgstr "Letzter Fehler: %1"
+
+#: ../widgets/SourceRow.lua
+msgid "A manga of this source is in the library."
+msgstr "Ein Manga dieser Quelle ist in der Bibliothek."
+
+#: ../widgets/SourceRow.lua
+msgid "A chapter of this source was read within 7 days."
+msgstr "Ein Kapitel dieser Quelle wurde in den letzten 7 Tagen gelesen."
+
+#: ../widgets/SourceRow.lua
+msgid "Skipped by the search over all sources: its last 5 requests failed."
+msgstr "Wird bei der Suche über alle Quellen übersprungen: die letzten 5 Abfragen schlugen fehl."
+
+#: ../widgets/SourceRow.lua
+msgid "Only real failures count: errors, timeouts and mangas without chapters. A search without results counts as a success."
+msgstr "Nur echte Fehlschläge zählen: Fehler, Timeouts und Mangas ohne Kapitel. Eine Suche ohne Treffer zählt als Erfolg."
+
+#: ../widgets/SourceRow.lua
+msgid "The search over all sources asks the sources of your library and recently read ones first, then the ones that work more often."
+msgstr "Die Suche über alle Quellen fragt zuerst die Quellen aus deiner Bibliothek und zuletzt gelesene, dann die, die öfter funktionieren."
+
+#: ../InstalledSourcesListing.lua
+msgid "Mark with success rate up to … %"
+msgstr "Mit Erfolgsquote bis … % markieren"
+
+#: ../InstalledSourcesListing.lua
+msgid "0 to 100, e.g. 50"
+msgstr "0 bis 100, z. B. 50"
+
+#: ../InstalledSourcesListing.lua
+msgid "Success rate (lowest first)"
+msgstr "Erfolgsquote (niedrigste zuerst)"
+
+#: ../MangaSearchResults.lua
+msgid "Source (used, then reliable)"
+msgstr "Quelle (genutzt, dann zuverlässig)"
+
+#: ../Settings.lua
+msgid "Success rates of all sources"
+msgstr "Erfolgsquoten aller Quellen"
+
+#: ../Settings.lua
+msgid "Reset the success rates of all sources?"
+msgstr "Erfolgsquoten aller Quellen zurücksetzen?"
+
+#: ../Settings.lua
+msgid "The recorded requests, the last success and the last error of every source are cleared. Library and reading history stay."
+msgstr "Die erfassten Abfragen, der letzte Erfolg und der letzte Fehler jeder Quelle werden gelöscht. Bibliothek und Leseverlauf bleiben."
+
+#: ../InstalledSourcesListing.lua
+msgid "Name (A–Z)"
+msgstr "Name (A–Z)"
+
+#: ../InstalledSourcesListing.lua
+msgid "Name (Z–A)"
+msgstr "Name (Z–A)"
+
+#: ../InstalledSourcesListing.lua
+msgid "Success rate (highest first)"
+msgstr "Erfolgsquote (höchste zuerst)"
+
+#: ../InstalledSourcesListing.lua
+msgid "Language (A–Z)"
+msgstr "Sprache (A–Z)"
+
+#: ../InstalledSourcesListing.lua
+msgid "Language (Z–A)"
+msgstr "Sprache (Z–A)"
+
+#: ../SourceListsListing.lua
+msgid "Supported: Aidoku (index.json / index.min.json), Tachiyomi/Mihon (index.min.json / index.pb), Mangayomi (index.json) and LNReader (a plugins repository on GitHub). See the README for how to find source lists."
+msgstr "Unterstützt: Aidoku (index.json / index.min.json), Tachiyomi/Mihon (index.min.json / index.pb), Mangayomi (index.json) und LNReader (ein Plugin-Repository auf GitHub). Wie man Quellenlisten findet, steht in der README."

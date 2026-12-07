@@ -1,14 +1,5 @@
 {
   "$schema": "https://github.com/yuuki-kagura/rakuyomi/releases/latest/download/settings.schema.json",
-  "source_lists": [
-    {
-      "url": "https://aidoku-community.github.io/sources/index.min.json",
-      "type": "aidoku"
-    },
-    {
-      "url": "https://github.com/lnreader/lnreader-plugins",
-      "type": "lnreader"
-    }
-  ],
+  "source_lists": [],
   "languages": ["en"]
 }

@@ -46,7 +46,7 @@ body:
     attributes:
       label: Where does the extension come from?
       description: The URL of the extension list / repo you installed it from.
-      placeholder: e.g. https://raw.githubusercontent.com/keiyoushi/extensions/master/index.min.json
+      placeholder: e.g. https://example.org/index.min.json
 
   - type: input
     id: extension_version
