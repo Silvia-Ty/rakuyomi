@@ -1,7 +1,7 @@
 local rapidjson = require("rapidjson")
 local ChapterListing = require("ChapterListing")
 local LibraryView = require("LibraryView")
-local Backend = require("Backend")
+local BackendStart = require("BackendStart")
 local Trapper = require("ui/trapper")
 
 local Shared = {}
@@ -79,16 +79,9 @@ end
 --- Called from other plugins via the filepath of a Rakuyomi-downloaded CBZ.
 --- @param filepath string Path to a CBZ file with Rakuyomi ZIP comment
 --- @param hideTopClose boolean? If set, the top close button will be hidden.
---- @return boolean true if ChapterListing was opened, false if file has no origin metadata
+--- The ChapterListing opens once the server is ready (see `BackendStart.whenReady`).
+--- @return boolean true if the file is a Rakuyomi CBZ and ChapterListing will open, false if file has no origin metadata
 function Shared:openChapterListingFromFile(filepath, hideTopClose)
-  Backend.getBackend()
-
-  if not Backend.getInitialized() then
-    self:showErrorDialog()
-
-    return false
-  end
-
   local origin = Shared:getOrigin(filepath)
   if not origin then return false end
 
@@ -107,14 +100,16 @@ function Shared:openChapterListingFromFile(filepath, hideTopClose)
   local focus_manga_id = origin.manga_id.manga_id
   local focus_manga_source_id = origin.manga_id.source_id
 
-  Trapper:wrap(function()
-    ChapterListing:fetchAndShow(manga, function()
-      LibraryView:fetchAndShow(nil, nil, {
-        hideTopClose = hideTopClose,
-        focus_manga_id = focus_manga_id,
-        focus_manga_source_id = focus_manga_source_id,
-      })
-    end, true, origin.chapter_id)
+  BackendStart.whenReady(function()
+    Trapper:wrap(function()
+      ChapterListing:fetchAndShow(manga, function()
+        LibraryView:fetchAndShow(nil, nil, {
+          hideTopClose = hideTopClose,
+          focus_manga_id = focus_manga_id,
+          focus_manga_source_id = focus_manga_source_id,
+        })
+      end, true, origin.chapter_id)
+    end)
   end)
 
   return true
