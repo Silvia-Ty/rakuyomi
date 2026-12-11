@@ -1,7 +1,6 @@
 local logger = require("logger")
 local ltn12 = require("ltn12")
 local socket_http = require("socket.http")
-local ffiutil = require("ffi/util")
 
 local PORT = 8787
 local HOST = "127.0.0.1"
@@ -84,61 +83,47 @@ end
 
 --- @class AndroidPlatform: Platform
 local AndroidPlatform = {}
-local function launch_android_service()
-  local android = require("android")
-  android.openLink("rakuyomi_bridge://start")
 
-  return true
-end
+-- How long the Bridge may take to answer after it was started before the
+-- user is told to open the Bridge app.
+local BRIDGE_START_GRACE_SECONDS = 30
 
+-- When the plugin last started the Bridge; nil once it answered.
+local bridge_started_at = nil
+
+--- The server is the Rakuyomi Bridge app. When it does not answer, it is
+--- started in the background with its start link and this returns at once:
+--- waiting for it here blocked KOReader, which froze it while the Bridge was
+--- starting.
+--- @return AndroidServer|nil server nil when the Bridge does not answer.
+--- @return "starting"|"unreachable"|nil problem Why there is no server.
 function AndroidPlatform:startServer()
-  local temp_server = AndroidServer:new({ "Checking server status…" })
+  local server = AndroidServer:new()
 
-  local success, resp = pcall(function()
-    return temp_server:request({
-      path = "/health-check",
-      timeout_seconds = 2,
-    })
-  end)
+  if server:isAlive() then
+    bridge_started_at = nil
+    logger.info("Successfully connected to Rakuyomi Bridge server at", BASE_URL)
 
-  local is_running = success and resp and resp.type == "RESPONSE"
-
-  if not is_running then
-    logger.info("Rakuyomi Bridge server not responding. Attempting to wake up service...")
-
-    local launched = launch_android_service()
-
-    if launched then
-      ffiutil.sleep(1)
-
-      success, resp = pcall(function()
-        return temp_server:request({
-          path = "/health-check",
-          timeout_seconds = 3,
-        })
-      end)
-      is_running = success and resp and resp.type == "RESPONSE"
-    end
+    return server
   end
 
-  if not is_running then
-    local error_lines = {
-      "Could not connect to Rakuyomi Bridge server.",
-      "Expected at " .. BASE_URL,
-      "",
-      "Please make sure the companion app is running:",
-      "1. Open Rakuyomi Bridge app.",
-      "2. Tap 'Start Server' manually.",
-      "3. Disallow Battery Optimization for the app (Xiaomi/Huawei).",
-      "",
-      "Download Link:",
-      "https://github.com/yuuki-kagura/rakuyomi_bridge/releases",
-    }
-    return AndroidServer:new(error_lines)
+  if bridge_started_at ~= nil and os.time() - bridge_started_at >= BRIDGE_START_GRACE_SECONDS then
+    -- Start it again the next time Rakuyomi is opened.
+    bridge_started_at = nil
+    logger.warn("Rakuyomi Bridge does not answer", BRIDGE_START_GRACE_SECONDS,
+      "s after it was started")
+
+    return nil, "unreachable"
   end
 
-  logger.info("Successfully connected to Rakuyomi Bridge server at", BASE_URL)
-  return AndroidServer:new()
+  if bridge_started_at == nil then
+    logger.info("Rakuyomi Bridge does not answer at", BASE_URL, "- starting it")
+    local android = require("android")
+    android.openLink("rakuyomi_bridge://start")
+    bridge_started_at = os.time()
+  end
+
+  return nil, "starting"
 end
 
 return AndroidPlatform

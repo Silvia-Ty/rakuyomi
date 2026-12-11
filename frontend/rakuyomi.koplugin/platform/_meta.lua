@@ -3,7 +3,9 @@
 ---@class Platform
 local Platform = {}
 
----@return Server
+--- Starts the server, or connects to it when it runs on its own.
+---@return Server|nil server nil when the server runs on its own and does not answer.
+---@return "starting"|"unreachable"|nil problem Why there is no server.
 function Platform:startServer()
 end
 

@@ -17,6 +17,10 @@ local device_is_slow = Device:isKobo()
 local MAX_BACKEND_RESTART_FAILURES = 3
 local backend_restart_failures = 0
 
+-- Why the last start did not open Rakuyomi; see Backend.getStartProblem.
+---@type "starting"|"unreachable"|nil
+local start_problem = nil
+
 -- Seconds before we log a warning (slow devices) or kill the server (others)
 local SERVER_STARTUP_TIMEOUT_SECONDS = tonumber(os.getenv('RAKUYOMI_SERVER_STARTUP_TIMEOUT') or
   (device_is_slow and 10 or 5))
@@ -261,7 +265,8 @@ function Backend.requestJson(request)
   return { type = 'SUCCESS', body = replaceRapidJsonNullWithNilRecursively(parsed_body) }
 end
 
----@return boolean
+---@return boolean ready
+---@return table|nil health The health-check answer; nil from servers that send none.
 local function waitUntilHttpServerIsReady()
   local start_time = os.time()
   local patience_warned = false
@@ -276,7 +281,7 @@ local function waitUntilHttpServerIsReady()
     end)
 
     if ok and response.type == 'SUCCESS' then
-      return true
+      return true, type(response.body) == 'table' and response.body or nil
     end
 
     local elapsed = os.time() - start_time
@@ -302,35 +307,49 @@ end
 ---@return boolean success Whether the backend was initialized successfully.
 ---@return string|nil logs On error, the last logs written by the server.
 function Backend.initialize()
-  if Backend.running() then
-    return true, nil
+  start_problem = nil
+
+  if not Backend.running() then
+    -- Starting the server forks the binary: a missing / broken binary or a
+    -- failed spawn raises, and letting that escape would take KOReader down
+    -- with it. Surface it as a normal startup failure instead.
+    local spawn_ok, server, problem = pcall(Platform.startServer, Platform)
+    if not spawn_ok then
+      logger.err("failed to start the rakuyomi backend:", server)
+      Backend.server = nil
+
+      return false, "failed to start the rakuyomi backend: " .. tostring(server)
+    end
+
+    Backend.server = server
+
+    if server == nil then
+      -- The server runs on its own (Android: the Bridge app) and does not
+      -- answer yet. Waiting for it here would block KOReader.
+      start_problem = problem or "unreachable"
+      logger.warn("the rakuyomi server does not answer (" .. start_problem .. "), not opening Rakuyomi")
+
+      return false, "the rakuyomi server does not answer"
+    end
   end
 
-  -- Starting the server forks the binary: a missing / broken binary or a
-  -- failed spawn raises, and letting that escape would take KOReader down
-  -- with it. Surface it as a normal startup failure instead.
-  local spawn_ok, server = pcall(Platform.startServer, Platform)
-  if not spawn_ok then
-    logger.err("failed to start the rakuyomi backend:", server)
-    Backend.server = nil
-
-    return false, "failed to start the rakuyomi backend: " .. tostring(server)
-  end
-
-  Backend.server = server
-
-  if server == nil then
-    logger.err("failed to start the rakuyomi backend: the platform returned no server handle")
-
-    return false, "failed to start the rakuyomi backend"
-  end
-
-  if not waitUntilHttpServerIsReady() then
+  local server = Backend.server
+  local ready, health = waitUntilHttpServerIsReady()
+  if not ready then
     local logBuffer = server:getLogBuffer()
     server:stop()
     Backend.server = nil
 
     return false, table.concat(logBuffer, "\n")
+  end
+
+  -- The server answers at once and loads its sources in the background;
+  -- requests that need sources would wait for that and block KOReader.
+  if health ~= nil and health.sources == "loading" then
+    start_problem = "starting"
+    logger.info("the rakuyomi server is still loading its sources, not opening Rakuyomi")
+
+    return false, "the rakuyomi server is still loading its sources"
   end
 
   backend_restart_failures = 0
@@ -362,6 +381,14 @@ end
 
 function Backend.getInitialized()
   return backendInitialized
+end
+
+--- Why the last start did not open Rakuyomi, when the server runs on its own
+--- (Android: the Bridge app): "starting" while it starts or loads its
+--- sources, "unreachable" when it does not answer at all. nil otherwise.
+---@return "starting"|"unreachable"|nil
+function Backend.getStartProblem()
+  return start_problem
 end
 
 --- Drain any startup warnings from the server.

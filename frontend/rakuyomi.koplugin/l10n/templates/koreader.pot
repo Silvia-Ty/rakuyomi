@@ -2113,3 +2113,15 @@ msgstr ""
 #: ../MangaSearchResults.lua
 msgid "A–Z"
 msgstr ""
+
+#: ../main.lua
+msgid "Rakuyomi is starting…"
+msgstr ""
+
+#: ../main.lua
+msgid "Rakuyomi Bridge does not answer. Please open the Rakuyomi Bridge app."
+msgstr ""
+
+#: ../main.lua
+msgid "Rakuyomi could not start."
+msgstr ""

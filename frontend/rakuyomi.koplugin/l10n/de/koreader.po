@@ -2256,3 +2256,15 @@ msgstr "Sprache (Z–A)"
 #: ../SourceListsListing.lua
 msgid "Supported: Aidoku (index.json / index.min.json), Tachiyomi/Mihon (index.min.json / index.pb), Mangayomi (index.json) and LNReader (a plugins repository on GitHub). See the README for how to find source lists."
 msgstr "Unterstützt: Aidoku (index.json / index.min.json), Tachiyomi/Mihon (index.min.json / index.pb), Mangayomi (index.json) und LNReader (ein Plugin-Repository auf GitHub). Wie man Quellenlisten findet, steht in der README."
+
+#: ../main.lua
+msgid "Rakuyomi is starting…"
+msgstr "Rakuyomi startet …"
+
+#: ../main.lua
+msgid "Rakuyomi Bridge does not answer. Please open the Rakuyomi Bridge app."
+msgstr "Die Rakuyomi-Bridge antwortet nicht. Bitte öffne die Rakuyomi-Bridge-App."
+
+#: ../main.lua
+msgid "Rakuyomi could not start."
+msgstr "Rakuyomi konnte nicht starten."
