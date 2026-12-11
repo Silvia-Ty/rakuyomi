@@ -1,3 +1,19 @@
+# [1.50.0](https://github.com/Silvia-Ty/rakuyomi/compare/v1.49.0...v1.50.0) (2026-12-11)
+
+
+### Bug Fixes
+
+* hide "last read" for mangas that were never read ([6d3430c](https://github.com/Silvia-Ty/rakuyomi/commit/6d3430c6c9b0e517aaacf99052c897725c500990))
+* opening a CBZ file uses the same start flow as the menu ([e8392d7](https://github.com/Silvia-Ty/rakuyomi/commit/e8392d703968384ce2e26d7ff931865a07b60d3f))
+* show manga details when only the cover fails to load ([cd0ea88](https://github.com/Silvia-Ty/rakuyomi/commit/cd0ea8836be122d96f4eae2dc5223ab1d6ca5f98))
+* start without freezing KOReader while the Bridge starts ([d0b6485](https://github.com/Silvia-Ty/rakuyomi/commit/d0b6485c7ead290cf2062b361041b35927470e33))
+
+
+### Features
+
+* drop the library star in search results ([c910fff](https://github.com/Silvia-Ty/rakuyomi/commit/c910fff4f750a627402bdad84a84d5553c13ba70))
+* log level setting, source favorites, close finished sources ([e45a1ea](https://github.com/Silvia-Ty/rakuyomi/commit/e45a1eaef33059168703d007842172978bc2c559))
+
 # [1.49.0](https://github.com/Silvia-Ty/rakuyomi/compare/v1.48.0...v1.49.0) (2026-12-07)
 
 
