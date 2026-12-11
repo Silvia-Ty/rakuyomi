@@ -40,6 +40,8 @@ struct WorkerRequest {
     reply: Sender<Result<String>>,
     /// How browser checks are handled; taken from the calling thread.
     check: crate::cloudflare::CheckContext,
+    /// The log context of the caller, see `crate::log_context`.
+    log_context: Option<std::sync::Arc<crate::log_context::Context>>,
 }
 
 /// Runs one MangaYomi extension. All calls are synchronous from the outside;
@@ -130,6 +132,7 @@ impl MangayomiRuntime {
                         args: serde_json::to_string(&args).unwrap_or_else(|_| "[]".to_string()),
                         reply: reply_tx,
                         check: crate::cloudflare::CheckContext::of_thread(),
+                        log_context: crate::log_context::current(),
                     })
                     .context("failed to send request to extension worker")?;
                 reply_rx
@@ -236,6 +239,7 @@ fn worker_loop(
     _timeout: Duration,
     usage: ResourceRegistry,
 ) -> Result<()> {
+    let booting = std::time::Instant::now();
     let mut ctx = Context::new();
     ctx.grant(d4rt_rs::permission::Permission::Filesystem(
         d4rt_rs::permission::FilesystemPermission::Any,
@@ -265,13 +269,17 @@ fn worker_loop(
         ctx.pump_to_completion(result)
             .map_err(|e| anyhow!("MangaYomi extension main() failed to complete: {e:#}"))?;
     }
-    log::debug!("MangaYomi extension worker started");
+    log::info!(
+        "MangaYomi source {source_id} started in {} ms",
+        booting.elapsed().as_millis()
+    );
     if usage.is_active() {
         usage.record_wasm_memory(source_id, context_memory_estimate(&ctx));
     }
 
     while let Ok(request) = rx.recv() {
         let _check = request.check.enter();
+        let _log_context = crate::log_context::enter(request.log_context.clone());
         let result = invoke_method(&mut ctx, &request.method, &request.args);
         if result.is_ok() && usage.is_active() {
             usage.record_wasm_memory(source_id, context_memory_estimate(&ctx));

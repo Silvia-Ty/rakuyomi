@@ -53,7 +53,10 @@ async fn novelbuddy_chapter_contains_text_issue328() {
     std::fs::write(&file, &bytes).unwrap();
 
     let mut manager = SourceManager::from_folder(dir, Settings::default()).unwrap();
-    let arc_manager = Arc::new(tokio::sync::Mutex::new(manager.clone()));
+    let arc_manager = Arc::new(shared::tracked_mutex::TrackedMutex::new(
+        "source_manager",
+        manager.clone(),
+    ));
     manager
         .install_source(
             &SourceId::new(SOURCE_ID.to_string()),

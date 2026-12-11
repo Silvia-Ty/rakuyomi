@@ -1,3 +1,4 @@
+use crate::net_log::{SendLogged, SendLoggedBlocking};
 use log::warn;
 use once_cell::sync::Lazy;
 use rustls::client::danger::{HandshakeSignatureValid, ServerCertVerified, ServerCertVerifier};
@@ -243,7 +244,7 @@ fn fetch_issuer_certificate(url: &str) -> anyhow::Result<CertificateDer<'static>
         let client = blocking_client_builder()
             .timeout(std::time::Duration::from_secs(10))
             .build()?;
-        let response = client.get(&owned_url).send()?.error_for_status()?;
+        let response = client.get(&owned_url).send_logged()?.error_for_status()?;
         Ok(response.bytes()?.to_vec())
     })
     .join()
@@ -325,7 +326,7 @@ pub async fn test_proxy(proxy_url: &str) -> anyhow::Result<()> {
         .proxy(proxy)
         .timeout(std::time::Duration::from_secs(15))
         .build()?;
-    let resp = client.get("https://example.com").send().await?;
+    let resp = client.get("https://example.com").send_logged().await?;
     if resp.status().is_success() {
         Ok(())
     } else {

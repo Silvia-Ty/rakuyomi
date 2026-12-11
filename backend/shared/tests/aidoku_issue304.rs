@@ -83,7 +83,10 @@ async fn search_smoke(id: &str) {
             &SourceId::new(id.clone()),
             std::fs::read(&file).unwrap(),
             "aidoku-issue304".into(),
-            &Arc::new(tokio::sync::Mutex::new(manager.clone())),
+            &Arc::new(shared::tracked_mutex::TrackedMutex::new(
+                "source_manager",
+                manager.clone(),
+            )),
         )
         .unwrap();
 

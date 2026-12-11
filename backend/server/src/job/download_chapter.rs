@@ -51,7 +51,7 @@ impl DownloadChapterJob {
 
     #[allow(clippy::too_many_arguments)]
     pub fn spawn_new(
-        source_manager: Arc<tokio::sync::Mutex<SourceManager>>,
+        source_manager: Arc<shared::tracked_mutex::TrackedMutex<SourceManager>>,
         db: Arc<Database>,
         chapter_storage: ChapterStorage,
         chapter_id: ChapterId,
@@ -76,26 +76,30 @@ impl DownloadChapterJob {
         let tx_clone = tx.clone();
         let progress_tx_clone = progress_tx.clone();
         let token_clone = cancellation_token.clone();
-        let handle = tokio::spawn(shared::cloudflare::with_window(window_token, async move {
-            let _permit = download_semaphore.acquire().await;
-            let result = Self::do_job(
-                token_clone,
-                source_manager,
-                db,
-                chapter_storage,
-                chapter_id,
-                concurrent_requests_pages,
-                optimize_image,
-                progress_tx_clone,
-                use_ram,
-                current_chapter_id,
-                chapter_title_format,
-            )
-            .await
-            .map(Arc::new);
+        let handle = shared::log_context::spawn_job(
+            "dl",
+            &format!("download chapter {chapter_id:?}"),
+            shared::cloudflare::with_window(window_token, async move {
+                let _permit = download_semaphore.acquire().await;
+                let result = Self::do_job(
+                    token_clone,
+                    source_manager,
+                    db,
+                    chapter_storage,
+                    chapter_id,
+                    concurrent_requests_pages,
+                    optimize_image,
+                    progress_tx_clone,
+                    use_ram,
+                    current_chapter_id,
+                    chapter_title_format,
+                )
+                .await
+                .map(Arc::new);
 
-            let _ = tx_clone.send_replace(Some(result));
-        }));
+                let _ = tx_clone.send_replace(Some(result));
+            }),
+        );
 
         Self {
             tx,
@@ -110,7 +114,7 @@ impl DownloadChapterJob {
     #[allow(clippy::too_many_arguments)]
     async fn do_job(
         cancellation_token: CancellationToken,
-        source_manager: Arc<tokio::sync::Mutex<SourceManager>>,
+        source_manager: Arc<shared::tracked_mutex::TrackedMutex<SourceManager>>,
         db: Arc<Database>,
         chapter_storage: ChapterStorage,
         chapter_id: ChapterId,

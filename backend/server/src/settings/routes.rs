@@ -47,7 +47,7 @@ async fn update_settings(
     usecases::update_settings(&mut settings, &settings_path, updateable_settings)?;
 
     shared::tls::set_proxy_url(settings.proxy_url.clone());
-    crate::file_log::set_save_all(settings.save_all_logs);
+    crate::file_log::set_level(settings.log_level);
 
     // Update the chapter storage for the new storage path
     if let Some(storage_path) = settings.storage_path.as_ref() {

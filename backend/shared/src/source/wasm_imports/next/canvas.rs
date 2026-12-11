@@ -1,6 +1,7 @@
 #![allow(clippy::too_many_arguments)]
 
 use crate::log_err::LogErr;
+use crate::net_log::SendLogged;
 use aidoku::canvas::{Angle, FontWeight, PathOp};
 use anyhow::{bail, Context, Result};
 use font_kit::properties::{Properties, Weight};
@@ -430,7 +431,7 @@ fn load_font(mut caller: Caller<'_, WasmStore>, url: Option<String>) -> Result<i
         let client = crate::tls::client_builder()
             .timeout(std::time::Duration::from_secs(30))
             .build()?;
-        let response = client.get(&url).send().await?.error_for_status()?;
+        let response = client.get(&url).send_logged().await?.error_for_status()?;
         let bytes = response.bytes().await?.to_vec();
         Ok::<Vec<u8>, reqwest::Error>(bytes)
     }) {

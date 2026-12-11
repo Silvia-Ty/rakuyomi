@@ -59,7 +59,7 @@ impl Watch {
 /// the server runs.
 pub fn spawn_watchdog(state: &State) {
     let registry = state.job_registry.clone();
-    tokio::spawn(async move {
+    shared::log_context::spawn(async move {
         let mut interval = tokio::time::interval(CHECK_EVERY);
         loop {
             interval.tick().await;

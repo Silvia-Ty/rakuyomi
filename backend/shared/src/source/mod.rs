@@ -120,7 +120,7 @@ macro_rules! wrap_blocking_source_fn {
                 SourceBackend::Aidoku(blocking_source) => {
                     let blocking_source = blocking_source.clone();
                     let usage = usage.clone();
-                    ::tokio::task::spawn_blocking(move || {
+                    crate::log_context::spawn_blocking(move || {
                         let _check = check.enter();
                         let mut guard = blocking_source
                             .lock()
@@ -142,7 +142,7 @@ macro_rules! wrap_blocking_source_fn {
                 }
                 SourceBackend::LnReader(lnreader) => {
                     let lnreader = lnreader.clone();
-                    ::tokio::task::spawn_blocking(move || {
+                    crate::log_context::spawn_blocking(move || {
                         let _check = check.enter();
                         let result = lnreader.$fn_name($($param),*);
                         (result, lnreader.manifest().info.id.clone())
@@ -150,7 +150,7 @@ macro_rules! wrap_blocking_source_fn {
                 }
                 SourceBackend::Mangayomi(mangayomi) => {
                     let mangayomi = mangayomi.clone();
-                    ::tokio::task::spawn_blocking(move || {
+                    crate::log_context::spawn_blocking(move || {
                         let _check = check.enter();
                         let result = mangayomi.$fn_name($($param),*);
                         (result, mangayomi.manifest().info.id.clone())
@@ -158,7 +158,7 @@ macro_rules! wrap_blocking_source_fn {
                 }
                 SourceBackend::Keiyoushi(keiyoushi) => {
                     let keiyoushi = keiyoushi.clone();
-                    ::tokio::task::spawn_blocking(move || {
+                    crate::log_context::spawn_blocking(move || {
                         let _check = check.enter();
                         let result = keiyoushi.$fn_name($($param),*);
                         (result, keiyoushi.manifest.info.id.clone())
@@ -188,20 +188,30 @@ macro_rules! wrap_blocking_source_fn {
                         Err(format!("worker task failed: {e}")),
                         started_at.elapsed(),
                     );
-                    ::log::info!(
-                        "source {source_id} {} failed in {} ms",
+                    ::log::warn!(
+                        "source {source_id} {} failed in {} ms: worker task failed: {e}",
                         stringify!($fn_name),
                         started_at.elapsed().as_millis()
                     );
                     return Err(::anyhow::anyhow!("worker task failed: {e:#}"));
                 }
             };
-            ::log::info!(
-                "source {source_id} {} {} in {} ms",
-                stringify!($fn_name),
-                if result.is_ok() { "done" } else { "failed" },
-                started_at.elapsed().as_millis()
+            crate::log_context::record_step(
+                format!("source {source_id} {}", stringify!($fn_name)),
+                started_at.elapsed(),
             );
+            match &result {
+                Ok(_) => ::log::info!(
+                    "source {source_id} {} done in {} ms",
+                    stringify!($fn_name),
+                    started_at.elapsed().as_millis()
+                ),
+                Err(e) => ::log::warn!(
+                    "source {source_id} {} failed in {} ms: {e:#}",
+                    stringify!($fn_name),
+                    started_at.elapsed().as_millis()
+                ),
+            }
             usage.record(
                 &source_id,
                 match &result {
@@ -272,7 +282,7 @@ impl Source {
     pub fn from_aix_file(
         path: &Path,
         manager: &SourceManager,
-        arc_manager: &Arc<tokio::sync::Mutex<SourceManager>>,
+        arc_manager: &Arc<crate::tracked_mutex::TrackedMutex<SourceManager>>,
     ) -> Result<Self> {
         #[cfg(feature = "all")]
         let blocking_source = BlockingSource::from_aix_file(path, manager, arc_manager)?;
@@ -298,7 +308,7 @@ impl Source {
     pub fn from_lnreader_file(
         path: &Path,
         manager: &SourceManager,
-        arc_manager: &Arc<tokio::sync::Mutex<SourceManager>>,
+        arc_manager: &Arc<crate::tracked_mutex::TrackedMutex<SourceManager>>,
     ) -> Result<Self> {
         let mut source = LnReaderSource::from_lnreader_file(path, manager, arc_manager)?;
         let features = source.features.clone();
@@ -317,7 +327,7 @@ impl Source {
     pub fn from_mangayomi_file(
         path: &Path,
         manager: &SourceManager,
-        arc_manager: &Arc<tokio::sync::Mutex<SourceManager>>,
+        arc_manager: &Arc<crate::tracked_mutex::TrackedMutex<SourceManager>>,
     ) -> Result<Self> {
         let mut source = MangayomiSource::from_mangayomi_file(path, manager, arc_manager)?;
         let features = source.features.clone();
@@ -338,7 +348,7 @@ impl Source {
     pub fn from_keiyoushi_file(
         path: &Path,
         manager: &SourceManager,
-        arc_manager: &Arc<tokio::sync::Mutex<SourceManager>>,
+        arc_manager: &Arc<crate::tracked_mutex::TrackedMutex<SourceManager>>,
     ) -> Result<Vec<Self>> {
         let sources = KeiyoushiSource::from_keiyoushi_apk(path, manager, arc_manager)?;
         Ok(sources
@@ -369,6 +379,30 @@ impl Source {
             SourceBackend::LnReader(lnreader) => lnreader.manifest(),
             SourceBackend::Mangayomi(mangayomi) => mangayomi.manifest(),
             SourceBackend::Keiyoushi(keiyoushi) => keiyoushi.manifest.clone(),
+        }
+    }
+
+    /// Stops the program the source runs in (JS context, VM), freeing its
+    /// memory; the next call starts it again. WASM sources run in place and
+    /// have none.
+    pub fn stop_worker(&self) {
+        let started = std::time::Instant::now();
+        match &self.backend {
+            SourceBackend::Aidoku(_) => return,
+            SourceBackend::LnReader(lnreader) => lnreader.stop_worker(),
+            SourceBackend::Mangayomi(mangayomi) => mangayomi.stop_worker(),
+            SourceBackend::Keiyoushi(keiyoushi) => keiyoushi.stop_worker(),
+        }
+        let elapsed = started.elapsed();
+        let source_id = &self.manifest().info.id;
+        crate::log_context::record_step(format!("stop source {source_id}"), elapsed);
+        if elapsed >= crate::tracked_mutex::SLOW_WAIT {
+            log::warn!(
+                "stopping source {source_id} took {} ms",
+                elapsed.as_millis()
+            );
+        } else {
+            log::debug!("source {source_id} stopped in {} ms", elapsed.as_millis());
         }
     }
 
@@ -467,7 +501,7 @@ impl Source {
                 let chapter_id = chapter_id.to_string();
                 let url = url.to_string();
                 let check = crate::cloudflare::CheckContext::of_task();
-                let result = tokio::task::spawn_blocking(move || {
+                let result = crate::log_context::spawn_blocking(move || {
                     let _check = check.enter();
                     keiyoushi
                         .fetch_page_image(&chapter_id, &url)
@@ -687,7 +721,7 @@ impl BlockingSource {
     pub fn from_aix_file(
         path: &Path,
         manager: &SourceManager,
-        arc_manager: &Arc<tokio::sync::Mutex<SourceManager>>,
+        arc_manager: &Arc<crate::tracked_mutex::TrackedMutex<SourceManager>>,
     ) -> Result<Self> {
         let file =
             fs::File::open(path).with_context(|| format!("couldn't open {}", path.display()))?;

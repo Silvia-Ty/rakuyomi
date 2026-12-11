@@ -54,8 +54,14 @@ function SourceRow.recordDetails(score)
     if #reason > 200 then reason = reason:sub(1, 200) .. "…" end
     lines[#lines + 1] = T(_("Last error: %1"), reason)
   end
+  if score.favorite then
+    lines[#lines + 1] = _("Marked as favorite.")
+  end
   if score.library then
     lines[#lines + 1] = _("A manga of this source is in the library.")
+  end
+  if score.playlist then
+    lines[#lines + 1] = _("A manga of this source is in a playlist.")
   end
   if score.read then
     lines[#lines + 1] = _("A chapter of this source was read within 7 days.")
@@ -64,14 +70,36 @@ function SourceRow.recordDetails(score)
     lines[#lines + 1] = _("Skipped by the search over all sources: its last 5 requests failed.")
   end
   lines[#lines + 1] = _("Only real failures count: errors, timeouts and mangas without chapters. A search without results counts as a success.")
-  lines[#lines + 1] = _("The search over all sources asks the sources of your library and recently read ones first, then the ones that work more often.")
+  lines[#lines + 1] = _("The search over all sources asks your favorites and the sources of your library and playlists first, then recently read ones, then the ones that work more often.")
   return table.concat(lines, "\n")
+end
+
+--- Whether a source is used (a manga of it is in the library or a
+--- playlist) or marked as favorite: removing it asks first.
+--- @param score SourceScore|nil
+--- @return boolean
+function SourceRow.isProtected(score)
+  return score ~= nil and (score.favorite or score.library or score.playlist) == true
+end
+
+--- The heart of a source: full for a favorite, empty for a used source
+--- (see `SourceRow.isProtected`), none otherwise.
+--- @param score SourceScore|nil
+--- @return string|nil
+function SourceRow.heart(score)
+  if score and score.favorite then
+    return Icons.FA_HEART
+  end
+  if SourceRow.isProtected(score) then
+    return Icons.FA_HEART_EMPTY
+  end
+  return nil
 end
 
 --- @param source SourceInformation
 --- @param icon string the status icon in front
 --- Builds the row of a source.
---- @param score SourceScore|nil its failure rate is shown on the right when given
+--- @param score SourceScore|nil its heart (see `SourceRow.heart`) and failure rate are shown on the right when given
 --- @return table item for a `MenuCustom` list with `ListMenuItem` rows
 function SourceRow.item(source, icon, score)
   local first = icon .. "  " .. source.name .. " (" .. _("version") .. " " .. tostring(source.version) .. ")"
@@ -80,11 +108,16 @@ function SourceRow.item(source, icon, score)
   if languages then
     first = first .. " · " .. languages
   end
+  -- Right side: heart, success rate, info icon; each only when there is one.
+  local right = {}
+  right[#right + 1] = SourceRow.heart(score)
+  right[#right + 1] = SourceRow.recordText(score)
+  right[#right + 1] = Icons.INFO
   return {
     source_information = source,
     text = first,
     second_text = source.source_of_source or _("Unknown"),
-    mandatory = SourceRow.recordText(score) and (SourceRow.recordText(score) .. "  " .. Icons.INFO) or Icons.INFO,
+    mandatory = table.concat(right, "  "),
   }
 end
 

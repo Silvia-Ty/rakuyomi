@@ -623,11 +623,16 @@ Settings.setting_value_definitions = {
     }
   },
   {
-    'save_all_logs',
+    'log_level',
     {
-      type = 'boolean',
-      title = _("Save all logs to a file"),
-      default = false,
+      type = 'enum',
+      title = _("Log level"),
+      options = {
+        { label = _("Normal"), value = "normal" },
+        { label = _("Debug"),  value = "debug" },
+        { label = _("All"),    value = "all" },
+      },
+      default = "normal",
     }
   },
 }

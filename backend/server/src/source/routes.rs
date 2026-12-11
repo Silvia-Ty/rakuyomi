@@ -34,6 +34,10 @@ pub fn routes() -> Router<State> {
         .route("/installed-sources", get(list_installed_sources))
         .route("/installed-sources/{source_id}", delete(uninstall_source))
         .route(
+            "/installed-sources/{source_id}/favorite",
+            post(set_source_favorite),
+        )
+        .route(
             "/installed-sources/{source_id}/setting-definitions",
             get(get_source_setting_definitions),
         )
@@ -195,11 +199,39 @@ async fn list_installed_sources(
     Json(installed_sources)
 }
 
+/// Removes a source; its favorite mark goes with it, so a source installed
+/// again later starts unmarked.
 async fn uninstall_source(
-    StateExtractor(State { source_manager, .. }): StateExtractor<State>,
+    StateExtractor(State {
+        source_manager,
+        database,
+        ..
+    }): StateExtractor<State>,
     Path(SourceParams { source_id }): Path<SourceParams>,
 ) -> Result<Json<()>, AppError> {
-    usecases::uninstall_source(&mut *source_manager.lock().await, SourceId::new(source_id))?;
+    usecases::uninstall_source(
+        &mut *source_manager.lock().await,
+        SourceId::new(source_id.clone()),
+    )?;
+    database.set_source_favorite(&source_id, false).await?;
+
+    Ok(Json(()))
+}
+
+#[derive(Deserialize)]
+struct SetSourceFavoriteRequest {
+    favorite: bool,
+}
+
+/// Marks a source as favorite by hand, or takes the mark away.
+async fn set_source_favorite(
+    StateExtractor(State { database, .. }): StateExtractor<State>,
+    Path(SourceParams { source_id }): Path<SourceParams>,
+    Json(request): Json<SetSourceFavoriteRequest>,
+) -> Result<Json<()>, AppError> {
+    database
+        .set_source_favorite(&source_id, request.favorite)
+        .await?;
 
     Ok(Json(()))
 }
@@ -210,7 +242,7 @@ async fn get_source_setting_definitions(
     // LNReader/MangaYomi sources probe lazily on first use; the probe
     // evaluates JS / boots a runtime, so run it off the async worker and
     // propagate its outcome instead of silently returning no definitions.
-    let definitions = tokio::task::spawn_blocking(move || {
+    let definitions = shared::log_context::spawn_blocking(move || {
         source.probe()?;
         Ok::<_, anyhow::Error>(usecases::get_source_setting_definitions(&source))
     })
@@ -314,7 +346,7 @@ async fn get_all_source_usage(
         .collect::<Vec<_>>();
     drop(source_manager);
 
-    let out = tokio::task::spawn_blocking(move || {
+    let out = shared::log_context::spawn_blocking(move || {
         entries
             .into_iter()
             .map(|(source_id, usage, files)| {

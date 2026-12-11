@@ -1,3 +1,4 @@
+use crate::net_log::SendLogged;
 use anyhow::{Context, Result};
 use reqwest::header::CONTENT_TYPE;
 use serde::{Deserialize, Serialize};
@@ -64,7 +65,7 @@ impl Tracker for BangumiTracker {
             .post(format!("{BANGUMI_API_URL}/v0/search/subjects"))
             .header(CONTENT_TYPE, "application/json")
             .json(&body)
-            .send()
+            .send_logged()
             .await?
             .error_for_status()?
             .json()
@@ -115,7 +116,7 @@ impl Tracker for BangumiTracker {
                 "{BANGUMI_API_URL}/v0/users/-/collections/{media_id}"
             ))
             .header("Authorization", format!("Bearer {token}"))
-            .send()
+            .send_logged()
             .await?;
 
         // 404 means not in collection yet
@@ -174,7 +175,7 @@ impl Tracker for BangumiTracker {
             .header("Authorization", format!("Bearer {token}"))
             .header(CONTENT_TYPE, "application/json")
             .json(&body)
-            .send()
+            .send_logged()
             .await?
             .error_for_status()?;
 
@@ -197,7 +198,7 @@ impl Tracker for BangumiTracker {
             .get(format!("{BANGUMI_API_URL}/v2/users/me"))
             .header("Authorization", format!("Bearer {token}"));
         let response: UserResponse = request
-            .send()
+            .send_logged()
             .await?
             .error_for_status()?
             .json()
@@ -239,7 +240,7 @@ impl BangumiTracker {
                 ("client_secret", client_secret),
                 ("refresh_token", refresh_token),
             ])
-            .send()
+            .send_logged()
             .await?
             .error_for_status()?;
 

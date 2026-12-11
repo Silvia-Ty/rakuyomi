@@ -1,5 +1,5 @@
+use crate::tracked_mutex::TrackedMutex;
 use std::{collections::HashMap, path::Path, sync::Arc};
-use tokio::sync::Mutex;
 
 use anyhow::Result;
 
@@ -13,7 +13,7 @@ pub fn set_source_stored_settings(
     settings: &mut Settings,
     settings_path: &Path,
     source_manager: &mut SourceManager,
-    arc_source_manager: &Arc<Mutex<SourceManager>>,
+    arc_source_manager: &Arc<TrackedMutex<SourceManager>>,
     source_id: &SourceId,
     stored_settings: HashMap<String, SourceSettingValue>,
 ) -> Result<()> {

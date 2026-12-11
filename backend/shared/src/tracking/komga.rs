@@ -1,3 +1,4 @@
+use crate::net_log::SendLogged;
 use anyhow::{Context, Result};
 use serde::Deserialize;
 use url::Url;
@@ -94,7 +95,7 @@ impl Tracker for KomgaTracker {
             request = request.basic_auth(api_key, None::<&str>);
         }
 
-        let response = request.send().await?;
+        let response = request.send_logged().await?;
 
         // If 404, no reading progress yet
         if response.status() == 404 {
@@ -157,7 +158,7 @@ impl Tracker for KomgaTracker {
             let request = request.json(&serde_json::json!({
                 "readStatus": status_str,
             }));
-            request.send().await?.error_for_status()?;
+            request.send_logged().await?.error_for_status()?;
         }
 
         self.fetch_progress(settings, media_id).await

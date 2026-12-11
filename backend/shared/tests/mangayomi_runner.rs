@@ -534,8 +534,9 @@ fn temp_sources_dir(tag: &str) -> PathBuf {
     dir
 }
 
-fn manager(dir: &std::path::Path) -> Arc<tokio::sync::Mutex<SourceManager>> {
-    Arc::new(tokio::sync::Mutex::new(
+fn manager(dir: &std::path::Path) -> Arc<shared::tracked_mutex::TrackedMutex<SourceManager>> {
+    Arc::new(shared::tracked_mutex::TrackedMutex::new(
+        "source_manager",
         SourceManager::from_folder(dir.to_path_buf(), Settings::default()).unwrap(),
     ))
 }
@@ -544,8 +545,8 @@ fn manager(dir: &std::path::Path) -> Arc<tokio::sync::Mutex<SourceManager>> {
 /// "multi_thread")]` body (blocking lock via `block_in_place`) or a plain
 /// `#[test]` body.
 fn lock_manager(
-    manager: &Arc<tokio::sync::Mutex<SourceManager>>,
-) -> tokio::sync::MutexGuard<'_, SourceManager> {
+    manager: &Arc<shared::tracked_mutex::TrackedMutex<SourceManager>>,
+) -> shared::tracked_mutex::TrackedGuard<'_, SourceManager> {
     if tokio::runtime::Handle::try_current().is_ok() {
         tokio::task::block_in_place(|| manager.blocking_lock())
     } else {
@@ -553,7 +554,10 @@ fn lock_manager(
     }
 }
 
-fn get_source(manager: &Arc<tokio::sync::Mutex<SourceManager>>, source_id: &SourceId) -> Source {
+fn get_source(
+    manager: &Arc<shared::tracked_mutex::TrackedMutex<SourceManager>>,
+    source_id: &SourceId,
+) -> Source {
     lock_manager(manager)
         .get_by_id(source_id)
         .expect("source installed")
@@ -561,7 +565,7 @@ fn get_source(manager: &Arc<tokio::sync::Mutex<SourceManager>>, source_id: &Sour
 }
 
 fn install(
-    manager: &Arc<tokio::sync::Mutex<SourceManager>>,
+    manager: &Arc<shared::tracked_mutex::TrackedMutex<SourceManager>>,
     code: &str,
     metadata: &str,
 ) -> SourceId {
@@ -1054,11 +1058,10 @@ fn runner_worker_crashes_on_invalid_code() {
                 "1".to_string(),
                 &[],
                 &HashMap::new(),
-                &Arc::new(tokio::sync::Mutex::new(SourceManager::new(
-                    PathBuf::new(),
-                    HashMap::new(),
-                    Settings::default(),
-                ))),
+                &Arc::new(shared::tracked_mutex::TrackedMutex::new(
+                    "source_manager",
+                    SourceManager::new(PathBuf::new(), HashMap::new(), Settings::default()),
+                )),
             )
             .unwrap(),
         )),

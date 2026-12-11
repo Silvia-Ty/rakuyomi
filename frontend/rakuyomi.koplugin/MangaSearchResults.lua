@@ -25,6 +25,8 @@ local Trapper = require("ui/trapper")
 local format_languages = require("utils/formatLanguages")
 local SourceSearch = require("widgets/SourceSearch")
 local SortChoice = require("widgets/SortChoice")
+local SourceFavorite = require("widgets/SourceFavorite")
+local SourceRemoval = require("widgets/SourceRemoval")
 local Relevance = require("utils/relevance")
 
 --- How often a running search is asked for new hits (and the list redrawn).
@@ -87,12 +89,16 @@ local MangaSearchResults = MenuCustom:extend {
   sort_mode = "arrival",
   -- the source records of the "score" order, by source id
   source_scores = nil,
+  -- the sources removed from the list (`removeSource`), as a set of ids:
+  -- their hits are dropped, also those the running search still brings
+  removed_source_ids = nil,
 }
 
 function MangaSearchResults:init()
   self.results = self.results or {}
   self.prior_errors = self.prior_errors or {}
   self.prior_skipped = self.prior_skipped or {}
+  self.removed_source_ids = self.removed_source_ids or {}
   local settings_response = Backend.getSettings()
   self.search_view_mode = (settings_response.type ~= 'ERROR' and settings_response.body.search_view_mode) or "base"
 
@@ -142,7 +148,23 @@ function MangaSearchResults:allSkipped()
   local skipped = {}
   for __, source in ipairs(self.prior_skipped) do table.insert(skipped, source) end
   for __, source in ipairs(self.progress and self.progress.skipped or {}) do table.insert(skipped, source) end
-  return skipped
+  local kept = {}
+  for __, source in ipairs(skipped) do
+    if not self.removed_source_ids[source.id] then table.insert(kept, source) end
+  end
+  return kept
+end
+
+--- The sources of the search that have another page, without the removed
+--- ones.
+--- @private
+--- @return string[]
+function MangaSearchResults:moreSources()
+  local more = {}
+  for __, id in ipairs(self.progress and self.progress.more_sources or {}) do
+    if not self.removed_source_ids[id] then table.insert(more, id) end
+  end
+  return more
 end
 
 --- Fetches the new hits; returns false (stops the timer) once the search
@@ -156,7 +178,9 @@ function MangaSearchResults:onRefreshTick()
   end
   self.progress = progress
   for __, manga in ipairs(new_mangas) do
-    table.insert(self.results, manga)
+    if not self.removed_source_ids[manga.source.id] then
+      table.insert(self.results, manga)
+    end
   end
   self:refreshTitleBar()
   self:updateItems()
@@ -223,8 +247,10 @@ end
 --- Searches the sources that have another page and appends their hits.
 --- @private
 function MangaSearchResults:loadMore()
-  if not self:isFinished() or #self.progress.more_sources == 0 then return end
-  self:continueSearch(self.result_page + 1, self.progress.more_sources)
+  if not self:isFinished() then return end
+  local more = self:moreSources()
+  if #more == 0 then return end
+  self:continueSearch(self.result_page + 1, more)
 end
 
 --- Searches a skipped source anyway and appends its hits.
@@ -458,6 +484,16 @@ function MangaSearchResults:generateItemTableFromSearchResults(results)
     }
   end
 
+  -- At the end of the hits: the next page of the sources that have one
+  -- (the same as the button in the title bar).
+  local more = self:isFinished() and #self:moreSources() or 0
+  if more > 0 then
+    table.insert(item_table, {
+      text = Icons.FA_ANGLES_DOWN .. " " .. T(_("Next page (sources: %1)"), more),
+      callback = function() self:loadMore() end,
+    })
+  end
+
   return item_table
 end
 
@@ -543,6 +579,11 @@ function MangaSearchResults:showMangaDetails(manga)
 end
 
 function MangaSearchResults:onMenuSelect(item, pos)
+  -- The "next page" row has no hold menu: a tap anywhere loads.
+  if item.callback then
+    item.callback()
+    return true
+  end
   if self.search_view_mode == "grid" and item.info_callback then
     -- Grid tiles have their own context button. All remaining space opens chapters.
     return self:onPrimaryMenuChoice(item)
@@ -568,6 +609,7 @@ function MangaSearchResults:onPrimaryMenuChoice(item)
         prior_skipped = self.prior_skipped,
         sort_mode = self.sort_mode,
         source_scores = self.source_scores,
+        removed_source_ids = self.removed_source_ids,
         search_text = self.search_text,
         source_name = self.source_name,
         exclude = self.exclude,
@@ -590,7 +632,7 @@ end
 function MangaSearchResults:titleButtons()
   local finished = self:isFinished()
   local errors = self:allErrors()
-  local more = finished and #self.progress.more_sources > 0
+  local more = finished and #self:moreSources() > 0
   return {
     left = {
       { icon = "column.two", callback = function() self:cycleViewMode() end },
@@ -713,8 +755,59 @@ function MangaSearchResults:holdMenu(item)
         end
       }
     },
+    { self:favoriteAction(manga.source) },
+    {
+      {
+        text = Icons.FA_TRASH .. " " .. _("Remove source"),
+        callback = function()
+          self:removeSource(manga.source)
+        end
+      }
+    },
   }
   return { rows = rows }
+end
+
+--- The action that marks the source of a hit as favorite or takes the
+--- mark away (see `SourceFavorite`); the "score" order follows at once.
+--- @private
+--- @param source SourceInformation
+--- @return table
+function MangaSearchResults:favoriteAction(source)
+  local response = Backend.getSourceScores()
+  local scores = response.type == 'SUCCESS' and response.body or {}
+  local favorite = (scores[source.id] or {}).favorite == true
+  local action = SourceFavorite.action(source.id, favorite, function()
+    if self.sort_mode == "score" then
+      local scores_response = Backend.getSourceScores()
+      if scores_response.type == 'SUCCESS' then
+        self.source_scores = scores_response.body
+      end
+      self:updateItems()
+    end
+  end)
+  action.text = (favorite and Icons.FA_HEART or Icons.FA_HEART_EMPTY) .. " " .. action.text
+  return action
+end
+
+--- Removes the source of a hit (see `SourceRemoval`); its hits leave the
+--- list, and those the running search still brings are dropped.
+--- @private
+--- @param source SourceInformation
+function MangaSearchResults:removeSource(source)
+  SourceRemoval.confirm({ source }, function(removed_ids)
+    if #removed_ids == 0 then return end
+    for __, id in ipairs(removed_ids) do
+      self.removed_source_ids[id] = true
+    end
+    local kept = {}
+    for __, manga in ipairs(self.results) do
+      if not self.removed_source_ids[manga.source.id] then table.insert(kept, manga) end
+    end
+    self.results = kept
+    self:refreshTitleBar()
+    self:updateItems()
+  end)
 end
 
 return MangaSearchResults

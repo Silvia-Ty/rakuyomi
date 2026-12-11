@@ -67,42 +67,46 @@ impl DownloadUnreadChaptersJob {
         let status: Arc<Mutex<Status>> = Default::default();
         let status_clone = status.clone();
 
-        tokio::spawn(shared::cloudflare::with_window(window_token, async move {
-            let status = status_clone;
-            let cancellation_token = cancellation_token_clone;
-            let db_clone = database.clone();
-            let lang_refs: Vec<&str> = langs.iter().map(|s| s.as_str()).collect();
+        shared::log_context::spawn_job(
+            "dl",
+            &format!("download unread chapters of {manga_id:?}"),
+            shared::cloudflare::with_window(window_token, async move {
+                let status = status_clone;
+                let cancellation_token = cancellation_token_clone;
+                let db_clone = database.clone();
+                let lang_refs: Vec<&str> = langs.iter().map(|s| s.as_str()).collect();
 
-            let progress_report_stream = usecases::fetch_manga_chapters_in_batch(
-                cancellation_token.clone(),
-                &source,
-                &db_clone,
-                &chapter_storage,
-                manga_id,
-                filter,
-                &lang_refs,
-                concurrent_requests_pages,
-                optimize_image,
-                chapter_title_format,
-            );
-
-            pin_mut!(progress_report_stream);
-
-            while let Some(progress_report) = progress_report_stream.next().await {
-                let terminated = matches!(
-                    &progress_report,
-                    ProgressReport::Finished
-                        | ProgressReport::Errored(_)
-                        | ProgressReport::Cancelled
+                let progress_report_stream = usecases::fetch_manga_chapters_in_batch(
+                    cancellation_token.clone(),
+                    &source,
+                    &db_clone,
+                    &chapter_storage,
+                    manga_id,
+                    filter,
+                    &lang_refs,
+                    concurrent_requests_pages,
+                    optimize_image,
+                    chapter_title_format,
                 );
 
-                *status.lock().await = Status::Initialized(progress_report);
+                pin_mut!(progress_report_stream);
 
-                if terminated {
-                    break;
+                while let Some(progress_report) = progress_report_stream.next().await {
+                    let terminated = matches!(
+                        &progress_report,
+                        ProgressReport::Finished
+                            | ProgressReport::Errored(_)
+                            | ProgressReport::Cancelled
+                    );
+
+                    *status.lock().await = Status::Initialized(progress_report);
+
+                    if terminated {
+                        break;
+                    }
                 }
-            }
-        }));
+            }),
+        );
 
         Self {
             cancellation_token,

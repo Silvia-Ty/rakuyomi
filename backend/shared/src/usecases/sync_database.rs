@@ -1,3 +1,4 @@
+use crate::net_log::SendLogged;
 use anyhow::{bail, Context, Result};
 use reqwest::Client;
 use serde::{Deserialize, Serialize};
@@ -42,7 +43,7 @@ pub async fn sync_database(
     log::info!("WebDAV directory ensured in {:?}", t.elapsed());
     // --- 現在のローカル DB の SHA256 を計算する ---
     let db_filename = db.filename.clone();
-    let local_sha = tokio::task::spawn_blocking(move || sha256_file(&db_filename))
+    let local_sha = crate::log_context::spawn_blocking(move || sha256_file(&db_filename))
         .await
         .context("spawn_blocking panicked in sha256 computation")??;
 
@@ -138,7 +139,12 @@ pub async fn sync_database(
 
 async fn get_current_time() -> Result<i64> {
     let client = crate::tls::client_builder().build()?;
-    let text = client.get(URL_CDN_TRACE).send().await?.text().await?;
+    let text = client
+        .get(URL_CDN_TRACE)
+        .send_logged()
+        .await?
+        .text()
+        .await?;
 
     let mut ts: Option<f64> = None;
     for line in text.lines() {
@@ -163,7 +169,11 @@ async fn dav_read(
     file: &str,
 ) -> Result<Option<Vec<u8>>> {
     let url = format!("{}/{}", base, file);
-    let resp = client.get(&url).basic_auth(user, Some(pass)).send().await?;
+    let resp = client
+        .get(&url)
+        .basic_auth(user, Some(pass))
+        .send_logged()
+        .await?;
 
     if resp.status().is_success() {
         Ok(Some(resp.bytes().await?.to_vec()))
@@ -193,7 +203,7 @@ async fn dav_write(
             .put(&url)
             .basic_auth(user, Some(pass))
             .body(data.to_vec())
-            .send()
+            .send_logged()
             .await?;
 
         match resp.status().as_u16() {
@@ -268,7 +278,7 @@ async fn ensure_webdav_dir(
     let res = client
         .request("MKCOL".parse()?, &url)
         .basic_auth(user, Some(pass))
-        .send()
+        .send_logged()
         .await?;
 
     // 既に存在 → 405 / 301 / 200 の場合が多い

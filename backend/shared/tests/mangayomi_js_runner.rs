@@ -447,14 +447,15 @@ fn temp_sources_dir(tag: &str) -> PathBuf {
     dir
 }
 
-fn manager(dir: &std::path::Path) -> Arc<tokio::sync::Mutex<SourceManager>> {
-    Arc::new(tokio::sync::Mutex::new(
+fn manager(dir: &std::path::Path) -> Arc<shared::tracked_mutex::TrackedMutex<SourceManager>> {
+    Arc::new(shared::tracked_mutex::TrackedMutex::new(
+        "source_manager",
         SourceManager::from_folder(dir.to_path_buf(), Settings::default()).unwrap(),
     ))
 }
 
 fn install(
-    manager: &Arc<tokio::sync::Mutex<SourceManager>>,
+    manager: &Arc<shared::tracked_mutex::TrackedMutex<SourceManager>>,
     code: &str,
     metadata: &str,
 ) -> SourceId {
@@ -782,11 +783,10 @@ class DefaultExtension extends MProvider {
                 "638504052".to_string(),
                 &[],
                 &HashMap::new(),
-                &Arc::new(tokio::sync::Mutex::new(SourceManager::new(
-                    PathBuf::new(),
-                    HashMap::new(),
-                    Settings::default(),
-                ))),
+                &Arc::new(shared::tracked_mutex::TrackedMutex::new(
+                    "source_manager",
+                    SourceManager::new(PathBuf::new(), HashMap::new(), Settings::default()),
+                )),
             )
             .unwrap(),
         )),

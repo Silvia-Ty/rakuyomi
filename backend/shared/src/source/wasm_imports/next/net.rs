@@ -1,6 +1,8 @@
 #[cfg(all(not(feature = "ffi"), feature = "all"))]
 use crate::log_err::LogErr;
 #[cfg(all(not(feature = "ffi"), feature = "all"))]
+use crate::net_log::ExecuteLogged;
+#[cfg(all(not(feature = "ffi"), feature = "all"))]
 use crate::source::wasm_store::ResponseData;
 use crate::{
     source::wasm_imports::net::{get_building_request, DEFAULT_USER_AGENT},
@@ -208,7 +210,7 @@ fn send_all(mut caller: Caller<'_, WasmStore>, rd: i32, len: i32) -> FFIResult {
 
         #[cfg(all(not(feature = "ffi"), feature = "all"))]
         let response = match executor::block_on(
-            cancellation_token.run_until_cancelled(client.execute(request)),
+            cancellation_token.run_until_cancelled(client.execute_logged(request)),
         ) {
             Some(response) => response
                 .map_err(|err| {

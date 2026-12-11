@@ -26,7 +26,7 @@ use crate::{
     source::model::{MangaViewer, PublishingStatus},
     source_collection::SourceCollection,
     source_score::{
-        RequestOutcome, SourceScore, FAILED, RECENT_USE_SECS, REQUESTS_KEPT, SUCCEEDED,
+        RequestOutcome, SourceScore, SourceUse, FAILED, RECENT_USE_SECS, REQUESTS_KEPT, SUCCEEDED,
     },
 };
 
@@ -2642,6 +2642,24 @@ impl Database {
         Ok(())
     }
 
+    /// Marks a source as favorite by hand, or takes the mark away.
+    pub async fn set_source_favorite(&self, source_id: &str, favorite: bool) -> Result<()> {
+        let pool = self.pool.read().await;
+        if favorite {
+            sqlx::query("INSERT OR IGNORE INTO source_favorites (source_id) VALUES (?1)")
+                .bind(source_id)
+                .execute(&*pool)
+                .await?;
+        } else {
+            sqlx::query("DELETE FROM source_favorites WHERE source_id = ?1")
+                .bind(source_id)
+                .execute(&*pool)
+                .await?;
+        }
+
+        Ok(())
+    }
+
     /// The record of every source something is known about; any other
     /// source has an empty record.
     pub async fn find_source_scores(&self) -> Result<HashMap<String, SourceScore>> {
@@ -2651,6 +2669,19 @@ impl Database {
         let recent = chrono::Utc::now().timestamp() - RECENT_USE_SECS;
 
         let library: HashSet<String> = sqlx::query("SELECT DISTINCT source_id FROM manga_library")
+            .fetch_all(&*pool)
+            .await?
+            .into_iter()
+            .map(|row| row.get("source_id"))
+            .collect();
+        let playlist: HashSet<String> =
+            sqlx::query("SELECT DISTINCT source_id FROM playlist_mangas")
+                .fetch_all(&*pool)
+                .await?
+                .into_iter()
+                .map(|row| row.get("source_id"))
+                .collect();
+        let favorite: HashSet<String> = sqlx::query("SELECT source_id FROM source_favorites")
             .fetch_all(&*pool)
             .await?
             .into_iter()
@@ -2673,6 +2704,14 @@ impl Database {
         .fetch_all(&*pool)
         .await?;
 
+        let use_of = |source_id: &str, details: bool| SourceUse {
+            library: library.contains(source_id),
+            playlist: playlist.contains(source_id),
+            favorite: favorite.contains(source_id),
+            details,
+            read: read.contains(source_id),
+        };
+
         let mut scores = HashMap::new();
         for row in stats {
             let source_id: String = row.get("source_id");
@@ -2681,22 +2720,18 @@ impl Database {
                 row.get::<String, _>("request_outcomes").as_str(),
                 row.get("last_success_at"),
                 row.get("last_error"),
-                library.contains(&source_id),
-                details_opened_at.is_some_and(|at| at >= recent),
-                read.contains(&source_id),
+                use_of(&source_id, details_opened_at.is_some_and(|at| at >= recent)),
             );
             scores.insert(source_id, value);
         }
-        for source_id in library.iter().chain(read.iter()) {
+        for source_id in library
+            .iter()
+            .chain(playlist.iter())
+            .chain(favorite.iter())
+            .chain(read.iter())
+        {
             if !scores.contains_key(source_id) {
-                let value = SourceScore::new(
-                    "",
-                    None,
-                    None,
-                    library.contains(source_id),
-                    false,
-                    read.contains(source_id),
-                );
+                let value = SourceScore::new("", None, None, use_of(source_id, false));
                 scores.insert(source_id.clone(), value);
             }
         }
@@ -3935,6 +3970,32 @@ mod tests {
         assert!(record.last_success_at.is_none() && record.last_error.is_none());
         let times = database.find_search_response_times().await.unwrap();
         assert_eq!(times["source"], vec![1234]);
+    }
+
+    #[tokio::test]
+    async fn favorites_and_playlists_count_as_use() {
+        let directory = tempdir().unwrap();
+        let database = Database::new(&directory.path().join("database.sqlite"))
+            .await
+            .unwrap();
+        database.set_source_favorite("liked", true).await.unwrap();
+        let playlist = database.create_playlist("list".to_string()).await.unwrap();
+        database
+            .add_manga_to_playlist(
+                playlist.id,
+                MangaId::from_strings("listed".to_string(), "manga".to_string()),
+            )
+            .await
+            .unwrap();
+
+        let scores = database.find_source_scores().await.unwrap();
+        assert!(scores["liked"].favorite && !scores["liked"].playlist);
+        assert!(scores["listed"].playlist && !scores["listed"].favorite);
+        assert!(scores["liked"].rank > 0.0 && scores["listed"].rank > 0.0);
+
+        database.set_source_favorite("liked", false).await.unwrap();
+        let scores = database.find_source_scores().await.unwrap();
+        assert!(!scores.contains_key("liked"));
     }
 
     #[tokio::test]

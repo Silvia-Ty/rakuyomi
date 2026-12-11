@@ -1,5 +1,7 @@
 #[cfg(not(any(feature = "ffi", not(feature = "all"))))]
 use crate::log_err::LogErr;
+#[cfg(not(any(feature = "ffi", not(feature = "all"))))]
+use crate::net_log::ExecuteLogged;
 use crate::{source::html_element::HTMLElement, util::has_internet_connection};
 use anyhow::{Context, Result};
 use dom_query::Document;
@@ -251,19 +253,20 @@ pub fn send(mut caller: Caller<'_, WasmStore>, request_descriptor_i32: i32) -> R
     };
 
     #[cfg(not(any(feature = "ffi", not(feature = "all"))))]
-    let response =
-        match executor::block_on(cancellation_token.run_until_cancelled(client.execute(request))) {
-            Some(response) => response
-                .map_err(|err| {
-                    log::info!("request failed: {err}");
-                    err
-                })
-                .context("failed to execute request")?,
-            _ => {
-                warn_cancellation();
-                anyhow::bail!("request was cancelled mid-flight");
-            }
-        };
+    let response = match executor::block_on(
+        cancellation_token.run_until_cancelled(client.execute_logged(request)),
+    ) {
+        Some(response) => response
+            .map_err(|err| {
+                log::info!("request failed: {err}");
+                err
+            })
+            .context("failed to execute request")?,
+        _ => {
+            warn_cancellation();
+            anyhow::bail!("request was cancelled mid-flight");
+        }
+    };
 
     #[cfg(not(any(feature = "ffi", not(feature = "all"))))]
     {
@@ -352,7 +355,7 @@ pub(crate) fn send_with_overrides(
         crate::cookie_store::apply_host_headers(&host, request.headers_mut());
     }
     let response =
-        executor::block_on(cancellation_token.run_until_cancelled(client.execute(request)))
+        executor::block_on(cancellation_token.run_until_cancelled(client.execute_logged(request)))
             .context("request was cancelled")?
             .context("failed to execute request")?;
     crate::cookie_store::record_response_cookies(&response);

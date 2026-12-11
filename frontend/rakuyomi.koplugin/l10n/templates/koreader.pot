@@ -2125,3 +2125,51 @@ msgstr ""
 #: ../main.lua
 msgid "Rakuyomi could not start."
 msgstr ""
+
+#: ../MangaSearchResults.lua
+msgid "Remove source"
+msgstr ""
+
+#: ../widgets/SourceRow.lua
+msgid "The search over all sources asks your favorites and the sources of your library and playlists first, then recently read ones, then the ones that work more often."
+msgstr ""
+
+#: ../widgets/SourceFavorite.lua
+msgid "Remove favorite"
+msgstr ""
+
+#: ../widgets/SourceFavorite.lua
+msgid "Mark as favorite"
+msgstr ""
+
+#: ../widgets/SourceRow.lua
+msgid "Marked as favorite."
+msgstr ""
+
+#: ../widgets/SourceRow.lua
+msgid "A manga of this source is in a playlist."
+msgstr ""
+
+#: ../widgets/SourceRemoval.lua
+msgid "Among them are %1 sources you use or marked as favorite."
+msgstr ""
+
+#: ../widgets/SourceRemoval.lua
+msgid "Leave these out"
+msgstr ""
+
+#: ../widgets/SourceRemoval.lua
+msgid "Remove all"
+msgstr ""
+
+#: ../widgets/SourceRemoval.lua
+msgid "You use this source or marked it as favorite."
+msgstr ""
+
+#: ../widgets/SourceRemoval.lua
+msgid "You use these sources or marked them as favorite."
+msgstr ""
+
+#: ../MangaSearchResults.lua
+msgid "Next page (sources: %1)"
+msgstr ""

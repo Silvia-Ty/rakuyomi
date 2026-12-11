@@ -12,6 +12,7 @@
 //! through thread-locals (bridged-class closures must be `Send + Sync`, so
 //! they cannot capture `Rc` values directly).
 
+use crate::net_log::ExecuteLoggedBlocking;
 use std::{
     cell::RefCell,
     collections::HashMap,
@@ -1307,14 +1308,14 @@ fn client_request(
     }
     let retry = request.try_clone();
     let resp: BlockingResponse = client
-        .execute(request)
+        .execute_logged(request)
         .map_err(|e| InterpError::runtime(format!("request {method} {url} failed: {e}")))?;
     let resp = crate::cloudflare::pass_check(resp, || {
         let mut retry = retry.ok_or_else(|| anyhow::anyhow!("the request cannot be sent again"))?;
         if let Some(host) = retry.url().host_str().map(String::from) {
             crate::cookie_store::apply_host_headers(&host, retry.headers_mut());
         }
-        client.execute(retry).map_err(anyhow::Error::from)
+        client.execute_logged(retry).map_err(anyhow::Error::from)
     })
     .map_err(|e| InterpError::runtime(format!("request {method} {url} failed: {e:#}")))?;
     let status = resp.status();

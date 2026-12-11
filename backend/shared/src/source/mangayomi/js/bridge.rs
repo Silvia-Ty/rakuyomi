@@ -10,6 +10,7 @@
 //! ([`JsBridge`]) lives in a thread-local, mirroring the Dart backend's
 //! `STATE` thread-local.
 
+use crate::net_log::ExecuteLoggedBlocking;
 use std::{
     cell::RefCell,
     collections::HashMap,
@@ -281,7 +282,7 @@ fn host_http(message: &str, args: &Value) -> Result<String> {
 
     let retry = request.try_clone();
     let response = client
-        .execute(request)
+        .execute_logged(request)
         .with_context(|| format!("request to {url} failed"))?;
     let response = crate::cloudflare::pass_check(response, || {
         let mut retry = retry.context("the request cannot be sent again")?;
@@ -289,7 +290,7 @@ fn host_http(message: &str, args: &Value) -> Result<String> {
             crate::cookie_store::apply_host_headers(&host, retry.headers_mut());
         }
         client
-            .execute(retry)
+            .execute_logged(retry)
             .with_context(|| format!("request to {url} failed"))
     })?;
     let status_code = response.status().as_u16();
@@ -688,7 +689,8 @@ mod tests {
                     "test".to_string(),
                     &[],
                     &HashMap::new(),
-                    &Arc::new(tokio::sync::Mutex::new(
+                    &Arc::new(crate::tracked_mutex::TrackedMutex::new(
+                        "source_manager",
                         crate::source_manager::SourceManager::new(
                             std::path::PathBuf::new(),
                             HashMap::new(),

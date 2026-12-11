@@ -1,8 +1,6 @@
 local UIManager = require("ui/uimanager")
-local ConfirmBox = require("ui/widget/confirmbox")
 local Screen = require("device").screen
 local Trapper = require("ui/trapper")
-local logger = require("logger")
 local T = require("ffi/util").template
 local _ = require("gettext+")
 
@@ -16,6 +14,8 @@ local SourceSearch = require("widgets/SourceSearch")
 local MenuCustom = require("patch/MenuCustom")
 local ErrorDialog = require("ErrorDialog")
 local SortChoice = require("widgets/SortChoice")
+local SourceFavorite = require("widgets/SourceFavorite")
+local SourceRemoval = require("widgets/SourceRemoval")
 local SourceRow = require("widgets/SourceRow")
 local SourceSettings = require("SourceSettings")
 local Testing = require("testing")
@@ -146,6 +146,9 @@ function InstalledSourcesListing:holdMenu(item)
       { { text = _("Explore source"), callback = function()
         SourceSearch.run(source.name or source.id, { source.id }, "")
       end } },
+      { SourceFavorite.action(source.id, self:scoreOf(source).favorite == true, function()
+        self:reloadScores()
+      end) },
       { { text = _("Remove"), callback = function() self:removeSources({ source }) end } },
     },
   }
@@ -204,8 +207,10 @@ local function sortLanguage(source)
   return first
 end
 
---- The installed sources in the chosen order. Sources the order knows
---- nothing about (no recorded request, no language) come last in both
+--- The installed sources in the chosen order. In every order the
+--- favorites come first, then the used sources (see `SourceRow.isProtected`),
+--- then the rest; the order applies within each group. Sources the order
+--- knows nothing about (no recorded request, no language) come last in both
 --- directions; sources with the same success rate come with more recorded
 --- requests first, as their rate is surer. Sources that are still equal
 --- are ordered by name, then as the backend listed them.
@@ -215,13 +220,15 @@ function InstalledSourcesListing:sortedSources()
   local order = chosenOrder()
   local descending = order:match("_desc$") ~= nil
   local kind = order:gsub("_desc$", "")
-  local sources, position, key, requests = {}, {}, {}, {}
+  local sources, position, key, requests, group = {}, {}, {}, {}, {}
   for i, source in ipairs(self.installed_sources) do
     sources[i] = source
     position[source] = i
+    local score = self:scoreOf(source)
+    group[source] = score.favorite and 1 or (SourceRow.isProtected(score) and 2 or 3)
     if kind == "success" then
-      key[source] = SourceRow.successPercent(self:scoreOf(source))
-      requests[source] = self:scoreOf(source).requests or 0
+      key[source] = SourceRow.successPercent(score)
+      requests[source] = score.requests or 0
     elseif kind == "language" then
       key[source] = sortLanguage(source)
     end
@@ -234,6 +241,9 @@ function InstalledSourcesListing:sortedSources()
   end
 
   table.sort(sources, function(a, b)
+    if group[a] ~= group[b] then
+      return group[a] < group[b]
+    end
     if kind ~= "name" then
       local key_a, key_b = key[a], key[b]
       if key_a ~= key_b then
@@ -257,6 +267,16 @@ function InstalledSourcesListing:sortedSources()
     return position[a] < position[b]
   end)
   return sources
+end
+
+--- Reads the scores again (use and favorites changed) and shows them.
+--- @private
+function InstalledSourcesListing:reloadScores()
+  local response = Backend.getSourceScores()
+  if response.type == 'SUCCESS' then
+    self.scores = response.body
+  end
+  self:updateItems()
 end
 
 --- The score of a source; one nothing is known about has 0.
@@ -318,52 +338,22 @@ function InstalledSourcesListing:removeMarkedSources()
   self:removeSources(sources)
 end
 
---- Removes sources after a confirmation that names how many library
---- entries come from them.
+--- Removes sources (see `SourceRemoval`), then shows the list without them.
 --- @private
 --- @param sources SourceInformation[]
 function InstalledSourcesListing:removeSources(sources)
-  if #sources == 0 then return end
-  local ids = {}
-  for __, source in ipairs(sources) do ids[#ids + 1] = source.id end
+  SourceRemoval.confirm(sources, function()
+    local ids = {}
+    for __, source in ipairs(sources) do ids[#ids + 1] = source.id end
+    ListMarking.unmark(self, ids)
 
-  local text
-  if #sources == 1 then
-    text = _("Do you want to remove the") .. " \"" .. sources[1].name .. "\" " .. _("source?")
-  else
-    text = T(_("Do you want to remove %1 sources?"), #sources)
-  end
-  local entries = SourceRow.libraryEntries(ids)
-  if entries then
-    text = text .. "\n\n" .. T(_("Your library has %1 entries from these sources."), entries)
-  end
-
-  UIManager:show(ConfirmBox:new {
-    text = text,
-    ok_text = _("Remove"),
-    ok_callback = function()
-      local failed = {}
-      for __, source in ipairs(sources) do
-        local response = Backend.uninstallSource(source.id)
-        if response.type == 'ERROR' then
-          logger.warn("rakuyomi: removing source failed", source.id, response.message)
-          failed[#failed + 1] = source.name .. ": " .. response.message
-        end
-      end
-      ListMarking.unmark(self, ids)
-
-      local response_s = Backend.listInstalledSources()
-      if response_s.type == 'SUCCESS' then
-        self.installed_sources = response_s.body
-      end
-      self:refreshTitleBar()
-      self:updateItems()
-
-      if #failed > 0 then
-        ErrorDialog:show(table.concat(failed, "\n"))
-      end
+    local response = Backend.listInstalledSources()
+    if response.type == 'SUCCESS' then
+      self.installed_sources = response.body
     end
-  })
+    self:refreshTitleBar()
+    self:updateItems()
+  end)
 end
 
 --- @private

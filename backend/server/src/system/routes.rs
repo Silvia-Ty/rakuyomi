@@ -19,11 +19,15 @@ pub fn routes() -> Router<State> {
 
 #[derive(Deserialize)]
 struct PluginLogLine {
-    /// `error`, `warn` or `info`.
+    /// `error`, `warn`, `info` or `debug`.
     level: String,
     message: String,
     /// When the plugin wrote the line, in seconds since the Unix epoch.
     time: Option<u64>,
+    /// The same in milliseconds, sent by newer plugins.
+    time_ms: Option<u64>,
+    /// The number of the plugin's request the line belongs to (`p12`).
+    context: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -34,24 +38,43 @@ struct PluginLogBody {
 /// Writes log lines of the KOReader plugin into the server's log files, so
 /// what the plugin did and what the server did are in one place. The plugin
 /// collects its lines and sends them later, also after the server was down;
-/// a line sent later than it was written says how much earlier.
+/// a line sent later than it was written says how much earlier. Each line
+/// carries the number of the request it belongs to, or `plugin`.
 async fn plugin_log(Json(PluginLogBody { lines }): Json<PluginLogBody>) -> Json<()> {
-    let now = std::time::SystemTime::now()
+    let now_ms = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_secs())
+        .map(|d| d.as_millis() as u64)
         .unwrap_or(0);
     for line in lines {
         let level = match line.level.as_str() {
             "error" => log::Level::Error,
             "warn" => log::Level::Warn,
+            "debug" => log::Level::Debug,
             _ => log::Level::Info,
         };
-        let delay = line.time.map(|time| now.saturating_sub(time)).unwrap_or(0);
-        if delay > 2 {
-            log::log!(target: "plugin", level, "{} (written {delay} s earlier)", line.message);
-        } else {
-            log::log!(target: "plugin", level, "{}", line.message);
-        }
+        let written_ms = line.time_ms.or(line.time.map(|time| time * 1_000));
+        let delay_ms = written_ms
+            .map(|written| now_ms.saturating_sub(written))
+            .unwrap_or(0);
+        let context = shared::log_context::Context::new(
+            line.context
+                .filter(|id| !id.is_empty() && id.len() <= 16)
+                .unwrap_or_else(|| "plugin".to_string()),
+        );
+        shared::log_context::scope(context, async {
+            if delay_ms > 1_000 {
+                log::log!(
+                    target: "plugin",
+                    level,
+                    "{} (written {:.1} s earlier)",
+                    line.message,
+                    delay_ms as f64 / 1_000.0
+                );
+            } else {
+                log::log!(target: "plugin", level, "{}", line.message);
+            }
+        })
+        .await;
     }
     Json(())
 }

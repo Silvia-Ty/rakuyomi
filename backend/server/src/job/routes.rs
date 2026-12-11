@@ -11,6 +11,7 @@ use shared::{
     source_collection::SourceCollection,
     usecases::fetch_manga_chapters_in_batch::Filter as ChaptersToDownloadFilter,
 };
+use std::collections::HashSet;
 use uuid::Uuid;
 
 use crate::job::dto::JobDetail;
@@ -429,6 +430,7 @@ async fn cancel_job(
             // A search is never fetched to completion and dropped like the
             // other jobs: cancelling it also deletes it.
             job.cancel();
+            job.close_sources(&HashSet::new());
             job_registry.remove(&id);
         }
     };
@@ -488,14 +490,35 @@ async fn create_search_job(
             .collect()
     };
 
+    let page = page.unwrap_or(1).max(1);
     let mut job_registry = job_registry.lock().await;
+    // A following page continues the search before: its hits are known.
+    let seen = if page > 1 {
+        job_registry
+            .values()
+            .find_map(|job| match job {
+                RunningJob::Search(search) => Some(search.seen()),
+                _ => None,
+            })
+            .unwrap_or_default()
+    } else {
+        HashSet::new()
+    };
+    // The sources searched again keep their programs open.
+    let keep: HashSet<String> = sources
+        .iter()
+        .map(|source| source.manifest().info.id.clone())
+        .collect();
+    let closing = std::time::Instant::now();
     job_registry.retain(|_, job| match job {
         RunningJob::Search(search) => {
             search.cancel();
+            search.close_sources(&keep);
             false
         }
         _ => true,
     });
+    shared::log_context::record_step("end the search before", closing.elapsed());
 
     // Sources asked for by name are searched even when they do not work.
     let skip_failing = only.is_none();
@@ -507,7 +530,8 @@ async fn create_search_job(
         chapter_storage,
         settings,
         q,
-        page.unwrap_or(1).max(1),
+        page,
+        seen,
     );
     job_registry.insert(id, RunningJob::Search(job));
 

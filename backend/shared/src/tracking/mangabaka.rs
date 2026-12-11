@@ -1,3 +1,4 @@
+use crate::net_log::SendLogged;
 use anyhow::{Context, Result};
 use reqwest::header::{AUTHORIZATION, CONTENT_TYPE};
 use serde::{de, Deserialize, Deserializer, Serialize};
@@ -57,7 +58,7 @@ impl Tracker for MangaBakaTracker {
         let response: SearchResponse = client
             .get(format!("{MANGABAKA_API_URL}/v1/series/search"))
             .query(&[("q", query), ("limit", "5")])
-            .send()
+            .send_logged()
             .await?
             .error_for_status()?
             .json()
@@ -113,7 +114,7 @@ impl Tracker for MangaBakaTracker {
             client.get(format!("{MANGABAKA_API_URL}/v1/my/library/{media_id}")),
             &auth,
         )
-        .send()
+        .send_logged()
         .await?;
 
         // 404 means not in library yet
@@ -176,7 +177,7 @@ impl Tracker for MangaBakaTracker {
         )
         .header(CONTENT_TYPE, "application/json")
         .json(&body)
-        .send()
+        .send_logged()
         .await?;
 
         // If 404, the entry doesn't exist yet — create it (the create endpoint
@@ -188,7 +189,7 @@ impl Tracker for MangaBakaTracker {
             )
             .header(CONTENT_TYPE, "application/json")
             .json(&body)
-            .send()
+            .send_logged()
             .await?
             .error_for_status()?;
         } else {
@@ -219,7 +220,7 @@ impl Tracker for MangaBakaTracker {
             client.get(format!("{MANGABAKA_API_URL}/v1/my/profile")),
             &auth,
         )
-        .send()
+        .send_logged()
         .await?
         .error_for_status()?
         .json::<ProfileResponse>()
@@ -272,7 +273,7 @@ impl MangaBakaTracker {
                 ("client_secret", client_secret),
                 ("refresh_token", refresh_token),
             ])
-            .send()
+            .send_logged()
             .await?
             .error_for_status()?;
 

@@ -1,3 +1,4 @@
+use crate::net_log::ExecuteLogged;
 use std::{
     collections::{HashMap, HashSet},
     net::SocketAddr,
@@ -54,7 +55,7 @@ pub async fn request_with_forced_referer_from_request(
 
         for attempt in 1..=3 {
             let cloned_req = req.try_clone().context("Can't clone Request")?;
-            match client.execute(cloned_req).await {
+            match client.execute_logged(cloned_req).await {
                 Ok(resp) => {
                     // HTTP status errors are considered *normal*
                     // → do NOT retry
@@ -255,7 +256,7 @@ pub async fn prepare_cover(
 ) -> anyhow::Result<Option<Vec<u8>>> {
     if let Some(url) = cover_url {
         let req = source.get_image_request(url, None).await?;
-        let resp = client.execute(req).await?.error_for_status()?;
+        let resp = client.execute_logged(req).await?.error_for_status()?;
         let bytes = resp.bytes().await?;
         let bytes_vec = bytes.to_vec();
 
@@ -500,7 +501,7 @@ pub async fn download_all_images(
                 let progress = Arc::clone(&progress);
                 let on_progress = Arc::clone(&on_progress);
 
-                tokio::spawn(async move {
+                crate::log_context::spawn(async move {
                     let _permit = semaphore.acquire().await.unwrap();
 
                     let out = fut.await;

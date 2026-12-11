@@ -1,3 +1,4 @@
+use crate::net_log::SendLogged;
 use anyhow::{bail, Context, Result};
 use serde::{Deserialize, Serialize};
 use url::Url;
@@ -90,7 +91,7 @@ impl Tracker for SuwayomiTracker {
         });
 
         let response: SearchResponse = request
-            .send()
+            .send_logged()
             .await?
             .error_for_status()?
             .json::<SearchResponse>()
@@ -183,7 +184,7 @@ impl Tracker for SuwayomiTracker {
         });
 
         let response: FetchResponse = request
-            .send()
+            .send_logged()
             .await?
             .error_for_status()?
             .json::<FetchResponse>()
@@ -254,7 +255,7 @@ impl Tracker for SuwayomiTracker {
                     query: graphql_mutation.to_string(),
                     variables: Some(serde_json::json!({ "ids": chapters })),
                 });
-                request.send().await?.error_for_status()?;
+                request.send_logged().await?.error_for_status()?;
             }
         }
 
@@ -285,7 +286,7 @@ impl Tracker for SuwayomiTracker {
         });
 
         let response: ProbeResponse = request
-            .send()
+            .send_logged()
             .await?
             .error_for_status()?
             .json::<ProbeResponse>()
@@ -364,7 +365,7 @@ impl SuwayomiTracker {
         });
 
         let response: Response = request
-            .send()
+            .send_logged()
             .await?
             .error_for_status()?
             .json::<Response>()

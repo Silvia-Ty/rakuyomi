@@ -137,6 +137,47 @@ pub enum ChapterTitleFormat {
     SeriesChapterNumber,
 }
 
+/// How much is written to the log file `rakuyomi.log`.
+#[derive(Copy, Clone, Debug, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum LogLevel {
+    /// Errors, warnings, slow requests and failed network requests.
+    #[default]
+    Normal,
+    /// Everything of rakuyomi itself; other crates up to info.
+    Debug,
+    /// Everything, also the debug output of other crates (for example a
+    /// line for every tag the HTML parser reads).
+    All,
+}
+
+impl LogLevel {
+    /// Whether rakuyomi itself logs everything.
+    pub fn is_debug(self) -> bool {
+        self != LogLevel::Normal
+    }
+}
+
+/// Reads a [`LogLevel`], also from the former switch (`true` is
+/// [`LogLevel::All`], `false` [`LogLevel::Normal`]).
+pub fn deserialize_log_level<'de, D>(deserializer: D) -> Result<LogLevel, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum Stored {
+        Switch(bool),
+        Level(LogLevel),
+    }
+
+    Ok(match Stored::deserialize(deserializer)? {
+        Stored::Switch(true) => LogLevel::All,
+        Stored::Switch(false) => LogLevel::Normal,
+        Stored::Level(level) => level,
+    })
+}
+
 #[derive(Copy, Clone, Debug, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum SearchViewMode {
@@ -292,10 +333,16 @@ pub struct Settings {
     #[serde(default)]
     pub delete_downloaded_after_read: bool,
 
-    /// Whether info and debug messages are saved to a log file as well. Errors are
-    /// always saved. Disabled by default.
-    #[serde(default)]
-    pub save_all_logs: bool,
+    /// How much is written to the log, see `server::file_log`. Was the
+    /// switch `debug_logging` (before that `save_all_logs`); a switched on
+    /// one becomes [`LogLevel::All`].
+    #[serde(
+        default,
+        alias = "debug_logging",
+        alias = "save_all_logs",
+        deserialize_with = "deserialize_log_level"
+    )]
+    pub log_level: LogLevel,
 }
 
 fn default_ram_storage_size_mb() -> usize {
@@ -419,6 +466,26 @@ impl JsonSchema for StorageSizeLimit {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn log_level_is_read_from_the_former_switch() {
+        #[derive(Deserialize)]
+        struct Stored {
+            #[serde(
+                default,
+                alias = "debug_logging",
+                alias = "save_all_logs",
+                deserialize_with = "deserialize_log_level"
+            )]
+            log_level: LogLevel,
+        }
+        let read = |json: &str| serde_json::from_str::<Stored>(json).unwrap().log_level;
+
+        assert_eq!(read(r#"{"debug_logging": true}"#), LogLevel::All);
+        assert_eq!(read(r#"{"save_all_logs": false}"#), LogLevel::Normal);
+        assert_eq!(read(r#"{"log_level": "debug"}"#), LogLevel::Debug);
+        assert_eq!(read("{}"), LogLevel::Normal);
+    }
 
     #[test]
     fn test_storage_size_limit_deserialize_gb() {

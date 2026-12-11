@@ -13,6 +13,8 @@ return {
   FA_DOWNLOAD          = "\u{F019}",
   FA_ELLIPSIS_VERTICAL = "\u{F142}",
   FA_GEAR              = "\u{F013}",
+  FA_HEART             = "\u{F004}",
+  FA_HEART_EMPTY       = "\u{F08A}",
   FA_MAGNIFYING_GLASS  = "\u{F002}",
   FA_PLUG              = "\u{F1E6}",
   FA_FILTER            = "\u{f0b0}",

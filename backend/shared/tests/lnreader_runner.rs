@@ -381,14 +381,15 @@ fn temp_sources_dir(tag: &str) -> PathBuf {
     dir
 }
 
-fn manager(dir: &std::path::Path) -> Arc<tokio::sync::Mutex<SourceManager>> {
-    Arc::new(tokio::sync::Mutex::new(
+fn manager(dir: &std::path::Path) -> Arc<shared::tracked_mutex::TrackedMutex<SourceManager>> {
+    Arc::new(shared::tracked_mutex::TrackedMutex::new(
+        "source_manager",
         SourceManager::from_folder(dir.to_path_buf(), Settings::default()).unwrap(),
     ))
 }
 
 async fn install(
-    manager: &Arc<tokio::sync::Mutex<SourceManager>>,
+    manager: &Arc<shared::tracked_mutex::TrackedMutex<SourceManager>>,
     id: &str,
     code: &str,
 ) -> shared::model::SourceId {

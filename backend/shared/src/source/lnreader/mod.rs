@@ -135,7 +135,7 @@ pub struct LnReaderSource {
     /// runs (the settings container needs them up front).
     stored_settings: HashMap<String, SourceSettingValue>,
     /// Manager handle the settings container persists changes through.
-    arc_manager: Arc<tokio::sync::Mutex<SourceManager>>,
+    arc_manager: Arc<crate::tracked_mutex::TrackedMutex<SourceManager>>,
     /// Lazy probe state. `None` until probed, then the cached outcome (both
     /// success and failure) so a plugin that fails to probe is not
     /// re-evaluated on every call.
@@ -188,7 +188,7 @@ impl LnReaderSource {
     pub fn from_lnreader_file(
         path: &Path,
         manager: &SourceManager,
-        arc_manager: &Arc<tokio::sync::Mutex<SourceManager>>,
+        arc_manager: &Arc<crate::tracked_mutex::TrackedMutex<SourceManager>>,
     ) -> Result<Self> {
         let plugin_code = fs::read_to_string(path)
             .with_context(|| format!("failed to read plugin file {}", path.display()))?;
@@ -259,7 +259,7 @@ impl LnReaderSource {
         plugin_code: &str,
         source_of_source: &Option<String>,
         stored_settings: &HashMap<String, SourceSettingValue>,
-        arc_manager: &Arc<tokio::sync::Mutex<SourceManager>>,
+        arc_manager: &Arc<crate::tracked_mutex::TrackedMutex<SourceManager>>,
         props_json: &str,
         usage: ResourceRegistry,
     ) -> Result<ProbedLnReader> {
@@ -356,6 +356,15 @@ impl LnReaderSource {
         self.probed()
             .map(|state| state.setting_definitions.clone())
             .unwrap_or_default()
+    }
+
+    /// Stops the worker of the plugin runtime, freeing its JS context; the
+    /// next call starts a fresh one. A plugin not probed yet has none.
+    pub fn stop_worker(&self) {
+        let guard = self.probe.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(Ok(state)) = guard.as_ref() {
+            state.runtime.stop_worker();
+        }
     }
 
     /// Runs the probe on first use: re-reads the probe cache (it may have

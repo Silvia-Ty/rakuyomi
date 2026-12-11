@@ -1,3 +1,4 @@
+use crate::net_log::SendLogged;
 use anyhow::{Context, Result};
 use reqwest::header::{AUTHORIZATION, CONTENT_TYPE};
 use serde::Deserialize;
@@ -151,7 +152,7 @@ impl Tracker for MalTracker {
             .header(AUTHORIZATION, format!("Bearer {access_token}"))
             .header(CONTENT_TYPE, "application/x-www-form-urlencoded")
             .form(&form)
-            .send()
+            .send_logged()
             .await?
             .error_for_status()?;
 
@@ -213,7 +214,7 @@ impl MalTracker {
             .post("https://myanimelist.net/v1/oauth2/token")
             .header(CONTENT_TYPE, "application/x-www-form-urlencoded")
             .form(&form)
-            .send()
+            .send_logged()
             .await?
             .error_for_status()?;
 

@@ -1,3 +1,4 @@
+use crate::net_log::ExecuteLogged;
 use anyhow::{anyhow, bail, Context as _, Result};
 use base64::Engine;
 use rquickjs::{Context, Ctx, Exception, Function, Promise, Runtime};
@@ -52,6 +53,8 @@ struct WorkerRequest {
     reply: Sender<Result<String>>,
     /// How browser checks are handled; taken from the calling thread.
     check: crate::cloudflare::CheckContext,
+    /// The log context of the caller, see `crate::log_context`.
+    log_context: Option<std::sync::Arc<crate::log_context::Context>>,
 }
 
 /// Handles a single LNReader plugin inside a dedicated thread running a
@@ -154,6 +157,7 @@ impl LnReaderRuntime {
                         args: args.to_string(),
                         reply: reply_tx,
                         check: crate::cloudflare::CheckContext::of_thread(),
+                        log_context: crate::log_context::current(),
                     })
                     .context("failed to send request to plugin worker")?;
                 reply_rx
@@ -273,6 +277,7 @@ fn worker_loop(
     timeout: Duration,
     usage: ResourceRegistry,
 ) -> Result<()> {
+    let booting = std::time::Instant::now();
     let runtime = Runtime::new().context("failed to create QuickJS runtime")?;
     let interrupt_deadline: Arc<Mutex<Option<crate::cloudflare::Deadline>>> =
         Arc::new(Mutex::new(None));
@@ -296,7 +301,10 @@ fn worker_loop(
             )
         })
         .context("failed to initialise plugin runtime")?;
-    log::debug!("LNReader plugin worker started");
+    log::info!(
+        "LNReader source {plugin_id} started in {} ms",
+        booting.elapsed().as_millis()
+    );
     if usage.is_active() {
         usage.record_wasm_memory(
             plugin_id,
@@ -305,6 +313,7 @@ fn worker_loop(
     }
     while let Ok(request) = rx.recv() {
         let _check = request.check.enter();
+        let _log_context = crate::log_context::enter(request.log_context.clone());
         let result = context.with(|ctx| {
             let deadline = if timeout > INTERRUPT_LEEWAY {
                 timeout - INTERRUPT_LEEWAY
@@ -562,14 +571,14 @@ fn do_fetch(url: String, init_json: &str) -> Result<String> {
     // so it must run inside the reactor too.
     let retry = request.try_clone();
     let retry_client = client.clone();
-    let response = block_on_reactor(async move { client.execute(request).await })
+    let response = block_on_reactor(async move { client.execute_logged(request).await })
         .with_context(|| format!("request to {} failed", url))?;
     let response = crate::cloudflare::pass_check(response, || {
         let mut retry = retry.context("the request cannot be sent again")?;
         if let Some(host) = retry.url().host_str().map(String::from) {
             crate::cookie_store::apply_host_headers(&host, retry.headers_mut());
         }
-        block_on_reactor(async move { retry_client.execute(retry).await })
+        block_on_reactor(async move { retry_client.execute_logged(retry).await })
             .with_context(|| format!("request to {} failed", url))
     })?;
     let status = response.status().as_u16();

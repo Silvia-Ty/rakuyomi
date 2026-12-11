@@ -1,4 +1,5 @@
 use crate::log_err::LogErr;
+use crate::net_log::SendLogged;
 use anyhow::Context;
 use futures_util::StreamExt;
 use log::{error, info, warn};
@@ -122,7 +123,7 @@ async fn download_update_zip(version: &str, build_name: &str) -> anyhow::Result<
         .get(&url)
         .header("User-Agent", "rakuyomi")
         .timeout(Duration::from_secs(120))
-        .send()
+        .send_logged()
         .await
         .context("Failed to initiate update download")?
         .error_for_status()
@@ -147,7 +148,7 @@ async fn download_update_zip(version: &str, build_name: &str) -> anyhow::Result<
                 .get(&url)
                 .header("User-Agent", "rakuyomi")
                 .timeout(Duration::from_secs(120))
-                .send()
+                .send_logged()
                 .await
                 .context("Retry: Failed to initiate update download")?
                 .error_for_status()

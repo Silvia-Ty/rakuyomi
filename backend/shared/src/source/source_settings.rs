@@ -1,5 +1,5 @@
+use crate::tracked_mutex::TrackedMutex;
 use std::{cell::RefCell, collections::HashMap, sync::Arc};
-use tokio::sync::Mutex;
 
 use anyhow::Result;
 
@@ -15,7 +15,7 @@ pub struct SourceSettings {
     stored: RefCell<HashMap<String, SourceSettingValue>>,
     #[cfg(not(feature = "all"))]
     pub stored: RefCell<HashMap<String, SourceSettingValue>>,
-    arc_manager: Arc<Mutex<SourceManager>>,
+    arc_manager: Arc<TrackedMutex<SourceManager>>,
 }
 impl std::fmt::Debug for SourceSettings {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -34,7 +34,7 @@ impl SourceSettings {
         source_id: String,
         setting_definitions: &[SettingDefinition],
         stored_settings: &HashMap<String, SourceSettingValue>,
-        arc_manager: &Arc<Mutex<SourceManager>>,
+        arc_manager: &Arc<TrackedMutex<SourceManager>>,
     ) -> Result<Self> {
         let defaults: HashMap<_, _> = setting_definitions
             .iter()
@@ -163,11 +163,10 @@ mod tests {
             "".to_owned(),
             &[definition],
             &stored_settings,
-            &Arc::new(tokio::sync::Mutex::new(SourceManager::new(
-                PathBuf::new(),
-                HashMap::new(),
-                Settings::default(),
-            ))),
+            &Arc::new(crate::tracked_mutex::TrackedMutex::new(
+                "source_manager",
+                SourceManager::new(PathBuf::new(), HashMap::new(), Settings::default()),
+            )),
         )
         .unwrap();
 
@@ -192,11 +191,10 @@ mod tests {
             "".to_owned(),
             &[definition],
             &stored_settings,
-            &Arc::new(tokio::sync::Mutex::new(SourceManager::new(
-                PathBuf::new(),
-                HashMap::new(),
-                Settings::default(),
-            ))),
+            &Arc::new(crate::tracked_mutex::TrackedMutex::new(
+                "source_manager",
+                SourceManager::new(PathBuf::new(), HashMap::new(), Settings::default()),
+            )),
         )
         .unwrap();
 

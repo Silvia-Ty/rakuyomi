@@ -247,7 +247,7 @@ impl MangayomiSource {
     pub fn from_mangayomi_file(
         path: &Path,
         manager: &SourceManager,
-        arc_manager: &Arc<tokio::sync::Mutex<SourceManager>>,
+        arc_manager: &Arc<crate::tracked_mutex::TrackedMutex<SourceManager>>,
     ) -> Result<Self> {
         let code = fs::read_to_string(path)
             .with_context(|| format!("failed to read extension file {}", path.display()))?;
@@ -533,6 +533,15 @@ impl MangayomiSource {
             supports_latest: probe.supports_latest,
             setting_definitions,
         })
+    }
+
+    /// Stops the worker of the provider runtime, freeing its VM; the next
+    /// call starts a fresh one. A runtime not booted yet has none.
+    pub fn stop_worker(&self) {
+        let guard = self.runtime.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(runtime) = guard.as_ref() {
+            runtime.stop_worker();
+        }
     }
 
     /// Boots the provider runtime on first use and returns a clone to call.

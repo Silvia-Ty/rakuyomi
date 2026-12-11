@@ -532,11 +532,10 @@ mod tests {
             "test".to_owned(),
             &[],
             &HashMap::new(),
-            &Arc::new(tokio::sync::Mutex::new(SourceManager::new(
-                PathBuf::new(),
-                HashMap::new(),
-                Settings::default(),
-            ))),
+            &Arc::new(crate::tracked_mutex::TrackedMutex::new(
+                "source_manager",
+                SourceManager::new(PathBuf::new(), HashMap::new(), Settings::default()),
+            )),
         )
         .unwrap();
 

@@ -38,7 +38,8 @@ async fn run_plugin_smoke(
         std::process::id()
     ));
     let _ = std::fs::remove_dir_all(&dir);
-    let manager = Arc::new(tokio::sync::Mutex::new(
+    let manager = Arc::new(shared::tracked_mutex::TrackedMutex::new(
+        "source_manager",
         SourceManager::from_folder(dir.clone(), settings).unwrap(),
     ));
 

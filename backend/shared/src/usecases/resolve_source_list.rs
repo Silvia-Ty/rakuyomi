@@ -1,4 +1,5 @@
 use crate::log_err::LogErr;
+use crate::net_log::SendLogged;
 use std::{
     collections::HashMap,
     sync::{LazyLock, Mutex},
@@ -128,7 +129,7 @@ async fn latest_lnreader_branch(owner: &str, repo: &str) -> Option<String> {
         .log_ok("building http client")?;
 
     let api_url = format!("https://api.github.com/repos/{owner}/{repo}/branches?per_page=100");
-    if let Ok(response) = client.get(&api_url).send().await {
+    if let Ok(response) = client.get(&api_url).send_logged().await {
         if let Ok(value) = response.json::<serde_json::Value>().await {
             if let Some(branches) = value.as_array() {
                 let names = branches
@@ -143,7 +144,14 @@ async fn latest_lnreader_branch(owner: &str, repo: &str) -> Option<String> {
     }
 
     let html_url = format!("https://github.com/{owner}/{repo}/branches");
-    let html = client.get(&html_url).send().await.ok()?.text().await.ok()?;
+    let html = client
+        .get(&html_url)
+        .send_logged()
+        .await
+        .ok()?
+        .text()
+        .await
+        .ok()?;
     let names = find_branch_names_in_html(&html);
     let refs = names.iter().map(String::as_str).collect::<Vec<_>>();
     select_latest_branch(&refs).map(str::to_string)

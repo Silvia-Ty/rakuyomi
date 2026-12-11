@@ -1,3 +1,4 @@
+use crate::net_log::SendLogged;
 use anyhow::{bail, Context, Result};
 use chrono::Utc;
 use reqwest::header::AUTHORIZATION;
@@ -311,7 +312,7 @@ pub(crate) async fn post_json<TReq: Serialize, TResp: DeserializeOwned>(
         request = request.header(AUTHORIZATION, format!("Bearer {token}"));
     }
 
-    let response = request.send().await?;
+    let response = request.send_logged().await?;
     let status = response.status();
     if !status.is_success() {
         let body_text = response.text().await.unwrap_or_default();
@@ -328,7 +329,7 @@ pub(crate) async fn get_json<TResp: DeserializeOwned>(
     context_message: &str,
 ) -> Result<TResp> {
     request
-        .send()
+        .send_logged()
         .await?
         .error_for_status()?
         .json::<TResp>()

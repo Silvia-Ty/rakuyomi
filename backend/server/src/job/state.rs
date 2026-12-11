@@ -1,6 +1,6 @@
 use std::{collections::HashMap, sync::Arc};
 
-use futures::lock::Mutex;
+use shared::tracked_mutex::TrackedMutex;
 use uuid::Uuid;
 
 use crate::AppError;
@@ -63,7 +63,15 @@ impl RunningJob {
     }
 }
 
-#[derive(Default, Clone)]
+#[derive(Clone)]
 pub struct State {
-    pub job_registry: Arc<Mutex<HashMap<Uuid, RunningJob>>>,
+    pub job_registry: Arc<TrackedMutex<HashMap<Uuid, RunningJob>>>,
+}
+
+impl Default for State {
+    fn default() -> Self {
+        Self {
+            job_registry: Arc::new(TrackedMutex::new("job_registry", HashMap::new())),
+        }
+    }
 }

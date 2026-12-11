@@ -9,8 +9,10 @@ pub mod cookie_store;
 pub use aidoku;
 pub mod database;
 pub mod languages;
+pub mod log_context;
 pub mod log_err;
 pub mod model;
+pub mod net_log;
 pub mod resource_usage;
 pub mod settings;
 pub mod source;
@@ -18,6 +20,7 @@ pub mod source_collection;
 pub mod source_manager;
 pub mod source_score;
 pub mod tls;
+pub mod tracked_mutex;
 pub mod tracking;
 pub(crate) mod unscrable_image;
 #[cfg(feature = "all")]

@@ -78,7 +78,10 @@ async fn mangaplus_page_list_issue325() {
 
     // 2. Install the source.
     let mut manager = SourceManager::from_folder(dir, Settings::default()).unwrap();
-    let arc_manager = Arc::new(tokio::sync::Mutex::new(manager.clone()));
+    let arc_manager = Arc::new(shared::tracked_mutex::TrackedMutex::new(
+        "source_manager",
+        manager.clone(),
+    ));
     manager
         .install_source(
             &SourceId::new(SOURCE_ID.to_string()),

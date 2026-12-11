@@ -111,7 +111,10 @@ async fn image_request_carries_cookie_store_session_issue338() {
     );
 
     let mut manager = SourceManager::from_folder(dir, settings).unwrap();
-    let arc_manager = Arc::new(tokio::sync::Mutex::new(manager.clone()));
+    let arc_manager = Arc::new(shared::tracked_mutex::TrackedMutex::new(
+        "source_manager",
+        manager.clone(),
+    ));
     manager
         .install_source(
             &shared::model::SourceId::new(SOURCE_ID.to_string()),

@@ -87,10 +87,10 @@ impl Default for SourcesLoading {
 
 #[derive(Clone)]
 pub struct State {
-    pub source_manager: Arc<Mutex<SourceManager>>,
+    pub source_manager: Arc<shared::tracked_mutex::TrackedMutex<SourceManager>>,
     pub database: Arc<Database>,
-    pub chapter_storage: Arc<Mutex<ChapterStorage>>,
-    pub settings: Arc<Mutex<Settings>>,
+    pub chapter_storage: Arc<shared::tracked_mutex::TrackedMutex<ChapterStorage>>,
+    pub settings: Arc<shared::tracked_mutex::TrackedMutex<Settings>>,
     pub settings_path: PathBuf,
     pub job_state: JobState,
     pub cancel_token_store: Arc<Mutex<HashMap<usize, CancellationToken>>>,

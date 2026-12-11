@@ -1,4 +1,5 @@
 use crate::log_err::LogErr;
+use crate::net_log::SendLogged;
 use std::time::Duration;
 
 use anyhow::Context;
@@ -38,7 +39,7 @@ async fn fetch_latest_release(repository: &str) -> anyhow::Result<GitHubRelease>
         ))
         .header("User-Agent", "rakuyomi")
         .timeout(Duration::from_secs(10))
-        .send()
+        .send_logged()
         .await
         .context("Failed to fetch latest release")?
         .error_for_status()

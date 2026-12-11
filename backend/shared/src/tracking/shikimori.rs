@@ -1,3 +1,4 @@
+use crate::net_log::SendLogged;
 use anyhow::{Context, Result};
 use reqwest::header::AUTHORIZATION;
 use serde::Deserialize;
@@ -140,7 +141,7 @@ impl Tracker for ShikimoriTracker {
                 .header(AUTHORIZATION, format!("Bearer {token}"))
                 .json(&serde_json::json!({ "user_rate": body }));
 
-            patch_request.send().await?.error_for_status()?;
+            patch_request.send_logged().await?.error_for_status()?;
         } else {
             // POST
             let mut body = serde_json::json!({
@@ -162,7 +163,7 @@ impl Tracker for ShikimoriTracker {
                 .header(AUTHORIZATION, format!("Bearer {token}"))
                 .json(&serde_json::json!({ "user_rate": body }));
 
-            post_request.send().await?.error_for_status()?;
+            post_request.send_logged().await?.error_for_status()?;
         }
 
         self.fetch_progress(settings, media_id).await
@@ -219,7 +220,7 @@ impl ShikimoriTracker {
                 "client_secret": client_secret,
                 "refresh_token": refresh_token,
             }))
-            .send()
+            .send_logged()
             .await?
             .error_for_status()?;
 

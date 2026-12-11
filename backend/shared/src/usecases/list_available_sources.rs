@@ -299,9 +299,9 @@ mod tests {
 
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let addr = listener.local_addr().unwrap();
-        tokio::spawn(async move {
+        crate::log_context::spawn(async move {
             while let Ok((mut socket, _)) = listener.accept().await {
-                tokio::spawn(async move {
+                crate::log_context::spawn(async move {
                     let mut buf = [0u8; 2048];
                     let _ = socket.read(&mut buf).await;
                     let response = format!(

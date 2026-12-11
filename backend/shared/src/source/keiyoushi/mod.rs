@@ -21,6 +21,7 @@ pub mod model;
 mod natives;
 
 use crate::log_err::LogErr;
+use crate::net_log::ExecuteLoggedBlocking;
 use std::{
     cell::RefCell,
     collections::HashMap,
@@ -71,6 +72,11 @@ pub(crate) const KEIYOUSHI_PROBE_SUFFIX: &str = ".keiyoushi.probe.json";
 /// How long a single HTTP request issued through the extension may take.
 const HTTP_TIMEOUT: Duration = Duration::from_secs(60);
 
+/// The headers of a source (mihon's `HttpSource.headers`, e.g. its
+/// `Referer`), read once when its engine boots. `None` until the first boot;
+/// empty when the extension could not tell them.
+type SourceHeaders = Arc<Mutex<Option<Vec<(String, String)>>>>;
+
 /// A single source bundled inside a keiyoushi extension APK, exposed through
 /// the RakuYomi source API.
 pub struct KeiyoushiSource {
@@ -102,6 +108,11 @@ pub struct KeiyoushiSource {
     /// (dexvm cannot be interrupted); they end once it returns. Kept so a
     /// caller can wait for them, see [`KeiyoushiSource::wait_for_stale_workers`].
     stale_workers: Mutex<Vec<JoinHandle<()>>>,
+    /// The headers of the source, sent with every cover request like mihon
+    /// does; many image hosts refuse requests without the source's
+    /// `Referer`. Kept outside the worker, so they stay known after the
+    /// worker is stopped.
+    headers: SourceHeaders,
     /// Runtime usage registry this source reports its VM memory estimate to.
     pub(crate) usage: ResourceRegistry,
 }
@@ -150,6 +161,8 @@ struct WorkerRequest {
     reply: Sender<WorkerReply>,
     /// How browser checks are handled; taken from the calling thread.
     check: crate::cloudflare::CheckContext,
+    /// The log context of the caller, see `crate::log_context`.
+    log_context: Option<std::sync::Arc<crate::log_context::Context>>,
 }
 
 /// Answer of the engine worker to one request.
@@ -161,7 +174,8 @@ struct WorkerReply {
     aborted: bool,
 }
 
-/// The typed engine call to execute on the worker.
+/// The typed engine call to execute on the worker. `Headers` only boots
+/// the engine, which reads the source headers.
 #[derive(Clone)]
 enum RequestKind {
     MangaList { use_latest: bool },
@@ -170,6 +184,7 @@ enum RequestKind {
     ChapterList { manga_id: String },
     PageList { chapter_id: String },
     Image { chapter_id: String, url: String },
+    Headers,
 }
 
 /// Typed result of an engine call, carried back across the channel.
@@ -179,6 +194,7 @@ enum KeiyoushiReply {
     Chapters(Vec<Chapter>),
     Pages(Vec<Page>),
     Image(Vec<u8>),
+    Booted,
 }
 
 /// Handle of one engine worker thread.
@@ -353,15 +369,29 @@ fn worker_loop(
     source_index: usize,
     settings: &Arc<Mutex<SourceSettings>>,
     source_id: &str,
+    headers: &SourceHeaders,
     usage: ResourceRegistry,
 ) -> Result<()> {
+    let booting = std::time::Instant::now();
     let mut engine = boot_engine(apk_path, source_index, settings)?;
-    log::debug!("keiyoushi worker started for {source_id}");
+    log::info!(
+        "keiyoushi source {source_id} started in {} ms",
+        booting.elapsed().as_millis()
+    );
+    let source_headers = read_source_headers(&mut engine).unwrap_or_else(|e| {
+        log::warn!(
+            "keiyoushi {source_id}: failed to read the source headers: {}",
+            describe_error(&mut engine.ext, &e)
+        );
+        Vec::new()
+    });
+    *headers.lock().unwrap_or_else(|e| e.into_inner()) = Some(source_headers);
     if usage.is_active() {
         usage.record_wasm_memory(source_id, vm_memory_estimate(&mut engine));
     }
     while let Ok(request) = rx.recv() {
         let _check = request.check.enter();
+        let _log_context = crate::log_context::enter(request.log_context.clone());
         *engine.last_url.borrow_mut() = None;
         let (result, aborted) = handle_request(&mut engine, source_id, request.kind);
         if result.is_ok() && usage.is_active() {
@@ -370,6 +400,34 @@ fn worker_loop(
         let _ = request.reply.send(WorkerReply { result, aborted });
     }
     Ok(())
+}
+
+/// The headers of the source (`HttpSource.getHeaders()`) as name/value
+/// pairs. dexvm writes `okhttp3.Headers.toString()` as one `name: value`
+/// line per header.
+fn read_source_headers(engine: &mut KeiyoushiEngine) -> Result<Vec<(String, String)>, JvmError> {
+    let ctx = engine.ext.ctx();
+    let headers = ctx.invoke_on(
+        engine.source.inst(),
+        "getHeaders",
+        "()Lokhttp3/Headers;",
+        &[],
+    )?;
+    let JValue::Obj(headers) = headers else {
+        return Ok(Vec::new());
+    };
+    let text = ctx.invoke_on(headers, "toString", "()Ljava/lang/String;", &[])?;
+    let JValue::Obj(text) = text else {
+        return Ok(Vec::new());
+    };
+    Ok(engine
+        .ext
+        .string_of(text)
+        .unwrap_or_default()
+        .lines()
+        .filter_map(|line| line.split_once(": "))
+        .map(|(name, value)| (name.to_string(), value.to_string()))
+        .collect())
 }
 
 /// Rough resident-memory estimate of the dexvm VM, in bytes. There is no
@@ -538,6 +596,8 @@ fn handle_request(
                 ))
             })
         }
+        // The worker read the headers right after booting.
+        RequestKind::Headers => Ok(KeiyoushiReply::Booted),
         RequestKind::Image { chapter_id, url } => {
             let chapter = dexvm::keiyoushi::Chapter {
                 url: chapter_id.clone(),
@@ -600,7 +660,7 @@ impl KeiyoushiSource {
     pub fn from_keiyoushi_apk(
         path: &Path,
         manager: &SourceManager,
-        arc_manager: &Arc<tokio::sync::Mutex<SourceManager>>,
+        arc_manager: &Arc<crate::tracked_mutex::TrackedMutex<SourceManager>>,
     ) -> Result<Vec<Self>> {
         // The APK is only booted when the probe cache is missing or stale;
         // booting happens again on the first actual call (`with_engine`),
@@ -715,6 +775,7 @@ impl KeiyoushiSource {
                 settings,
                 worker: Mutex::new(None),
                 stale_workers: Mutex::new(Vec::new()),
+                headers: Arc::new(Mutex::new(None)),
                 usage: ResourceRegistry::default(),
             });
         }
@@ -765,6 +826,7 @@ impl KeiyoushiSource {
                         kind: kind.clone(),
                         reply: reply_tx,
                         check: crate::cloudflare::CheckContext::of_thread(),
+                        log_context: crate::log_context::current(),
                     })
                     .context("failed to send request to keiyoushi worker")?;
                 (reply_rx, worker.as_ref().unwrap().thread.thread().id())
@@ -826,6 +888,13 @@ impl KeiyoushiSource {
         }
     }
 
+    /// Stops the engine worker, freeing its VM; the next call starts a
+    /// fresh one. Dropping the handle closes its channel, so the thread ends
+    /// after a call it is still running.
+    pub fn stop_worker(&self) {
+        self.worker.lock().unwrap_or_else(|e| e.into_inner()).take();
+    }
+
     /// Blocks until every worker given up after a timeout has really ended.
     /// The search holds its keiyoushi slot until then, so wedged engines
     /// never pile up beyond the slot limit.
@@ -859,15 +928,22 @@ impl KeiyoushiSource {
         let source_index = self.source_index;
         let settings = self.settings.clone();
         let source_id = self.id.clone();
+        let headers = self.headers.clone();
         let usage = self.usage.clone();
 
         let (tx, rx) = channel();
         let thread = std::thread::Builder::new()
             .name(format!("keiyoushi-worker-{source_id}"))
             .spawn(move || {
-                if let Err(err) =
-                    worker_loop(rx, &apk_path, source_index, &settings, &source_id, usage)
-                {
+                if let Err(err) = worker_loop(
+                    rx,
+                    &apk_path,
+                    source_index,
+                    &settings,
+                    &source_id,
+                    &headers,
+                    usage,
+                ) {
                     log::warn!("keiyoushi worker exited: {:#}", err);
                 }
             })
@@ -974,12 +1050,11 @@ impl KeiyoushiSource {
         }
     }
 
-    /// Implements `get_image_request`: image URLs carry their own
-    /// authentication parameters, so a plain GET with the shared
-    /// user-agent and the per-domain cookie store is enough.
-    ///
-    /// # TODO
-    /// maybe is deadcode because matches in chapter_downloader only call fetch_page_image
+    /// Implements `get_image_request` (covers): a plain GET with the
+    /// source's own headers (mihon sends `source.headers` with covers too),
+    /// the shared user-agent unless the source sets one, and the per-domain
+    /// cookie store. Chapter pages go through
+    /// [`fetch_page_image`](Self::fetch_page_image) instead.
     pub fn get_image_request(
         &self,
         url: Url,
@@ -990,10 +1065,20 @@ impl KeiyoushiSource {
             .context("failed to build HTTP client")?
             .request(Method::GET, url.clone());
         let mut header_map = HeaderMap::new();
-        header_map.insert(
-            reqwest::header::USER_AGENT,
-            reqwest::header::HeaderValue::from_static(DEFAULT_USER_AGENT),
-        );
+        for (name, value) in self.source_headers() {
+            if let (Ok(name), Ok(value)) = (
+                reqwest::header::HeaderName::from_bytes(name.as_bytes()),
+                reqwest::header::HeaderValue::from_str(&value),
+            ) {
+                header_map.insert(name, value);
+            }
+        }
+        if !header_map.contains_key(reqwest::header::USER_AGENT) {
+            header_map.insert(
+                reqwest::header::USER_AGENT,
+                reqwest::header::HeaderValue::from_static(DEFAULT_USER_AGENT),
+            );
+        }
         if let Some(host) = url.host_str() {
             let (_override_ua, cookie_value) =
                 crate::cookie_store::get_user_agent_and_cookie_header(host);
@@ -1008,6 +1093,31 @@ impl KeiyoushiSource {
             .build()
             .with_context(|| format!("failed to build image request for {}", url))?;
         Ok(request)
+    }
+
+    /// The headers of the source. Read when its engine boots; before the
+    /// first boot of this run the engine is booted for them once. Without
+    /// them (boot failed) the cover is requested without them, as before.
+    fn source_headers(&self) -> Vec<(String, String)> {
+        if let Some(headers) = self
+            .headers
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .clone()
+        {
+            return headers;
+        }
+        if let Err(err) = self.invoke(RequestKind::Headers) {
+            log::warn!(
+                "keiyoushi {}: failed to read the source headers: {err:#}",
+                self.id
+            );
+        }
+        self.headers
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .clone()
+            .unwrap_or_default()
     }
 
     /// Keiyoushi extensions have no image processing step.
@@ -1271,13 +1381,13 @@ fn execute_request(
     };
     // Kept for sending the request once more after a Cloudflare check.
     let retry = request.try_clone();
-    let result = match client.execute(request) {
+    let result = match client.execute_logged(request) {
         Ok(response) => crate::cloudflare::pass_check(response, || {
             let mut retry = retry.context("the request cannot be sent again")?;
             if let Some(host) = retry.url().host_str().map(String::from) {
                 crate::cookie_store::apply_host_headers(&host, retry.headers_mut());
             }
-            client.execute(retry).context("network error")
+            client.execute_logged(retry).context("network error")
         })
         .map_err(|err| format!("{err:#}")),
         Err(err) => Err(format!("network error: {err}")),
@@ -1715,7 +1825,10 @@ mod tests {
         fs::copy(&apk, &apk_path).unwrap();
 
         let manager = SourceManager::new(dir, HashMap::new(), crate::settings::Settings::default());
-        let arc_manager = Arc::new(tokio::sync::Mutex::new(manager));
+        let arc_manager = Arc::new(crate::tracked_mutex::TrackedMutex::new(
+            "source_manager",
+            manager,
+        ));
         let manager_guard = arc_manager.blocking_lock();
         let sources =
             KeiyoushiSource::from_keiyoushi_apk(&apk_path, &manager_guard, &arc_manager).unwrap();
@@ -1800,7 +1913,10 @@ mod tests {
         fs::create_dir_all(&dir).unwrap();
 
         let manager = SourceManager::new(dir, HashMap::new(), crate::settings::Settings::default());
-        let arc_manager = Arc::new(tokio::sync::Mutex::new(manager));
+        let arc_manager = Arc::new(crate::tracked_mutex::TrackedMutex::new(
+            "source_manager",
+            manager,
+        ));
         let id =
             crate::model::SourceId::new("eu.kanade.tachiyomi.extension.en.mangapill".to_string());
 
@@ -1874,7 +1990,10 @@ mod tests {
         fs::copy(&apk, &apk_path).unwrap();
 
         let manager = SourceManager::new(dir, HashMap::new(), crate::settings::Settings::default());
-        let arc_manager = Arc::new(tokio::sync::Mutex::new(manager));
+        let arc_manager = Arc::new(crate::tracked_mutex::TrackedMutex::new(
+            "source_manager",
+            manager,
+        ));
         let manager_guard = arc_manager.blocking_lock();
         let sources =
             KeiyoushiSource::from_keiyoushi_apk(&apk_path, &manager_guard, &arc_manager).unwrap();
@@ -1917,7 +2036,10 @@ mod tests {
 
         let mut settings = crate::settings::Settings::default();
         let manager = SourceManager::new(dir, HashMap::new(), settings.clone());
-        let arc_manager = Arc::new(tokio::sync::Mutex::new(manager));
+        let arc_manager = Arc::new(crate::tracked_mutex::TrackedMutex::new(
+            "source_manager",
+            manager,
+        ));
         let id =
             crate::model::SourceId::new("eu.kanade.tachiyomi.extension.en.mangapill".to_string());
 

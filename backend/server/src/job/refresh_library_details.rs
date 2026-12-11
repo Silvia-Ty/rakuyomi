@@ -47,7 +47,7 @@ pub struct RefreshLibraryDetailsJob {
 
 impl RefreshLibraryDetailsJob {
     pub fn spawn_new(
-        source_manager: Arc<tokio::sync::Mutex<SourceManager>>,
+        source_manager: Arc<shared::tracked_mutex::TrackedMutex<SourceManager>>,
         database: Arc<Database>,
         chapter_storage: shared::chapter_storage::ChapterStorage,
     ) -> Self {
@@ -57,7 +57,7 @@ impl RefreshLibraryDetailsJob {
         let status: Arc<Mutex<Status>> = Default::default();
         let status_clone = status.clone();
 
-        tokio::spawn(async move {
+        shared::log_context::spawn_job("lib", "refresh the details of the library", async move {
             let status = status_clone;
             let cancellation_token = cancellation_token_clone;
 

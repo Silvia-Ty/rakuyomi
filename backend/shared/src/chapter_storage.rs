@@ -1,4 +1,5 @@
 use crate::log_err::LogErr;
+use crate::net_log::ExecuteLogged;
 use std::io::Cursor;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -434,14 +435,14 @@ impl ChapterStorage {
             _ = token.cancelled() => Err(anyhow::anyhow!("cancelled")),
             result = async {
                 let req = req().await?;
-                let res = client.execute(req).await?.error_for_status()?;
+                let res = client.execute_logged(req).await?.error_for_status()?;
                 let bytes = res.bytes().await?;
                 Ok(bytes)
             } => result,
         }?;
 
         let jpeg_data =
-            tokio::task::spawn_blocking(move || Self::convert_image_data_to_jpeg(&bytes))
+            crate::log_context::spawn_blocking(move || Self::convert_image_data_to_jpeg(&bytes))
                 .await
                 .context("spawn_blocking panicked in JPEG conversion")??;
 

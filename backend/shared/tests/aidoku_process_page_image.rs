@@ -72,7 +72,10 @@ fn setup(wat: &str, id: &str) -> (Source, TempDir) {
 
     let manager =
         SourceManager::from_folder(dir.path().to_path_buf(), Settings::default()).unwrap();
-    let arc_manager = Arc::new(tokio::sync::Mutex::new(manager.clone()));
+    let arc_manager = Arc::new(shared::tracked_mutex::TrackedMutex::new(
+        "source_manager",
+        manager.clone(),
+    ));
     // The source list is empty: `from_aix_file` is called directly on the
     // freshly written archive.
     let source = Source::from_aix_file(&aix, &manager, &arc_manager).unwrap();

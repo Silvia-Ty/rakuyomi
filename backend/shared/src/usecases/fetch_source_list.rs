@@ -1,4 +1,5 @@
 use crate::log_err::LogErr;
+use crate::net_log::SendLogged;
 use anyhow::{bail, Context, Result};
 use serde_json::Value;
 use std::collections::HashMap;
@@ -73,7 +74,7 @@ pub async fn fetch_source_list(client: &reqwest::Client, url: &Url) -> Result<Va
 async fn fetch_index(client: &reqwest::Client, url: &Url) -> Result<Value> {
     let response = client
         .get(url.clone())
-        .send()
+        .send_logged()
         .await
         .with_context(|| format!("failed to fetch source list at {url}"))?;
     let bytes = response

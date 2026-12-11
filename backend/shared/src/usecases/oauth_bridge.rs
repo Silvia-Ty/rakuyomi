@@ -1,3 +1,4 @@
+use crate::net_log::SendLogged;
 use anyhow::Context;
 use serde::{Deserialize, Serialize};
 
@@ -87,7 +88,7 @@ pub async fn start_oauth_session(
         .post(&url)
         .header("content-type", "application/json")
         .body(serde_json::to_string(&body)?)
-        .send()
+        .send_logged()
         .await
         .with_context(|| format!("failed to create OAuth session at {url}"))?
         .error_for_status()
@@ -119,7 +120,7 @@ pub async fn poll_oauth_status(
 
     let resp = client
         .get(&url)
-        .send()
+        .send_logged()
         .await
         .with_context(|| format!("failed to poll OAuth status at {url}"))?
         .error_for_status()

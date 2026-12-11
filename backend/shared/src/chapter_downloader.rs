@@ -245,7 +245,7 @@ where
 
     let tx_main = tx.clone();
     let chapter_id_str = chapter_id.value().clone();
-    tokio::spawn({
+    crate::log_context::spawn({
         let client = client.clone();
         let source = source.clone();
         let cancel_token = cancel_token.clone();
@@ -428,7 +428,7 @@ where
                                     (response_bytes.to_vec(), None)
                                 } else if optimize_image {
                                         (
-                                        tokio::task::spawn_blocking(move || -> anyhow::Result<Vec<u8>> {
+                                        crate::log_context::spawn_blocking(move || -> anyhow::Result<Vec<u8>> {
                                             let data = response_bytes.to_vec();
                                             if let Some(image) =
                                                 crate::source::decode_image::decode_image_fast(&data)
@@ -477,7 +477,7 @@ where
                                 let blocks: Vec<Block> = serde_json::from_str(blocks_json)
                                     .map_err(|e| anyhow!("Invalid blocks JSON: {:?}", e))?;
 
-                                tokio::task::spawn_blocking(move || {
+                                crate::log_context::spawn_blocking(move || {
                                     match unscrable_image(final_bytes, blocks) {
                                         Ok(result) => Ok(result),
                                         Err(e) => {
@@ -637,7 +637,7 @@ where
 
     let chapter_url = chapter.url.clone();
     let comment = zip_comment(&chapter.id);
-    tokio::task::spawn_blocking(move || -> anyhow::Result<()> {
+    crate::log_context::spawn_blocking(move || -> anyhow::Result<()> {
         let mut output = std::fs::OpenOptions::new()
             .create(true)
             .write(true)

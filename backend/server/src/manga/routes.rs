@@ -376,7 +376,7 @@ async fn add_manga_to_library(
         let sm = source_manager.lock().await.clone();
         let settings = settings.clone();
 
-        tokio::spawn(async move {
+        shared::log_context::spawn(async move {
             shared::usecases::run_manga_cron(&db, &cs, &sm, &settings).await;
         });
     }
@@ -728,7 +728,7 @@ async fn get_chapter_metadata(
         return Err(AppError::NotFound);
     };
 
-    let metadata = tokio::task::spawn_blocking(move || extract_metadata(&path))
+    let metadata = shared::log_context::spawn_blocking(move || extract_metadata(&path))
         .await
         .map_err(AppError::from)?
         .map_err(|err| match err {
@@ -1021,13 +1021,13 @@ static TRACKING_SYNC_TOKENS: LazyLock<Arc<Mutex<HashMap<String, CancellationToke
 
 fn spawn_tracking_sync_after_local_update(
     database: Arc<shared::database::Database>,
-    settings: Arc<Mutex<shared::settings::Settings>>,
+    settings: Arc<shared::tracked_mutex::TrackedMutex<shared::settings::Settings>>,
     settings_path: std::path::PathBuf,
     manga_id: MangaId,
 ) {
     let manga_key = format!("{}:{}", manga_id.source_id().value(), manga_id.value());
 
-    tokio::spawn(async move {
+    shared::log_context::spawn(async move {
         // Cancel any previous pending sync for this manga
         let tokens = TRACKING_SYNC_TOKENS.clone();
         let mut map = tokens.lock().await;
@@ -1078,7 +1078,7 @@ impl Drop for TokenGuard {
         if let Some(cancel_id) = self.2 {
             let store = self.1.clone();
 
-            tokio::spawn(async move {
+            shared::log_context::spawn(async move {
                 let mut store = store.lock().await;
                 store.remove(&cancel_id);
             });
@@ -1113,7 +1113,7 @@ where
     let future = f(token.clone());
 
     let token = token.clone();
-    let request_cancellation_handle = tokio::spawn(async move {
+    let request_cancellation_handle = shared::log_context::spawn(async move {
         tokio::time::sleep(duration).await;
 
         warn!("cancellation requested!");

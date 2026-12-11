@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
+use crate::tracked_mutex::TrackedMutex;
 use anyhow::{bail, Result};
-use tokio::sync::Mutex;
 
 use crate::{
     model::{InstallOutcome, PreviewOutcome, SourceId},
@@ -22,7 +22,7 @@ use crate::{
 /// A multi-source keiyoushi APK without `languages` returns
 /// [`PreviewOutcome::SelectionRequired`], like installing it.
 pub async fn preview_source(
-    arc_manager: &Arc<Mutex<SourceManager>>,
+    arc_manager: &Arc<TrackedMutex<SourceManager>>,
     source_lists: &[SourceList],
     source_id: SourceId,
     source_of_source: String,
@@ -56,6 +56,6 @@ pub async fn preview_source(
 }
 
 /// Removes the source of the current preview, if there is one.
-pub async fn discard_preview(arc_manager: &Arc<Mutex<SourceManager>>) -> Result<()> {
+pub async fn discard_preview(arc_manager: &Arc<TrackedMutex<SourceManager>>) -> Result<()> {
     arc_manager.lock().await.discard_preview()
 }

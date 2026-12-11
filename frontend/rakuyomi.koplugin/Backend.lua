@@ -1,5 +1,6 @@
 local logger = require("logger")
 local ffiutil = require("ffi/util")
+local time = require("ui/time")
 local rapidjson = require("rapidjson")
 ---@diagnostic disable-next-line: different-requires
 local util = require("util")
@@ -34,11 +35,34 @@ local Backend = {}
 
 -- Warnings and errors written by the plugin also go into the server's log
 -- files (rakuyomi.log, and errors.log for errors), next to what the server
--- did. They are collected here and sent with the next request that reaches
--- the server, so lines written while the server was down are not lost.
+-- did; with the setting "Log level" above "Normal" also info and debug
+-- lines.
+-- They are collected here and sent with the next request that reaches the
+-- server, so lines written while the server was down are not lost.
 local MAX_PENDING_LOG_LINES = 200
+local MAX_PENDING_LOG_LINES_DEBUG = 2000
 local pending_log_lines = {}
 local sending_log_lines = false
+
+-- Whether the server logs everything (setting "Log level" is not "Normal");
+-- read from the health check and from every answer of /settings.
+local debug_logging = false
+
+-- A request to the server waited for longer than this is logged as a warning.
+local SLOW_REQUEST_MS = 1000
+
+-- Every request gets a number (`p12`), sent to the server in the header
+-- `X-Rakuyomi-Request`: the server's lines of the request carry the same
+-- id, and so do the plugin's lines written while it runs.
+local request_counter = 0
+local current_request_id = nil
+
+local function nowMs()
+  if time.realtime then
+    return time.to_ms(time.realtime())
+  end
+  return os.time() * 1000
+end
 
 local function formatLogMessage(...)
   local parts = {}
@@ -55,36 +79,80 @@ local function formatLogMessage(...)
 end
 
 local function keepPendingLogLine(line)
-  if #pending_log_lines >= MAX_PENDING_LOG_LINES then
+  local limit = debug_logging and MAX_PENDING_LOG_LINES_DEBUG or MAX_PENDING_LOG_LINES
+  while #pending_log_lines >= limit do
     table.remove(pending_log_lines, 1)
   end
   pending_log_lines[#pending_log_lines + 1] = line
 end
 
+--- Collects a line for the server's log.
+local function collectLogLine(level, message)
+  local written_ms = nowMs()
+  keepPendingLogLine({
+    level = level,
+    message = message,
+    time = math.floor(written_ms / 1000),
+    time_ms = written_ms,
+    context = current_request_id,
+  })
+end
+
 --- Lets `logger.warn` and `logger.err` calls made from the plugin's own files
---- also collect the line for the server's log. Calls from the rest of
---- KOReader are left alone.
+--- also collect the line for the server's log, when the server logs
+--- everything also
+--- `logger.info` and `logger.dbg`. Calls from the rest of KOReader are left
+--- alone.
 local function capturePluginLogLines()
   -- The original functions are kept on the logger, so loading this module
   -- again does not wrap them twice.
   local originals = rawget(logger, "_rakuyomi_originals")
   if originals == nil then
-    originals = { warn = logger.warn, err = logger.err }
+    originals = {}
     rawset(logger, "_rakuyomi_originals", originals)
   end
 
-  for name, level in pairs({ warn = "warn", err = "error" }) do
+  local levels = { warn = "warn", err = "error", info = "info", dbg = "debug" }
+  local always = { warn = true, err = true }
+  for name, level in pairs(levels) do
+    if originals[name] == nil then
+      originals[name] = logger[name]
+    end
     local original = originals[name]
     logger[name] = function(...)
-      if not sending_log_lines then
+      if not sending_log_lines and (always[name] or debug_logging) then
         local caller = debug.getinfo(2, "S")
         if caller and caller.source and caller.source:find("rakuyomi.koplugin", 1, true) then
-          keepPendingLogLine({ level = level, message = formatLogMessage(...), time = os.time() })
+          collectLogLine(level, formatLogMessage(...))
         end
       end
       return original(...)
     end
   end
+end
+
+--- Which code of the plugin made the request: up to four functions of the
+--- plugin's files outside this one, innermost first, e.g.
+--- `MangaSearchResults.lua:310 cycleViewMode < Button.lua:...`.
+local function describeCaller()
+  local parts = {}
+  local level = 3
+  while #parts < 4 do
+    local info = debug.getinfo(level, "Sln")
+    if info == nil then
+      break
+    end
+    local source = info.source or ""
+    if source:find("rakuyomi.koplugin", 1, true) and not source:find("Backend.lua", 1, true) then
+      local file = source:match("([^/\\]+)$") or source
+      parts[#parts + 1] = file .. ":" .. tostring(info.currentline) .. " " .. (info.name or "?")
+    end
+    level = level + 1
+  end
+  if #parts == 0 then
+    return "unknown"
+  end
+  return table.concat(parts, " < ")
 end
 
 capturePluginLogLines()
@@ -169,7 +237,10 @@ function Backend.requestJson(request)
     path_and_query = path_and_query .. "?" .. built_query_params
   end
 
-  local headers = {}
+  request_counter = request_counter + 1
+  local request_id = "p" .. request_counter
+  local method = request.method or "GET"
+  local headers = { ["X-Rakuyomi-Request"] = request_id }
   local serialized_body = nil
   if request.body ~= nil then
     serialized_body = rapidjson.encode(request.body)
@@ -177,17 +248,29 @@ function Backend.requestJson(request)
     headers["Content-Length"] = tostring(serialized_body:len())
   end
 
-  logger.info('Requesting to', path_and_query)
+  local previous_request_id = current_request_id
+  current_request_id = request_id
+  local caller = describeCaller()
+  logger.info("request", request_id, method, path_and_query, "from", caller)
 
+  local started = time.now()
   local response = Backend.server:request(
     {
       path = path_and_query,
-      method = request.method or "GET",
+      method = method,
       headers = headers,
       body = serialized_body,
       timeout_seconds = request.timeout,
     }
   )
+  local waited_ms = time.to_ms(time.since(started))
+  if waited_ms >= SLOW_REQUEST_MS then
+    logger.warn("request", request_id, method, path_and_query, "kept KOReader waiting",
+      waited_ms, "ms; made by", caller)
+  else
+    logger.dbg("request", request_id, "answered after", waited_ms, "ms")
+  end
+  current_request_id = previous_request_id
 
   if response.type == 'ERROR' then
     -- A connection-level error means the backend process may have died
@@ -260,6 +343,10 @@ function Backend.requestJson(request)
     end
 
     return { type = 'ERROR', status = response.status, message = error_message }
+  end
+
+  if request.path == "/settings" and type(parsed_body) == "table" and type(parsed_body.log_level) == "string" then
+    debug_logging = parsed_body.log_level ~= "normal"
   end
 
   return { type = 'SUCCESS', body = replaceRapidJsonNullWithNilRecursively(parsed_body) }
@@ -335,6 +422,9 @@ function Backend.initialize()
 
   local server = Backend.server
   local ready, health = waitUntilHttpServerIsReady()
+  if health ~= nil and type(health.debug_logging) == "boolean" then
+    debug_logging = health.debug_logging
+  end
   if not ready then
     local logBuffer = server:getLogBuffer()
     server:stop()
@@ -873,6 +963,8 @@ end
 --- @field last_success_at number|nil When a request last succeeded (Unix seconds).
 --- @field last_error string|nil The cause of the last failed request.
 --- @field library boolean
+--- @field playlist boolean A manga of the source is in a playlist.
+--- @field favorite boolean Marked as favorite by hand.
 --- @field details boolean
 --- @field read boolean
 --- @field skipped boolean Its last 5 requests failed: the search skips it.
@@ -884,6 +976,18 @@ end
 function Backend.getSourceScores()
   return Backend.requestJson({
     path = "/installed-sources/scores",
+  })
+end
+
+--- Marks a source as favorite by hand, or takes the mark away.
+--- @param source_id string
+--- @param favorite boolean
+--- @return SuccessfulResponse<nil>|ErrorResponse
+function Backend.setSourceFavorite(source_id, favorite)
+  return Backend.requestJson({
+    path = "/installed-sources/" .. source_id .. "/favorite",
+    method = "POST",
+    body = { favorite = favorite },
   })
 end
 

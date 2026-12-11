@@ -65,57 +65,61 @@ impl DownloadScanlatorChaptersJob {
         let progress_clone = progress.clone();
         let cancellation_token_clone = cancellation_token.clone();
 
-        tokio::spawn(shared::cloudflare::with_window(window_token, async move {
-            // Create the filter for the batch fetch function
-            let filter = Filter::ScanlatorChapters {
-                scanlator: scanlator_filter.scanlator,
-                amount: scanlator_filter.amount,
-            };
-            let db_clone = database.clone();
-            let lang_refs: Vec<&str> = langs.iter().map(|s| s.as_str()).collect();
+        shared::log_context::spawn_job(
+            "dl",
+            &format!("download chapters of {manga_id:?} by scanlator"),
+            shared::cloudflare::with_window(window_token, async move {
+                // Create the filter for the batch fetch function
+                let filter = Filter::ScanlatorChapters {
+                    scanlator: scanlator_filter.scanlator,
+                    amount: scanlator_filter.amount,
+                };
+                let db_clone = database.clone();
+                let lang_refs: Vec<&str> = langs.iter().map(|s| s.as_str()).collect();
 
-            let stream =
-                shared::usecases::fetch_manga_chapters_in_batch::fetch_manga_chapters_in_batch(
-                    cancellation_token_clone,
-                    &source,
-                    &db_clone,
-                    &chapter_storage,
-                    manga_id,
-                    filter,
-                    &lang_refs,
-                    concurrent_requests_pages,
-                    optimize_image,
-                    chapter_title_format,
-                );
+                let stream =
+                    shared::usecases::fetch_manga_chapters_in_batch::fetch_manga_chapters_in_batch(
+                        cancellation_token_clone,
+                        &source,
+                        &db_clone,
+                        &chapter_storage,
+                        manga_id,
+                        filter,
+                        &lang_refs,
+                        concurrent_requests_pages,
+                        optimize_image,
+                        chapter_title_format,
+                    );
 
-            use futures::StreamExt;
+                use futures::StreamExt;
 
-            // Use Box::pin to handle the stream properly
-            let mut pinned_stream = Box::pin(stream);
+                // Use Box::pin to handle the stream properly
+                let mut pinned_stream = Box::pin(stream);
 
-            while let Some(progress_report) = pinned_stream.next().await {
-                match progress_report {
-                    ProgressReport::Progressing { downloaded, total } => {
-                        *progress_clone.lock().await =
-                            SerializableProgress::Downloading { downloaded, total };
-                    }
-                    ProgressReport::Finished => {
-                        *output_clone.lock().await = Some(Ok(()));
-                        break;
-                    }
-                    ProgressReport::Cancelled => {
-                        *output_clone.lock().await = Some(Ok(()));
-                        break;
-                    }
-                    ProgressReport::Errored(error) => {
-                        *output_clone.lock().await = Some(Err(ErrorResponse {
-                            message: error.to_string(),
-                        }));
-                        break;
+                while let Some(progress_report) = pinned_stream.next().await {
+                    match progress_report {
+                        ProgressReport::Progressing { downloaded, total } => {
+                            *progress_clone.lock().await =
+                                SerializableProgress::Downloading { downloaded, total };
+                        }
+                        ProgressReport::Finished => {
+                            *output_clone.lock().await = Some(Ok(()));
+                            break;
+                        }
+                        ProgressReport::Cancelled => {
+                            *output_clone.lock().await = Some(Ok(()));
+                            break;
+                        }
+                        ProgressReport::Errored(error) => {
+                            *output_clone.lock().await = Some(Err(ErrorResponse {
+                                message: error.to_string(),
+                            }));
+                            break;
+                        }
                     }
                 }
-            }
-        }));
+            }),
+        );
 
         Self {
             cancellation_token,

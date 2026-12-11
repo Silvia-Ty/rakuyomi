@@ -1,5 +1,6 @@
+use crate::net_log::SendLogged;
+use crate::tracked_mutex::TrackedMutex;
 use std::sync::Arc;
-use tokio::sync::Mutex;
 
 use anyhow::{anyhow, Context, Result};
 use futures::{stream, StreamExt, TryStreamExt};
@@ -24,7 +25,7 @@ use crate::{
 /// caller can ask the user for a selection; a non-empty selection must
 /// only contain languages the APK actually bundles.
 pub async fn install_source(
-    arc_manager: &Arc<Mutex<SourceManager>>,
+    arc_manager: &Arc<TrackedMutex<SourceManager>>,
     source_lists: &[SourceList],
     source_id: SourceId,
     source_of_source: String,
@@ -108,9 +109,13 @@ pub async fn install_source(
             let url = source_list_item
                 .url
                 .context("LNReader source list item is missing a `url`")?;
-            let plugin_content = client.get(url).send().await?.bytes().await?;
+            let plugin_content = {
+                let _step = crate::log_context::step("download");
+                client.get(url).send_logged().await?.bytes().await?
+            };
             let manager = arc_manager.clone();
-            tokio::task::spawn_blocking(move || {
+            crate::log_context::spawn_blocking(move || {
+                let _step = crate::log_context::step("install");
                 let mut guard = manager.blocking_lock();
                 guard.install_lnreader_source(
                     &source_id,
@@ -131,7 +136,10 @@ pub async fn install_source(
             let code_url = source_list_item
                 .source_code_url
                 .context("MangaYomi source list item is missing a `sourceCodeUrl`")?;
-            let code = client.get(code_url).send().await?.bytes().await?;
+            let code = {
+                let _step = crate::log_context::step("download");
+                client.get(code_url).send_logged().await?.bytes().await?
+            };
             // `#[serde(flatten)]` consumes the `id` key into its own field, so
             // it is missing from `item`; put it back so the stored metadata
             // (and `ExtensionMeta::from_value`) sees it.
@@ -143,7 +151,8 @@ pub async fn install_source(
             let metadata = serde_json::to_vec(&metadata_obj)
                 .context("failed to serialise MangaYomi extension metadata")?;
             let manager = arc_manager.clone();
-            tokio::task::spawn_blocking(move || {
+            crate::log_context::spawn_blocking(move || {
+                let _step = crate::log_context::step("install");
                 let mut guard = manager.blocking_lock();
                 guard.install_mangayomi_source(
                     &source_id,
@@ -164,7 +173,10 @@ pub async fn install_source(
                 .file
                 .context("Keiyoushi source list item is missing an `apk`")?;
             let apk_url = keiyoushi_apk_url(&source_list.url, &apk)?;
-            let apk_content = client.get(apk_url).send().await?.bytes().await?;
+            let apk_content = {
+                let _step = crate::log_context::step("download");
+                client.get(apk_url).send_logged().await?.bytes().await?
+            };
 
             // Probing boots the extension VM and installing registers its
             // sources: both are blocking work, so run them off the async
@@ -172,9 +184,13 @@ pub async fn install_source(
             // installing one without a selection would register every
             // language, so it first asks which languages to install.
             let manager = arc_manager.clone();
-            let outcome = tokio::task::spawn_blocking(move || -> Result<InstallOutcome> {
-                let probe = crate::source::keiyoushi::probe_keiyoushi_apk(&apk_content)?;
+            let outcome = crate::log_context::spawn_blocking(move || -> Result<InstallOutcome> {
+                let probe = {
+                    let _step = crate::log_context::step("probe");
+                    crate::source::keiyoushi::probe_keiyoushi_apk(&apk_content)?
+                };
                 if probe.sources.len() == 1 {
+                    let _step = crate::log_context::step("install");
                     let mut guard = manager.blocking_lock();
                     guard.install_keiyoushi_source(
                         &source_id,
@@ -247,6 +263,7 @@ pub async fn install_source(
                     );
                 }
 
+                let _step = crate::log_context::step("install");
                 let mut guard = manager.blocking_lock();
                 guard.install_keiyoushi_source(
                     &source_id,
@@ -274,9 +291,13 @@ pub async fn install_source(
             } else {
                 source_list.url.join(&format!("sources/{}", file)).unwrap()
             };
-            let aix_content = client.get(aix_url).send().await?.bytes().await?;
+            let aix_content = {
+                let _step = crate::log_context::step("download");
+                client.get(aix_url).send_logged().await?.bytes().await?
+            };
             let manager = arc_manager.clone();
-            tokio::task::spawn_blocking(move || {
+            crate::log_context::spawn_blocking(move || {
+                let _step = crate::log_context::step("install");
                 let mut guard = manager.blocking_lock();
                 guard.install_source(&source_id, aix_content, source_of_source, &manager)
             })

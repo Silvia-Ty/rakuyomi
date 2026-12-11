@@ -154,7 +154,7 @@ pub async fn search_sources(
                 // stopped, not when its call timed out.
                 if let SourceBackend::Keiyoushi(keiyoushi) = &source.backend {
                     let keiyoushi = keiyoushi.clone();
-                    tokio::task::spawn_blocking(move || keiyoushi.wait_for_stale_workers())
+                    crate::log_context::spawn_blocking(move || keiyoushi.wait_for_stale_workers())
                         .await
                         .log_err("waiting for keiyoushi workers");
                 }
@@ -203,7 +203,7 @@ async fn fetch_search(
         let keiyoushi = keiyoushi.clone();
         let query = query.to_string();
         let check = crate::cloudflare::CheckContext::of_task();
-        let result = tokio::task::spawn_blocking(move || {
+        let result = crate::log_context::spawn_blocking(move || {
             let _check = check.enter();
             keiyoushi.search_mangas_within(query, page, limit, 1)
         })

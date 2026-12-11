@@ -1295,8 +1295,8 @@ msgid "Logging"
 msgstr "Protokollierung"
 
 #: ../Settings.lua
-msgid "Save all logs to a file"
-msgstr "Alle Protokolle in einer Datei speichern"
+msgid "Log level"
+msgstr "Protokoll-Stufe"
 
 #: ../Settings.lua:733
 msgid "Failed to test proxy"
@@ -2202,8 +2202,8 @@ msgid "Only real failures count: errors, timeouts and mangas without chapters. A
 msgstr "Nur echte Fehlschläge zählen: Fehler, Timeouts und Mangas ohne Kapitel. Eine Suche ohne Treffer zählt als Erfolg."
 
 #: ../widgets/SourceRow.lua
-msgid "The search over all sources asks the sources of your library and recently read ones first, then the ones that work more often."
-msgstr "Die Suche über alle Quellen fragt zuerst die Quellen aus deiner Bibliothek und zuletzt gelesene, dann die, die öfter funktionieren."
+msgid "The search over all sources asks your favorites and the sources of your library and playlists first, then recently read ones, then the ones that work more often."
+msgstr "Die Suche über alle Quellen fragt zuerst deine Favoriten und die Quellen aus deiner Bibliothek und deinen Playlists, dann zuletzt gelesene, dann die, die öfter funktionieren."
 
 #: ../InstalledSourcesListing.lua
 msgid "Mark with success rate up to … %"
@@ -2268,3 +2268,47 @@ msgstr "Die Rakuyomi-Bridge antwortet nicht. Bitte öffne die Rakuyomi-Bridge-Ap
 #: ../main.lua
 msgid "Rakuyomi could not start."
 msgstr "Rakuyomi konnte nicht starten."
+
+#: ../MangaSearchResults.lua
+msgid "Remove source"
+msgstr "Quelle entfernen"
+
+#: ../widgets/SourceFavorite.lua
+msgid "Remove favorite"
+msgstr "Favorit entfernen"
+
+#: ../widgets/SourceFavorite.lua
+msgid "Mark as favorite"
+msgstr "Als Favorit markieren"
+
+#: ../widgets/SourceRow.lua
+msgid "Marked as favorite."
+msgstr "Als Favorit markiert."
+
+#: ../widgets/SourceRow.lua
+msgid "A manga of this source is in a playlist."
+msgstr "Ein Manga dieser Quelle liegt in einer Playlist."
+
+#: ../widgets/SourceRemoval.lua
+msgid "Among them are %1 sources you use or marked as favorite."
+msgstr "Darunter sind %1 Quellen, die du benutzt oder als Favorit markiert hast."
+
+#: ../widgets/SourceRemoval.lua
+msgid "Leave these out"
+msgstr "Diese auslassen"
+
+#: ../widgets/SourceRemoval.lua
+msgid "Remove all"
+msgstr "Alle entfernen"
+
+#: ../widgets/SourceRemoval.lua
+msgid "You use this source or marked it as favorite."
+msgstr "Du benutzt diese Quelle oder hast sie als Favorit markiert."
+
+#: ../widgets/SourceRemoval.lua
+msgid "You use these sources or marked them as favorite."
+msgstr "Du benutzt diese Quellen oder hast sie als Favorit markiert."
+
+#: ../MangaSearchResults.lua
+msgid "Next page (sources: %1)"
+msgstr "Nächste Seite (Quellen: %1)"

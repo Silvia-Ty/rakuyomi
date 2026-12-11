@@ -111,6 +111,20 @@ pub async fn bridge_net_send(
         body: req.body.clone(),
     };
 
+    // The Bridge app sends the request; it adds the cookies of its WebView.
+    let method =
+        reqwest::Method::from_bytes(pending.method.as_bytes()).unwrap_or(reqwest::Method::GET);
+    let sent = req.url.as_ref().map(|url| {
+        shared::net_log::Sent::new(
+            &method,
+            url,
+            pending
+                .headers
+                .iter()
+                .map(|(name, value)| (name.as_str(), value.as_bytes())),
+        )
+    });
+
     let json = serde_json::to_string(&pending).unwrap_or_default();
 
     if let Ok(mut pending_map) = net_pending().lock() {
@@ -146,10 +160,19 @@ pub async fn bridge_net_send(
         error!("JAVA_VM not initialized, cannot call Kotlin");
     }
 
-    let res = rx
+    let res = match rx
         .await
-        .map_err(|_| anyhow::anyhow!("Bridge dropped"))?
-        .map_err(anyhow::Error::msg)?;
+        .map_err(|_| anyhow::anyhow!("Bridge dropped"))
+        .and_then(|res| res.map_err(anyhow::Error::msg))
+    {
+        Ok(res) => res,
+        Err(error) => {
+            if let Some(sent) = &sent {
+                sent.failed(&format!("{error:#}"));
+            }
+            return Err(error);
+        }
+    };
 
     let mut header_map = reqwest::header::HeaderMap::new();
     for (k, v) in res.headers {
@@ -161,9 +184,19 @@ pub async fn bridge_net_send(
         }
     }
 
+    let status_code = reqwest::StatusCode::from_u16(res.status_code)?;
+    if let Some(sent) = &sent {
+        let body = if sent.wants_body(status_code, &header_map) {
+            res.body.as_deref()
+        } else {
+            None
+        };
+        sent.answered(status_code, &header_map, body);
+    }
+
     Ok(shared::source::wasm_store::ResponseData {
         url: reqwest::Url::parse(&pending.url)?,
-        status_code: reqwest::StatusCode::from_u16(res.status_code)?,
+        status_code,
         headers: header_map,
         body: res.body,
         bytes_read: 0,

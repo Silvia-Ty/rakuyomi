@@ -1,11 +1,11 @@
 use crate::log_err::LogErr;
+use crate::tracked_mutex::TrackedMutex;
 use std::{
     collections::{BTreeSet, HashMap},
     fs,
     path::{Path, PathBuf},
     sync::Arc,
 };
-use tokio::sync::Mutex;
 
 use anyhow::{bail, Context, Result};
 
@@ -284,7 +284,7 @@ impl SourceManager {
         id: &SourceId,
         contents: impl AsRef<[u8]>,
         source_of_source: String,
-        arc_manager: &Arc<Mutex<SourceManager>>,
+        arc_manager: &Arc<TrackedMutex<SourceManager>>,
     ) -> Result<()> {
         let target_path = self.source_path(id);
         let source = self.replace_source_files(Self::with_meta_file(&target_path), |manager| {
@@ -308,7 +308,7 @@ impl SourceManager {
         id: &SourceId,
         contents: impl AsRef<[u8]>,
         source_of_source: String,
-        arc_manager: &Arc<Mutex<SourceManager>>,
+        arc_manager: &Arc<TrackedMutex<SourceManager>>,
     ) -> Result<()> {
         let target_path = self.lnreader_source_path(id);
         let mut files = Self::with_meta_file(&target_path);
@@ -348,7 +348,7 @@ impl SourceManager {
         code: impl AsRef<[u8]>,
         metadata: impl AsRef<[u8]>,
         source_of_source: String,
-        arc_manager: &Arc<Mutex<SourceManager>>,
+        arc_manager: &Arc<TrackedMutex<SourceManager>>,
     ) -> Result<()> {
         let metadata: serde_json::Value =
             serde_json::from_slice(metadata.as_ref()).context("invalid extension metadata JSON")?;
@@ -421,7 +421,7 @@ impl SourceManager {
         id: &SourceId,
         contents: impl AsRef<[u8]>,
         source_of_source: String,
-        arc_manager: &Arc<Mutex<SourceManager>>,
+        arc_manager: &Arc<TrackedMutex<SourceManager>>,
         languages: Option<&[String]>,
     ) -> Result<()> {
         if languages.is_some_and(|langs| langs.is_empty()) {
@@ -548,7 +548,7 @@ impl SourceManager {
     pub fn update_settings(
         &mut self,
         settings: Settings,
-        manager: &Arc<Mutex<SourceManager>>,
+        manager: &Arc<TrackedMutex<SourceManager>>,
     ) -> Result<()> {
         // Only the per-source stored settings affect the loaded sources;
         // global settings (source lists, languages, ...) must not tear down
@@ -622,7 +622,7 @@ impl SourceManager {
     fn reload_source_file(
         &mut self,
         path: &Path,
-        manager: &Arc<Mutex<SourceManager>>,
+        manager: &Arc<TrackedMutex<SourceManager>>,
     ) -> Result<()> {
         let doomed: Vec<SourceId> = self
             .sources_by_id
@@ -673,7 +673,7 @@ impl SourceManager {
         &mut self,
         source_id: String,
         snapshot: HashMap<String, SourceSettingValue>,
-        arc_manager: &Arc<Mutex<SourceManager>>,
+        arc_manager: &Arc<TrackedMutex<SourceManager>>,
     ) -> Result<()> {
         let mut settings = self.settings.clone();
         settings.source_settings.insert(source_id, snapshot);
@@ -694,7 +694,7 @@ impl SourceManager {
     /// source that could be loaded.
     pub fn load_all_sources(
         &mut self,
-        manager: &Arc<Mutex<SourceManager>>,
+        manager: &Arc<TrackedMutex<SourceManager>>,
     ) -> Result<HashMap<SourceId, Source>> {
         let files = fs::read_dir(&self.sources_folder).with_context(|| {
             format!(
@@ -737,7 +737,7 @@ impl SourceManager {
     fn load_source_file(
         &self,
         path: &Path,
-        manager: &Arc<Mutex<SourceManager>>,
+        manager: &Arc<TrackedMutex<SourceManager>>,
     ) -> Result<Vec<Source>> {
         let is_lnreader = path
             .extension()
@@ -900,7 +900,8 @@ mod tests {
         // A truncated / corrupted archive, e.g. an interrupted download.
         std::fs::write(directory.path().join("broken.aix"), b"not a zip archive").unwrap();
 
-        let arc = std::sync::Arc::new(Mutex::new(
+        let arc = std::sync::Arc::new(TrackedMutex::new(
+            "source_manager",
             SourceManager::from_folder(directory.path().to_path_buf(), Settings::default())
                 .unwrap(),
         ));
@@ -920,9 +921,10 @@ mod tests {
     }
 
     /// Loads the fixture source of `directory` into a fresh manager.
-    fn manager_with_fixture(directory: &Path) -> (SourceManager, Arc<Mutex<SourceManager>>) {
+    fn manager_with_fixture(directory: &Path) -> (SourceManager, Arc<TrackedMutex<SourceManager>>) {
         write_minimal_aix(&directory.join("en.test.aix"));
-        let arc = Arc::new(Mutex::new(
+        let arc = Arc::new(TrackedMutex::new(
+            "source_manager",
             SourceManager::from_folder(directory.to_path_buf(), Settings::default()).unwrap(),
         ));
         let mut manager =
@@ -970,7 +972,8 @@ mod tests {
         manager.mark_preview(&id).unwrap();
         drop(manager);
 
-        let arc = Arc::new(Mutex::new(
+        let arc = Arc::new(TrackedMutex::new(
+            "source_manager",
             SourceManager::from_folder(directory.path().to_path_buf(), Settings::default())
                 .unwrap(),
         ));
@@ -1065,7 +1068,8 @@ mod tests {
         let id = SourceId::new("en.test".to_string());
         write_minimal_aix(&directory.path().join("en.test.aix"));
 
-        let arc = std::sync::Arc::new(Mutex::new(
+        let arc = std::sync::Arc::new(TrackedMutex::new(
+            "source_manager",
             SourceManager::from_folder(directory.path().to_path_buf(), Settings::default())
                 .unwrap(),
         ));

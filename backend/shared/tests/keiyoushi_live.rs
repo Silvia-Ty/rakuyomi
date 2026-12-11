@@ -76,10 +76,12 @@ fn install_mangapill() -> Source {
         .unwrap_or_else(|e| panic!("failed to read fixture APK {}: {e}", path.display()));
 
     // Leak the manager so the borrowed source stays alive for the whole test.
-    let manager: &'static Arc<tokio::sync::Mutex<SourceManager>> =
-        Box::leak(Box::new(Arc::new(tokio::sync::Mutex::new(
+    let manager: &'static Arc<shared::tracked_mutex::TrackedMutex<SourceManager>> = Box::leak(
+        Box::new(Arc::new(shared::tracked_mutex::TrackedMutex::new(
+            "source_manager",
             SourceManager::from_folder(temp_sources_dir(), Settings::default()).unwrap(),
-        ))));
+        ))),
+    );
     manager
         .blocking_lock()
         .install_keiyoushi_source(

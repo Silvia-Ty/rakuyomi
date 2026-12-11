@@ -32,6 +32,21 @@ pub enum RequestOutcome {
     Timeout,
 }
 
+/// How a source is used.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct SourceUse {
+    /// A manga of the source is in the library.
+    pub library: bool,
+    /// A manga of the source is in a playlist.
+    pub playlist: bool,
+    /// The source is marked as favorite by hand.
+    pub favorite: bool,
+    /// Details of one of its mangas opened within 7 days.
+    pub details: bool,
+    /// A chapter of the source read within 7 days.
+    pub read: bool,
+}
+
 /// What is known about a source.
 #[derive(Debug, Clone, Default, Serialize)]
 pub struct SourceScore {
@@ -45,14 +60,19 @@ pub struct SourceScore {
     pub last_error: Option<String>,
     /// A manga of the source is in the library.
     pub library: bool,
+    /// A manga of the source is in a playlist.
+    pub playlist: bool,
+    /// The source is marked as favorite by hand.
+    pub favorite: bool,
     /// Details of one of its mangas opened within 7 days.
     pub details: bool,
     /// A chapter of the source read within 7 days.
     pub read: bool,
     /// Its last `FAILURES_TO_SKIP` requests all failed: the search skips it.
     pub skipped: bool,
-    /// The order of the search, highest first: use first (library, then
-    /// read), then the lower failure rate. Not shown.
+    /// The order of the search, highest first: use first (library,
+    /// playlist or favorite, then read), then the lower failure rate. Not
+    /// shown.
     pub rank: f64,
 }
 
@@ -63,9 +83,7 @@ impl SourceScore {
         outcomes: &str,
         last_success_at: Option<i64>,
         last_error: Option<String>,
-        library: bool,
-        details: bool,
-        read: bool,
+        source_use: SourceUse,
     ) -> Self {
         let requests = outcomes.chars().count();
         let failures = outcomes.chars().filter(|&c| c == FAILED).count();
@@ -80,15 +98,18 @@ impl SourceScore {
                 .rev()
                 .take(FAILURES_TO_SKIP)
                 .all(|c| c == FAILED);
-        let usage = if library { 2.0 } else { 0.0 } + if read { 1.0 } else { 0.0 };
+        let used = source_use.library || source_use.playlist || source_use.favorite;
+        let usage = if used { 2.0 } else { 0.0 } + if source_use.read { 1.0 } else { 0.0 };
         Self {
             requests,
             failures,
             last_success_at,
             last_error,
-            library,
-            details,
-            read,
+            library: source_use.library,
+            playlist: source_use.playlist,
+            favorite: source_use.favorite,
+            details: source_use.details,
+            read: source_use.read,
             skipped,
             // The failure rate (0..1) only orders sources of equal use.
             rank: usage * 2.0 - failure_rate,
@@ -101,7 +122,11 @@ mod tests {
     use super::*;
 
     fn score(outcomes: &str) -> SourceScore {
-        SourceScore::new(outcomes, None, None, false, false, false)
+        SourceScore::new(outcomes, None, None, SourceUse::default())
+    }
+
+    fn used(outcomes: &str, source_use: SourceUse) -> SourceScore {
+        SourceScore::new(outcomes, None, None, source_use)
     }
 
     #[test]
@@ -113,13 +138,53 @@ mod tests {
 
     #[test]
     fn use_ranks_before_failure_rate() {
-        let used_but_failing = SourceScore::new("1111", None, None, true, false, false);
+        let used_but_failing = used(
+            "1111",
+            SourceUse {
+                library: true,
+                ..Default::default()
+            },
+        );
         let unused_working = score("0000");
         let unused_failing = score("0011");
         assert!(used_but_failing.rank > unused_working.rank);
         assert!(unused_working.rank > unused_failing.rank);
-        let read = SourceScore::new("", None, None, false, false, true);
+        let read = used(
+            "",
+            SourceUse {
+                read: true,
+                ..Default::default()
+            },
+        );
         assert!(used_but_failing.rank > read.rank && read.rank > unused_working.rank);
+    }
+
+    #[test]
+    fn playlist_and_favorite_rank_like_the_library() {
+        let library = used(
+            "0000",
+            SourceUse {
+                library: true,
+                ..Default::default()
+            },
+        );
+        let playlist = used(
+            "0000",
+            SourceUse {
+                playlist: true,
+                ..Default::default()
+            },
+        );
+        let favorite = used(
+            "0000",
+            SourceUse {
+                favorite: true,
+                ..Default::default()
+            },
+        );
+        assert_eq!(library.rank, playlist.rank);
+        assert_eq!(library.rank, favorite.rank);
+        assert!(favorite.rank > score("0000").rank);
     }
 
     #[test]

@@ -35,7 +35,8 @@ fn probe_apk() {
             .as_nanos()
     ));
     std::fs::create_dir_all(&dir).unwrap();
-    let manager = Arc::new(tokio::sync::Mutex::new(
+    let manager = Arc::new(shared::tracked_mutex::TrackedMutex::new(
+        "source_manager",
         SourceManager::from_folder(dir, Settings::default()).unwrap(),
     ));
     manager

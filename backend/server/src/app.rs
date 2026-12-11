@@ -8,7 +8,7 @@ use std::sync::mpsc;
 use std::sync::Arc;
 
 use anyhow::{Context, Result};
-use log::{error, info, warn, LevelFilter, Log, Metadata, Record};
+use log::{debug, error, info, warn, LevelFilter, Log, Metadata, Record};
 use serde::Serialize;
 use tokio::sync::{Mutex, Semaphore};
 
@@ -198,8 +198,15 @@ pub fn build_router(state: State) -> Router {
         .with_state(state)
 }
 
-/// Writes every request of the plugin with its status and duration to the
-/// log, so slow or failing actions can be found in `rakuyomi.log`.
+/// A request taking longer than this is logged with its steps.
+const SLOW_REQUEST: std::time::Duration = std::time::Duration::from_secs(1);
+
+/// Runs every request of the plugin in its own log context and logs it with
+/// its status and duration. The context has the number the plugin gave the
+/// request (header `X-Rakuyomi-Request`), so the plugin's and the server's
+/// lines of one request carry the same id. A slow request is logged as a
+/// warning with the steps it took (waiting for locks, calls into sources,
+/// network requests).
 async fn request_logger(req: Request, next: Next) -> Response {
     let method = req.method().to_string();
     let path = req.uri().path().to_string();
@@ -208,13 +215,41 @@ async fn request_logger(req: Request, next: Next) -> Response {
         .path_and_query()
         .map(|p| p.as_str().to_string())
         .unwrap_or_else(|| path.clone());
-    let start = std::time::Instant::now();
+    let context = req
+        .headers()
+        .get("x-rakuyomi-request")
+        .and_then(|value| value.to_str().ok())
+        .filter(|id| !id.is_empty() && id.len() <= 16)
+        .map(shared::log_context::Context::new)
+        .unwrap_or_else(|| shared::log_context::Context::numbered("r"));
+    // The plugin's log lines are no work of their own.
+    let quiet = path == "/system/plugin-log";
 
-    let response = next.run(req).await;
+    let response = shared::log_context::scope(context.clone(), async {
+        if !quiet {
+            debug!("request {method} {path_and_query} started");
+        }
+        next.run(req).await
+    })
+    .await;
 
-    let duration = start.elapsed().as_millis();
+    let elapsed = context.elapsed();
+    let duration = elapsed.as_millis();
     let status = response.status().as_u16();
-    info!("request {method} {path_and_query} -> {status} in {duration} ms");
+    shared::log_context::scope(context.clone(), async {
+        if elapsed >= SLOW_REQUEST {
+            warn!(
+                "request {method} {path_and_query} -> {status} took {duration} ms: {}",
+                context.steps_summary()
+            );
+        } else if !quiet {
+            info!("request {method} {path_and_query} -> {status} in {duration} ms");
+            if shared::log_context::debug() {
+                debug!("steps: {}", context.steps_summary());
+            }
+        }
+    })
+    .await;
 
     #[cfg(all(target_os = "android", feature = "ffi"))]
     {
@@ -242,6 +277,9 @@ async fn browser_check_window(req: Request, next: Next) -> Response {
 struct HealthCheck {
     /// Whether the installed sources are still loading, see [`build_state`].
     sources: SourcesLoadingState,
+    /// Whether the debug mode is on: the plugin then also sends its info
+    /// and debug lines.
+    debug_logging: bool,
 }
 
 /// Answers at once, also while the sources load: it does not need the
@@ -253,6 +291,7 @@ async fn health_check(
 ) -> Json<HealthCheck> {
     Json(HealthCheck {
         sources: sources_loading.get(),
+        debug_logging: shared::log_context::debug(),
     })
 }
 
@@ -292,7 +331,7 @@ pub async fn build_state(home_path: PathBuf) -> Result<State> {
     let settings = Settings::from_file(&settings_path)
         .with_context(|| format!("couldn't read settings file at {}", settings_path.display()))?;
 
-    crate::file_log::set_save_all(settings.save_all_logs);
+    crate::file_log::set_level(settings.log_level);
     shared::tls::set_proxy_url(settings.proxy_url.clone());
 
     let source_manager = SourceManager::from_folder(sources_path, settings.clone())
@@ -332,7 +371,7 @@ pub async fn build_state(home_path: PathBuf) -> Result<State> {
         let cs_clone = chapter_storage.clone();
         let settings = settings.clone();
 
-        tokio::spawn(async move {
+        shared::log_context::spawn(async move {
             shared::usecases::run_manga_cron(&db_clone, &cs_clone, &sm_clone, &settings).await;
         });
     }
@@ -341,10 +380,18 @@ pub async fn build_state(home_path: PathBuf) -> Result<State> {
     job::spawn_watchdog(&job_state);
 
     let state = State {
-        source_manager: Arc::new(Mutex::new(source_manager)),
+        source_manager: Arc::new(shared::tracked_mutex::TrackedMutex::new(
+            "source_manager",
+            source_manager,
+        )),
         database: Arc::new(database),
-        chapter_storage: Arc::new(Mutex::new(chapter_storage)),
-        settings: Arc::new(Mutex::new(settings)),
+        chapter_storage: Arc::new(shared::tracked_mutex::TrackedMutex::new(
+            "chapter_storage",
+            chapter_storage,
+        )),
+        settings: Arc::new(shared::tracked_mutex::TrackedMutex::new(
+            "settings", settings,
+        )),
         settings_path,
         job_state,
         cancel_token_store: Arc::new(Mutex::new(HashMap::new())),
@@ -365,14 +412,14 @@ pub async fn build_state(home_path: PathBuf) -> Result<State> {
 /// requests that need sources wait for it; `/health-check` reports the
 /// progress. A failure leaves the server running without sources.
 async fn spawn_source_loading(state: &State) {
-    let mut source_manager = state.source_manager.clone().lock_owned().await;
+    let mut source_manager = state.source_manager.lock_owned().await;
     let manager = state.source_manager.clone();
     let sources_loading = state.sources_loading.clone();
     let startup_log = state.startup_log.clone();
 
-    tokio::spawn(async move {
+    shared::log_context::spawn(async move {
         // Loading is blocking work; keep it off the threads that answer requests.
-        let loaded = tokio::task::spawn_blocking(move || -> Result<()> {
+        let loaded = shared::log_context::spawn_blocking(move || -> Result<()> {
             source_manager.sources_by_id = source_manager
                 .load_all_sources(&manager)
                 .context("couldn't load sources")?;

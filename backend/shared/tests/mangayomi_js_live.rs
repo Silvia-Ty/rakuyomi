@@ -52,9 +52,12 @@ fn install(
     let dir = temp_sources_dir(id);
     // Leak the manager so the borrowed source stays alive for the whole test;
     // the runtime worker holds the code anyway.
-    let manager: &'static Arc<tokio::sync::Mutex<SourceManager>> = Box::leak(Box::new(Arc::new(
-        tokio::sync::Mutex::new(SourceManager::from_folder(dir, Settings::default()).unwrap()),
-    )));
+    let manager: &'static Arc<shared::tracked_mutex::TrackedMutex<SourceManager>> = Box::leak(
+        Box::new(Arc::new(shared::tracked_mutex::TrackedMutex::new(
+            "source_manager",
+            SourceManager::from_folder(dir, Settings::default()).unwrap(),
+        ))),
+    );
     let source_id = SourceId::new(id.to_string());
     let metadata = format!(
         r#"{{"id": "{}", "name": "{}", "lang": "en", "baseUrl": "{}", "apiUrl": "{}", "iconUrl": "", "version": "1.0.0", "sourceCodeLanguage": 1, "typeSource": "single", "itemType": 0, "isManga": true}}"#,
