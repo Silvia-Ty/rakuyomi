@@ -430,10 +430,6 @@ function MangaSearchResults:generateItemTableFromSearchResults(results)
       table.insert(mandatory_parts, Icons.FA_BELL .. manga.unread_chapters_count)
     end
 
-    if manga.in_library then
-      table.insert(mandatory_parts, Icons.COD_LIBRARY)
-    end
-
     local mandatory = table.concat(mandatory_parts)
 
     local source_text = manga.source.name or manga.source.id
