@@ -1,3 +1,10 @@
+## [1.50.1](https://github.com/Silvia-Ty/rakuyomi/compare/v1.50.0...v1.50.1) (2026-12-11)
+
+
+### Bug Fixes
+
+* back the Tachiyomi CookieManager with the cookie store ([83e7759](https://github.com/Silvia-Ty/rakuyomi/commit/83e7759c037b1a26f6d838c8206b74a1061e53ea))
+
 # [1.50.0](https://github.com/Silvia-Ty/rakuyomi/compare/v1.49.0...v1.50.0) (2026-12-11)
 
 
