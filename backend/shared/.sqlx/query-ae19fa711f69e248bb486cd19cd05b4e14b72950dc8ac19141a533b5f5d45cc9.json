@@ -1,6 +1,6 @@
 {
   "db_name": "SQLite",
-  "query": "\n            SELECT \n                md.source_id AS \"source_id!\",\n                md.id AS \"id!\", \n                md.title,\n                md.author,\n                md.artist,\n                md.description,\n                md.tags,\n                md.cover_url,\n                md.url,\n                md.status AS \"status!\",\n                md.nsfw AS \"nsfw!\",\n                md.viewer AS \"viewer!\",\n                md.last_updated,\n                md.last_opened,\n                COALESCE(MAX(cs.last_read), 0) AS \"last_read: i64\",\n                md.date_added,\n                COALESCE(AVG(cs.read), 0) AS \"per_read: f64\"\n            FROM manga_details md\n            LEFT JOIN chapter_state cs\n                ON cs.source_id = md.source_id\n                AND cs.manga_id = md.id\n            WHERE md.source_id = ?1 AND md.id = ?2\n            GROUP BY md.source_id, md.id\n            ",
+  "query": "\n            SELECT \n                md.source_id AS \"source_id!\",\n                md.id AS \"id!\", \n                md.title,\n                md.author,\n                md.artist,\n                md.description,\n                md.tags,\n                md.cover_url,\n                md.url,\n                md.status AS \"status!\",\n                md.nsfw AS \"nsfw!\",\n                md.viewer AS \"viewer!\",\n                md.last_updated,\n                md.last_opened,\n                MAX(cs.last_read) AS \"last_read?: i64\",\n                md.date_added,\n                COALESCE(AVG(cs.read), 0) AS \"per_read: f64\"\n            FROM manga_details md\n            LEFT JOIN chapter_state cs\n                ON cs.source_id = md.source_id\n                AND cs.manga_id = md.id\n            WHERE md.source_id = ?1 AND md.id = ?2\n            GROUP BY md.source_id, md.id\n            ",
   "describe": {
     "columns": [
       {
@@ -158,7 +158,7 @@
         }
       },
       {
-        "name": "last_read: i64",
+        "name": "last_read?: i64",
         "ordinal": 14,
         "type_info": "Integer",
         "origin": "Expression"
@@ -199,10 +199,10 @@
       true,
       true,
       true,
-      false,
+      true,
       true,
       false
     ]
   },
-  "hash": "fe25ba34c8109a353e3f1dcfc110c3a4b7111603ff0466ca8c5a3a54e26e3fa6"
+  "hash": "ae19fa711f69e248bb486cd19cd05b4e14b72950dc8ac19141a533b5f5d45cc9"
 }

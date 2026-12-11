@@ -1686,7 +1686,7 @@ impl Database {
                 md.viewer AS "viewer!",
                 md.last_updated,
                 md.last_opened,
-                COALESCE(MAX(cs.last_read), 0) AS "last_read: i64",
+                MAX(cs.last_read) AS "last_read?: i64",
                 md.date_added,
                 COALESCE(AVG(cs.read), 0) AS "per_read: f64"
             FROM manga_details md
