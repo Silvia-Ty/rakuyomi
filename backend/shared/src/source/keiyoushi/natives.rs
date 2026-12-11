@@ -17,6 +17,40 @@ pub fn register() {
 }
 
 const TABLE: &[NativeEntry] = &[
+    // dexvm's CookieManager stores nothing: `setCookie` is dropped and
+    // `getCookie` returns null. Extensions set cookies through it (e.g.
+    // keiyoushi's `addCookie` for an age or language gate) and read the
+    // cookies of a solved check from it. It is backed by rakuyomi's cookie
+    // store, which every request of rakuyomi and the extensions uses.
+    NativeEntry {
+        class: "Landroid/webkit/CookieManager;",
+        name: "setCookie",
+        sig: "(Ljava/lang/String;Ljava/lang/String;)V",
+        instance: true,
+        f: cookie_manager_set_cookie,
+    },
+    NativeEntry {
+        class: "Landroid/webkit/CookieManager;",
+        name: "getCookie",
+        sig: "(Ljava/lang/String;)Ljava/lang/String;",
+        instance: true,
+        f: cookie_manager_get_cookie,
+    },
+    // The store always accepts cookies.
+    NativeEntry {
+        class: "Landroid/webkit/CookieManager;",
+        name: "setAcceptCookie",
+        sig: "(Z)V",
+        instance: true,
+        f: cookie_manager_accept,
+    },
+    NativeEntry {
+        class: "Landroid/webkit/CookieManager;",
+        name: "setAcceptThirdPartyCookies",
+        sig: "(Landroid/webkit/WebView;Z)V",
+        instance: true,
+        f: cookie_manager_accept,
+    },
     NativeEntry {
         class: "Ljava/time/format/DateTimeFormatter;",
         name: "withZone",
@@ -219,6 +253,36 @@ fn rethrow(e: JvmError) -> NatErr {
 
 /// `Regex.Companion.escape(String)`: the text quoted for the regex engine
 /// dexvm compiles patterns with.
+/// `CookieManager.setCookie(url, value)`: `value` is a `Set-Cookie` header
+/// value for `url`.
+fn cookie_manager_set_cookie(vm: &mut Vm, args: &[JValue]) -> Result<JValue, NatErr> {
+    let (Some(url), Some(value)) = (vm.str_of_jvalue(args[1]), vm.str_of_jvalue(args[2])) else {
+        return Ok(JValue::Null);
+    };
+    match url::Url::parse(&url) {
+        Ok(url) => crate::cookie_store::record_set_cookie_headers(&url, &[value]),
+        Err(e) => log::warn!("CookieManager.setCookie: invalid URL {url:?}: {e}"),
+    }
+    Ok(JValue::Null)
+}
+
+/// `CookieManager.getCookie(url)`: the `Cookie` header value for `url`, or
+/// null when there are none.
+fn cookie_manager_get_cookie(vm: &mut Vm, args: &[JValue]) -> Result<JValue, NatErr> {
+    let cookies = vm
+        .str_of_jvalue(args[1])
+        .and_then(|url| url::Url::parse(&url).ok())
+        .and_then(|url| crate::cookie_store::get_user_agent_and_cookie_header_for_url(&url).1);
+    Ok(match cookies {
+        Some(cookies) => vm.alloc_string(&cookies),
+        None => JValue::Null,
+    })
+}
+
+fn cookie_manager_accept(_vm: &mut Vm, _args: &[JValue]) -> Result<JValue, NatErr> {
+    Ok(JValue::Null)
+}
+
 fn regex_companion_escape(vm: &mut Vm, args: &[JValue]) -> Result<JValue, NatErr> {
     let Some(text) = vm.str_of_jvalue(args[1]) else {
         return Err(NatErr::Throw(
@@ -557,6 +621,46 @@ mod tests {
     fn call(vm: &mut Vm, receiver: JValue, name: &str, sig: &str, args: Vec<JValue>) -> JValue {
         vm.invoke_virtual_args(receiver, name, sig, args)
             .unwrap_or_else(|e| panic!("{name}{sig} failed: {e:?}"))
+    }
+
+    #[test]
+    fn cookie_manager_uses_the_cookie_store() {
+        crate::cookie_store::init_cookie_store();
+        let mut vm = vm();
+        let manager = vm
+            .invoke_static(
+                "Landroid/webkit/CookieManager;",
+                "getInstance",
+                "()Landroid/webkit/CookieManager;",
+                vec![],
+            )
+            .unwrap();
+        let url = vm.alloc_string("https://cookie-manager.example/");
+        let get = |vm: &mut Vm| {
+            let value = call(
+                vm,
+                manager,
+                "getCookie",
+                "(Ljava/lang/String;)Ljava/lang/String;",
+                vec![url],
+            );
+            vm.str_of_jvalue(value)
+        };
+        assert_eq!(get(&mut vm), None);
+
+        let cookie = vm.alloc_string("adult=1; Domain=cookie-manager.example; Path=/");
+        call(
+            &mut vm,
+            manager,
+            "setCookie",
+            "(Ljava/lang/String;Ljava/lang/String;)V",
+            vec![url, cookie],
+        );
+        assert_eq!(get(&mut vm).as_deref(), Some("adult=1"));
+        assert_eq!(
+            crate::cookie_store::get_user_agent_and_cookie_header("cookie-manager.example").1,
+            Some("adult=1".to_string())
+        );
     }
 
     #[test]
