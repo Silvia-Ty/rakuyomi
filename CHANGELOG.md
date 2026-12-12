@@ -1,3 +1,10 @@
+## [1.50.2](https://github.com/Silvia-Ty/rakuyomi/compare/v1.50.1...v1.50.2) (2026-12-12)
+
+
+### Bug Fixes
+
+* open many more Tachiyomi titles ([a7b2bb3](https://github.com/Silvia-Ty/rakuyomi/commit/a7b2bb3e8060a96f17bd607b14385e0f6431da79))
+
 ## [1.50.1](https://github.com/Silvia-Ty/rakuyomi/compare/v1.50.0...v1.50.1) (2026-12-11)
 
 
