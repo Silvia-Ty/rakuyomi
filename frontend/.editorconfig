@@ -1,5 +1,0 @@
-[*.lua]
-indent_style = space
-indent_size = 2
-
-align_continuous_assign_statement = false
