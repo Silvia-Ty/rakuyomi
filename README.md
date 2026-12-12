@@ -27,7 +27,7 @@ For details, see the commits.
 
 ## Installation (Android)
 
-1. Install the Bridge app from the [Bridge releases](https://github.com/Silvia-Ty/rakuyomi_bridge/releases): `androidApp-release-unsigned-signed.apk` (Android 5+) or `androidHeadless-release-unsigned-signed.apk` (Android 4.3+). Use this fork's Bridge; the upstream Bridge is built for the upstream plugin.
+1. Install the Bridge app (Android 5+) from the [Bridge releases](https://github.com/Silvia-Ty/rakuyomi_bridge/releases): `androidApp-release-unsigned-signed.apk`. Use this fork's Bridge; the upstream Bridge is built for the upstream plugin.
 2. Open the Bridge, allow storage and notification access and start the server. For Cloudflare checks, also allow "Display over other apps" for the Bridge (it asks for it).
 3. Download `rakuyomi-android.zip` from the [releases](https://github.com/Silvia-Ty/rakuyomi/releases) and unzip it into `koreader/plugins/`, so that `koreader/plugins/rakuyomi.koplugin` exists.
 4. Restart KOReader. Rakuyomi is in the menu under the magnifying glass.
