@@ -23,7 +23,7 @@ if [ "$TARGET" != "none" ]; then
     cp backend/target/$TARGET/release/uds_http_request "$OUT/"
 fi
 
-VERSION="${SEMANTIC_RELEASE_VERSION:-1.0.0}"
+VERSION="${RELEASE_VERSION:-1.0.0}"
 echo "{ \"version\": \"$VERSION\", \"build\": \"$TYPE_BUILD\" }" \
     > "$OUT/BUILD_INFO.json"
 
