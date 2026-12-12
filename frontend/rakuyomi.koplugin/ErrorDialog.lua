@@ -2,12 +2,14 @@ local InfoMessage = require("ui/widget/infomessage")
 local ConfirmBox = require("ui/widget/confirmbox")
 local UIManager = require("ui/uimanager")
 local _ = require("gettext+")
+local ErrorText = require("utils/errorText")
 
 local ErrorDialog = {}
 
 ---@param message string
 ---@param try_refresh fun()?
 function ErrorDialog:show(message, try_refresh)
+  message = ErrorText.format(message)
   local dialog
   dialog = try_refresh and ConfirmBox:new({
     text = message,

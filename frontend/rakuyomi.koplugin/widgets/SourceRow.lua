@@ -39,20 +39,15 @@ function SourceRow.recordDetails(score)
   score = score or { requests = 0, failures = 0 }
   local lines = {}
   if (score.requests or 0) == 0 then
-    lines[#lines + 1] = _("No requests recorded yet.")
+    lines[#lines + 1] = _("No data yet.")
   else
     lines[#lines + 1] = T(_("Works: %1 of the last %2 requests (%3 %)"),
       score.requests - score.failures, score.requests, SourceRow.successPercent(score))
     if score.last_success_at then
       lines[#lines + 1] = T(_("Last success: %1"), os.date("%Y-%m-%d %H:%M", score.last_success_at))
     else
-      lines[#lines + 1] = _("Not successful once since the record started.")
+      lines[#lines + 1] = _("Never successful.")
     end
-  end
-  if score.last_error and score.failures > 0 then
-    local reason = score.last_error
-    if #reason > 200 then reason = reason:sub(1, 200) .. "…" end
-    lines[#lines + 1] = T(_("Last error: %1"), reason)
   end
   if score.favorite then
     lines[#lines + 1] = _("Marked as favorite.")
@@ -67,10 +62,8 @@ function SourceRow.recordDetails(score)
     lines[#lines + 1] = _("A chapter of this source was read within 7 days.")
   end
   if score.skipped then
-    lines[#lines + 1] = _("Skipped by the search over all sources: its last 5 requests failed.")
+    lines[#lines + 1] = _("Skipped by the search over all sources.")
   end
-  lines[#lines + 1] = _("Only real failures count: errors, timeouts and mangas without chapters. A search without results counts as a success.")
-  lines[#lines + 1] = _("The search over all sources asks your favorites and the sources of your library and playlists first, then recently read ones, then the ones that work more often.")
   return table.concat(lines, "\n")
 end
 

@@ -1,4 +1,5 @@
 local UIManager = require("ui/uimanager")
+local ErrorText = require("utils/errorText")
 local Screen = require("device").screen
 local Trapper = require("ui/trapper")
 local logger = require("logger")
@@ -746,7 +747,7 @@ function AvailableSourcesListing:installSource(source_information)
           count = count + 1
         end
       end
-      entries_text = T(_("Your library has %1 entries from this source. Whether they keep working with the new version depends on the repository."), count)
+      entries_text = T(_("Your library has %1 entries from this source."), count)
     else
       entries_text = _("The number of library entries from this source could not be determined.")
     end
@@ -1102,15 +1103,15 @@ function AvailableSourcesListing:showMassInstall()
   end
   if plan.multi_language > 0 then
     if #self.langs_selected > 0 then
-      lines[#lines + 1] = T(_("%1 packages with several languages: only the languages of the language filter are installed."),
+      lines[#lines + 1] = T(_("%1 packages with several languages: the languages of the language filter are installed."),
         plan.multi_language)
     else
-      lines[#lines + 1] = T(_("%1 packages with several languages: all their languages are installed (no language filter)."),
+      lines[#lines + 1] = T(_("%1 packages with several languages: all their languages are installed."),
         plan.multi_language)
     end
   end
   if anime > 0 then
-    lines[#lines + 1] = T(_("Hidden anime sources (not supported): %1."), anime)
+    lines[#lines + 1] = T(_("Hidden anime sources: %1."), anime)
   end
 
   if #plan.jobs == 0 then
@@ -1148,7 +1149,7 @@ function AvailableSourcesListing:runMassInstall(plan)
         self.langs_selected or {})
       if response.type == 'ERROR' then
         logger.warn("rakuyomi: mass install failed", job.source.id, job.source.source_of_source, response.message)
-        failed[#failed + 1] = job.name .. ": " .. tostring(response.message)
+        failed[#failed + 1] = job.name .. ": " .. ErrorText.format(tostring(response.message))
       elseif response.body.type == 'skipped' then
         logger.dbg("rakuyomi: mass install skipped", job.source.id, response.body.reason)
         skipped_language[#skipped_language + 1] = job.name

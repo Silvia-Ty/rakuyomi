@@ -1,4 +1,5 @@
 local UIManager = require("ui/uimanager")
+local ErrorText = require("utils/errorText")
 local Screen = require("device").screen
 local InfoMessage = require("ui/widget/infomessage")
 local _ = require("gettext+")
@@ -39,7 +40,7 @@ local formatSearchErrors
 local SORT_ORDERS = {
   { value = "arrival",   label = _("Arrival"),      glyph = Icons.FA_SORT_ARRIVAL },
   { value = "relevance", label = _("Relevance"),    glyph = Icons.FA_BULLSEYE },
-  { value = "score",     label = _("Source (used, then reliable)"), glyph = Icons.FA_SORT_SCORE },
+  { value = "score",     label = _("Source"), glyph = Icons.FA_SORT_SCORE },
   { value = "az",        label = _("A–Z"),          glyph = Icons.FA_SORT_ALPHA },
 }
 
@@ -518,6 +519,8 @@ function formatSearchErrors(errors, skipped)
       reason = _("Timed out")
     elseif reason == "cloudflare" then
       reason = _("Cloudflare check needed")
+    else
+      reason = ErrorText.reason(reason)
     end
     table.insert(lines, (err.source_name or err.source_id) .. " | " .. reason)
   end

@@ -219,7 +219,7 @@ Settings.setting_value_definitions = {
       callback = function()
         UIManager:show(ConfirmBox:new {
           text = _("Reset the success rates of all sources?") .. "\n\n" ..
-              _("The recorded requests, the last success and the last error of every source are cleared. Library and reading history stay."),
+              _("The success rates of all sources are reset."),
           ok_text = _("Reset"),
           ok_callback = function()
             local response = Backend.resetSourceRecords()

@@ -1,4 +1,5 @@
 local ButtonDialog = require("ui/widget/buttondialog")
+local ErrorText = require("utils/errorText")
 local InfoMessage = require("ui/widget/infomessage")
 local InputDialog = require("ui/widget/inputdialog")
 local UIManager = require("ui/uimanager")
@@ -713,7 +714,7 @@ local function formatDownloadErrors(errors)
       _("Page") .. " %d | %s (%d " .. _("attempts") .. ")",
       -- page_index counts from 0, readers count pages from 1.
       err.page_index + 1,
-      err.reason,
+      ErrorText.reason(err.reason),
       err.attempts
     ))
   end

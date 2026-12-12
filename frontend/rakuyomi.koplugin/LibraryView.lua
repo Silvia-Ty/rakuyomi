@@ -1,5 +1,6 @@
 -- FIXME make class names have _some_ kind of logic
 local ConfirmBox = require("ui/widget/confirmbox")
+local ErrorText = require("utils/errorText")
 local InputDialog = require("ui/widget/inputdialog")
 local UIManager = require("ui/uimanager")
 local Screen = require("device").screen
@@ -443,7 +444,7 @@ function LibraryView:holdMenu(item)
 
           if response.type == 'ERROR' then
             UIManager:show(InfoMessage:new {
-              text = response.message
+              text = ErrorText.format(response.message)
             })
           else
             UIManager:show(InfoMessage:new {
@@ -1239,8 +1240,7 @@ function LibraryView:startCleaner(mode)
       self:showHoldToConfirm(
         summary .. "\n\n" ..
         _("WARNING: This deletes EVERYTHING that was downloaded, including chapters you have not read yet.") .. "\n\n" ..
-        _("Your library will be emptied too.") .. "\n\n" ..
-        _("Bookmarks and reading progress are kept."),
+        _("Your library will be emptied too."),
         deleteFiles
       )
     else
@@ -1440,8 +1440,7 @@ function LibraryView:openCleanerDialog()
     text = _("Cleaner") .. "\n\n" ..
         _("Normal") .. ": " .. _("Deletes everything outside your library and playlists.") .. "\n\n" ..
         _("Library") .. ": " .. _("Deletes all fully read chapters of your library.") .. "\n\n" ..
-        _("All") .. ": " .. _("Deletes all downloads, even unread ones.") .. "\n\n" ..
-        _("Bookmarks and reading progress are kept."),
+        _("All") .. ": " .. _("Deletes all downloads, even unread ones."),
     normal_text = _("Normal"),
     library_text = _("Library"),
     all_text = _("All"),

@@ -1740,10 +1740,6 @@ msgid "Your library will be emptied too."
 msgstr "Deine Bibliothek wird ebenfalls geleert."
 
 #: ../LibraryView.lua
-msgid "Bookmarks and reading progress are kept."
-msgstr "Lesezeichen und Lesefortschritt bleiben erhalten."
-
-#: ../LibraryView.lua
 #, lua-format
 msgid "Keep holding... %d"
 msgstr "Weiter gedrückt halten... %d"
@@ -1917,10 +1913,6 @@ msgid "%1 of %2 sources"
 msgstr "%1 von %2 Quellen"
 
 #: ../AvailableSourcesListing.lua
-msgid "Your library has %1 entries from this source. Whether they keep working with the new version depends on the repository."
-msgstr "Deine Bibliothek hat %1 Einträge aus dieser Quelle. Ob sie mit der neuen Version weiter funktionieren, hängt vom Repo ab."
-
-#: ../AvailableSourcesListing.lua
 msgid "The number of library entries from this source could not be determined."
 msgstr "Wie viele Bibliothekseinträge aus dieser Quelle stammen, konnte nicht ermittelt werden."
 
@@ -1971,18 +1963,6 @@ msgstr "Übersprungen: %1 (schon aus einem anderen Repository installiert)."
 #: ../AvailableSourcesListing.lua
 msgid "Skipped: %1 (the same source from a higher repository is installed)."
 msgstr "Übersprungen: %1 (dieselbe Quelle aus einem höheren Repository wird installiert)."
-
-#: ../AvailableSourcesListing.lua
-msgid "%1 packages with several languages: only the languages of the language filter are installed."
-msgstr "%1 Pakete mit mehreren Sprachen: Nur die Sprachen aus dem Sprachfilter werden installiert."
-
-#: ../AvailableSourcesListing.lua
-msgid "%1 packages with several languages: all their languages are installed (no language filter)."
-msgstr "%1 Pakete mit mehreren Sprachen: Alle ihre Sprachen werden installiert (kein Sprachfilter)."
-
-#: ../AvailableSourcesListing.lua
-msgid "Hidden anime sources (not supported): %1."
-msgstr "Ausgeblendete Anime-Quellen (nicht unterstützt): %1."
 
 #: ../AvailableSourcesListing.lua
 msgid "Installing %1 of %2: %3"
@@ -2166,10 +2146,6 @@ msgid "%1 % works"
 msgstr "%1 % funktioniert"
 
 #: ../widgets/SourceRow.lua
-msgid "No requests recorded yet."
-msgstr "Noch keine Abfragen erfasst."
-
-#: ../widgets/SourceRow.lua
 msgid "Works: %1 of the last %2 requests (%3 %)"
 msgstr "Funktioniert: %1 der letzten %2 Abfragen (%3 %)"
 
@@ -2178,32 +2154,12 @@ msgid "Last success: %1"
 msgstr "Zuletzt erfolgreich: %1"
 
 #: ../widgets/SourceRow.lua
-msgid "Not successful once since the record started."
-msgstr "Seit Beginn der Erfassung kein einziges Mal erfolgreich."
-
-#: ../widgets/SourceRow.lua
-msgid "Last error: %1"
-msgstr "Letzter Fehler: %1"
-
-#: ../widgets/SourceRow.lua
 msgid "A manga of this source is in the library."
 msgstr "Ein Manga dieser Quelle ist in der Bibliothek."
 
 #: ../widgets/SourceRow.lua
 msgid "A chapter of this source was read within 7 days."
 msgstr "Ein Kapitel dieser Quelle wurde in den letzten 7 Tagen gelesen."
-
-#: ../widgets/SourceRow.lua
-msgid "Skipped by the search over all sources: its last 5 requests failed."
-msgstr "Wird bei der Suche über alle Quellen übersprungen: die letzten 5 Abfragen schlugen fehl."
-
-#: ../widgets/SourceRow.lua
-msgid "Only real failures count: errors, timeouts and mangas without chapters. A search without results counts as a success."
-msgstr "Nur echte Fehlschläge zählen: Fehler, Timeouts und Mangas ohne Kapitel. Eine Suche ohne Treffer zählt als Erfolg."
-
-#: ../widgets/SourceRow.lua
-msgid "The search over all sources asks your favorites and the sources of your library and playlists first, then recently read ones, then the ones that work more often."
-msgstr "Die Suche über alle Quellen fragt zuerst deine Favoriten und die Quellen aus deiner Bibliothek und deinen Playlists, dann zuletzt gelesene, dann die, die öfter funktionieren."
 
 #: ../InstalledSourcesListing.lua
 msgid "Mark with success rate up to … %"
@@ -2217,10 +2173,6 @@ msgstr "0 bis 100, z. B. 50"
 msgid "Success rate (lowest first)"
 msgstr "Erfolgsquote (niedrigste zuerst)"
 
-#: ../MangaSearchResults.lua
-msgid "Source (used, then reliable)"
-msgstr "Quelle (genutzt, dann zuverlässig)"
-
 #: ../Settings.lua
 msgid "Success rates of all sources"
 msgstr "Erfolgsquoten aller Quellen"
@@ -2228,10 +2180,6 @@ msgstr "Erfolgsquoten aller Quellen"
 #: ../Settings.lua
 msgid "Reset the success rates of all sources?"
 msgstr "Erfolgsquoten aller Quellen zurücksetzen?"
-
-#: ../Settings.lua
-msgid "The recorded requests, the last success and the last error of every source are cleared. Library and reading history stay."
-msgstr "Die erfassten Abfragen, der letzte Erfolg und der letzte Fehler jeder Quelle werden gelöscht. Bibliothek und Leseverlauf bleiben."
 
 #: ../InstalledSourcesListing.lua
 msgid "Name (A–Z)"
@@ -2252,10 +2200,6 @@ msgstr "Sprache (A–Z)"
 #: ../InstalledSourcesListing.lua
 msgid "Language (Z–A)"
 msgstr "Sprache (Z–A)"
-
-#: ../SourceListsListing.lua
-msgid "Supported: Aidoku (index.json / index.min.json), Tachiyomi/Mihon (index.min.json / index.pb), Mangayomi (index.json) and LNReader (a plugins repository on GitHub). See the README for how to find source lists."
-msgstr "Unterstützt: Aidoku (index.json / index.min.json), Tachiyomi/Mihon (index.min.json / index.pb), Mangayomi (index.json) und LNReader (ein Plugin-Repository auf GitHub). Wie man Quellenlisten findet, steht in der README."
 
 #: ../main.lua
 msgid "Rakuyomi is starting…"
@@ -2312,3 +2256,48 @@ msgstr "Du benutzt diese Quellen oder hast sie als Favorit markiert."
 #: ../MangaSearchResults.lua
 msgid "Next page (sources: %1)"
 msgstr "Nächste Seite (Quellen: %1)"
+
+msgid "No data yet."
+msgstr "Noch keine Daten."
+
+msgid "Never successful."
+msgstr "Noch nie erfolgreich."
+
+msgid "Skipped by the search over all sources."
+msgstr "Wird bei der Suche über alle Quellen übersprungen."
+
+msgid "The success rates of all sources are reset."
+msgstr "Die Erfolgsquoten aller Quellen werden zurückgesetzt."
+
+msgid "Your library has %1 entries from this source."
+msgstr "Deine Bibliothek hat %1 Einträge aus dieser Quelle."
+
+msgid "%1 packages with several languages: the languages of the language filter are installed."
+msgstr "%1 Pakete mit mehreren Sprachen: Die Sprachen aus dem Sprachfilter werden installiert."
+
+msgid "%1 packages with several languages: all their languages are installed."
+msgstr "%1 Pakete mit mehreren Sprachen: Alle ihre Sprachen werden installiert."
+
+msgid "Hidden anime sources: %1."
+msgstr "Ausgeblendete Anime-Quellen: %1."
+
+msgid "Supported: Aidoku, Tachiyomi/Mihon, Mangayomi and LNReader."
+msgstr "Unterstützt: Aidoku, Tachiyomi/Mihon, Mangayomi und LNReader."
+
+msgid "Source"
+msgstr "Quelle"
+
+msgid "The page was not found."
+msgstr "Die Seite wurde nicht gefunden."
+
+msgid "The source does not answer."
+msgstr "Die Quelle antwortet nicht."
+
+msgid "Error in the source."
+msgstr "Fehler in der Quelle."
+
+msgid "Something went wrong."
+msgstr "Etwas ist schiefgelaufen."
+
+msgid "There was a network error. Check your connection and try again."
+msgstr "Netzwerkfehler. Prüfe die Verbindung und versuche es noch einmal."

@@ -5,6 +5,7 @@
 --- `SourceRow.isProtected`) are named in the confirmation, and when only
 --- some of them are, they can be left out.
 local ConfirmBox = require("ui/widget/confirmbox")
+local ErrorText = require("utils/errorText")
 local MultiConfirmBox = require("ui/widget/multiconfirmbox")
 local UIManager = require("ui/uimanager")
 local logger = require("logger")
@@ -28,7 +29,7 @@ local function remove(sources, on_done)
     local response = Backend.uninstallSource(source.id)
     if response.type == 'ERROR' then
       logger.warn("rakuyomi: removing source failed", source.id, response.message)
-      failed[#failed + 1] = (source.name or source.id) .. ": " .. response.message
+      failed[#failed + 1] = (source.name or source.id) .. ": " .. ErrorText.format(response.message)
     else
       removed[#removed + 1] = source.id
     end

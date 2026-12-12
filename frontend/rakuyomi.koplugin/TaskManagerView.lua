@@ -1,4 +1,5 @@
 local Blitbuffer = require("ffi/blitbuffer")
+local ErrorText = require("utils/errorText")
 local Font = require("ui/font")
 local FrameContainer = require("ui/widget/container/framecontainer")
 local Geom = require("ui/geometry")
@@ -514,7 +515,7 @@ function TaskManagerView:onRowTap(item)
   end
   if usage.last_error then
     table.insert(parts, "")
-    table.insert(parts, _("Last error") .. ": " .. usage.last_error)
+    table.insert(parts, _("Last error") .. ": " .. ErrorText.reason(usage.last_error))
   end
 
   UIManager:show(InfoMessage:new {

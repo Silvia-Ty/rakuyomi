@@ -1,4 +1,5 @@
 local InfoMessage = require("ui/widget/infomessage")
+local ErrorText = require("utils/errorText")
 local UIManager = require("ui/uimanager")
 local ErrorDialog = require("ErrorDialog")
 local _ = require("gettext+")
@@ -219,6 +220,17 @@ function BasicJobDialog:updateWidget(data)
     end
 end
 
+--- The collected errors in words for the reader.
+--- @private
+--- @return string[]
+function BasicJobDialog:errorLines()
+    local lines = {}
+    for __, err in ipairs(self.errors) do
+        lines[#lines + 1] = ErrorText.format(tostring(err))
+    end
+    return lines
+end
+
 function BasicJobDialog:onJobFinished(state)
     if self.widget then
         UIManager:close(self.widget)
@@ -234,7 +246,7 @@ function BasicJobDialog:onJobFinished(state)
         end
 
         if #self.errors > 0 then
-            ErrorDialog:show(self.error_prefix .. "\n\n" .. table.concat(self.errors, "\n"))
+            ErrorDialog:show(self.error_prefix .. "\n\n" .. table.concat(self:errorLines(), "\n"))
         elseif not self.cancellation_requested then
             UIManager:show(InfoMessage:new {
                 text = self.success_message or _("Complete!")
