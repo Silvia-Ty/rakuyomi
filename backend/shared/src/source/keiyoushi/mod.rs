@@ -286,7 +286,7 @@ fn boot_engine(
     natives::register();
     let mut ext =
         Keiyoushi::new(&bytes).map_err(|e| anyhow!("failed to boot keiyoushi extension: {e:#}"))?;
-    natives::complete_class_hierarchy(ext.ctx().vm()).map_err(|e| {
+    natives::complete_classes(ext.ctx().vm()).map_err(|e| {
         anyhow!(
             "failed to boot keiyoushi extension: {}",
             describe_error(&mut ext, &e)
@@ -1240,11 +1240,31 @@ fn manga_to_aidoku(manga: Manga) -> aidoku::Manga {
 /// its bundled sources: the manifest package id, the source names/languages
 /// and the preference definitions.
 fn probe_apk(bytes: &[u8]) -> Result<ApkProbe> {
+    // A panic inside dexvm would otherwise end the caller, which loads all
+    // installed sources one after another.
+    contain_panic(|| boot_and_read_apk(bytes))
+}
+
+/// Runs `probe`, turning a panic in it into an error.
+fn contain_panic<T>(probe: impl FnOnce() -> Result<T>) -> Result<T> {
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(probe)).unwrap_or_else(|payload| {
+        let cause = payload
+            .downcast_ref::<&str>()
+            .map(|s| s.to_string())
+            .or_else(|| payload.downcast_ref::<String>().cloned());
+        match cause {
+            Some(cause) => bail!("keiyoushi extension crashed: {cause}"),
+            None => bail!("keiyoushi extension crashed"),
+        }
+    })
+}
+
+fn boot_and_read_apk(bytes: &[u8]) -> Result<ApkProbe> {
     // No shared-preferences path is set, so the boot stays read-only and
     // preferences remain in memory.
     natives::register();
     let mut ext = Keiyoushi::new(bytes).map_err(|e| anyhow!("failed to boot extension: {e:#}"))?;
-    natives::complete_class_hierarchy(ext.ctx().vm())
+    natives::complete_classes(ext.ctx().vm())
         .map_err(|e| anyhow!("failed to boot extension: {}", describe_error(&mut ext, &e)))?;
     let manifest = ext.manifest();
     let package_id = manifest
@@ -1533,6 +1553,16 @@ fn setting_definition_from_dexvm(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_panic_while_probing_is_an_error() {
+        let error = contain_panic::<()>(|| panic!("expected int, got Obj(1)")).unwrap_err();
+        assert_eq!(
+            error.to_string(),
+            "keiyoushi extension crashed: expected int, got Obj(1)"
+        );
+        assert_eq!(contain_panic(|| Ok(1)).unwrap(), 1);
+    }
 
     #[test]
     fn test_probe_cache_path_uses_keiyoushi_suffix() {
