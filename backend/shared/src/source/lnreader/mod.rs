@@ -131,6 +131,8 @@ pub struct LnReaderSource {
     path: PathBuf,
     plugin_code: String,
     source_of_source: Option<String>,
+    /// From the meta file: plugins name no language, their source list does.
+    languages: Option<Vec<String>>,
     /// Snapshot of the stored settings at load time, applied when the probe
     /// runs (the settings container needs them up front).
     stored_settings: HashMap<String, SourceSettingValue>,
@@ -197,7 +199,7 @@ impl LnReaderSource {
         // the props are evaluated and stays stable across the probe; the
         // runtime still uses the plugin-declared id for storage namespacing.
         let id = plugin_id_from_path(path)?;
-        let source_of_source = Self::read_source_of_source(path)?;
+        let (source_of_source, languages) = Self::read_meta(path)?;
         let stored_settings = manager
             .settings
             .source_settings
@@ -246,6 +248,7 @@ impl LnReaderSource {
             path: path.to_path_buf(),
             plugin_code,
             source_of_source,
+            languages,
             stored_settings,
             arc_manager: arc_manager.clone(),
             probe: Mutex::new(probe),
@@ -346,9 +349,12 @@ impl LnReaderSource {
     /// The source manifest: the probed one once available, a placeholder
     /// derived from the file name before that.
     pub fn manifest(&self) -> SourceManifest {
-        self.probed()
+        let mut manifest = self
+            .probed()
             .map(|state| state.manifest.clone())
-            .unwrap_or_else(|| self.placeholder_manifest())
+            .unwrap_or_else(|| self.placeholder_manifest());
+        manifest.info.languages = self.languages.clone();
+        manifest
     }
 
     /// The setting definitions: empty until the plugin is probed.
@@ -432,17 +438,18 @@ impl LnReaderSource {
         )
     }
 
-    /// Reads the `source_of_source` from the sidecar meta file, if any.
-    fn read_source_of_source(path: &Path) -> Result<Option<String>> {
+    /// Reads `source_of_source` and the languages from the sidecar meta file,
+    /// if any.
+    fn read_meta(path: &Path) -> Result<(Option<String>, Option<Vec<String>>)> {
         let meta_path = crate::source::BlockingSource::meta_source_path(path)?;
         if !meta_path.exists() {
-            return Ok(None);
+            return Ok((None, None));
         }
         let meta: crate::source::SourceMeta = serde_json::from_str(
             &fs::read_to_string(&meta_path)
                 .with_context(|| format!("failed to read meta file {:?}", meta_path))?,
         )?;
-        Ok(meta.source_of_source)
+        Ok((meta.source_of_source, meta.languages))
     }
 
     /// Builds the `pluginId_DB_key` storage entries from the plugin settings.

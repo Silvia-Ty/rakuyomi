@@ -113,6 +113,11 @@ pub async fn install_source(
                 let _step = crate::log_context::step("download");
                 client.get(url).send_logged().await?.bytes().await?
             };
+            let languages = source_list_item
+                .item
+                .get("lang")
+                .and_then(|lang| lang.as_str())
+                .map(crate::languages::installed_values);
             let manager = arc_manager.clone();
             crate::log_context::spawn_blocking(move || {
                 let _step = crate::log_context::step("install");
@@ -121,6 +126,7 @@ pub async fn install_source(
                     &source_id,
                     plugin_content,
                     source_of_source,
+                    languages,
                     &manager,
                 )
             })

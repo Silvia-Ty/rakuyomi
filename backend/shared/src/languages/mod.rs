@@ -354,6 +354,22 @@ pub fn resolve(value: &str) -> ValueResult {
     }
 }
 
+/// What is stored for an installed source whose list names its language as
+/// `value`: the codes of the table, `multi` for a marker, and otherwise the
+/// value as published.
+pub fn installed_values(value: &str) -> Vec<String> {
+    let result = resolve(value);
+    if !result.languages.is_empty() {
+        result.languages
+    } else if result.multiple {
+        vec!["multi".to_string()]
+    } else if result.cleaned.is_empty() {
+        Vec::new()
+    } else {
+        vec![value.trim().to_string()]
+    }
+}
+
 /// Every language of the table, for showing names in the frontend.
 pub fn languages() -> &'static [Language] {
     &table().languages
@@ -429,6 +445,14 @@ mod tests {
 
         let other = categorize(&values(&["other"]));
         assert!(other.languages.is_empty() && other.unknown);
+    }
+
+    #[test]
+    fn installed_values_are_codes_where_the_table_knows_the_name() {
+        assert_eq!(installed_values("English"), ["en"]);
+        assert_eq!(installed_values("Multi"), ["multi"]);
+        assert_eq!(installed_values(" Qqqsprache "), ["Qqqsprache"]);
+        assert!(installed_values(" ").is_empty());
     }
 
     #[test]

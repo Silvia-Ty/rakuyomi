@@ -416,6 +416,8 @@ async fn spawn_source_loading(state: &State) {
     let manager = state.source_manager.clone();
     let sources_loading = state.sources_loading.clone();
     let startup_log = state.startup_log.clone();
+    let settings = state.settings.clone();
+    let loaded_manager = manager.clone();
 
     shared::log_context::spawn(async move {
         // Loading is blocking work; keep it off the threads that answer requests.
@@ -436,6 +438,13 @@ async fn spawn_source_loading(state: &State) {
             Ok(()) => {
                 info!("all sources loaded");
                 sources_loading.set(SourcesLoadingState::Ready);
+
+                let source_lists = settings.lock().await.source_lists.clone();
+                match shared::usecases::fill_source_languages(source_lists, loaded_manager).await {
+                    Ok(0) => {}
+                    Ok(count) => info!("added the language of {count} sources"),
+                    Err(error) => warn!("couldn't add source languages: {error:#}"),
+                }
             }
             Err(error) => {
                 error!("{error:#}");

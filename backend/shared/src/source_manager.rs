@@ -308,6 +308,7 @@ impl SourceManager {
         id: &SourceId,
         contents: impl AsRef<[u8]>,
         source_of_source: String,
+        languages: Option<Vec<String>>,
         arc_manager: &Arc<TrackedMutex<SourceManager>>,
     ) -> Result<()> {
         let target_path = self.lnreader_source_path(id);
@@ -315,7 +316,7 @@ impl SourceManager {
         files.push(self.lnreader_probe_path(id));
         let source = self.replace_source_files(files, |manager| {
             fs::write(&target_path, contents)?;
-            Source::write_meta_file(&target_path, source_of_source, None)?;
+            Source::write_meta_file(&target_path, source_of_source, languages)?;
             let source = Source::from_lnreader_file(&target_path, manager, arc_manager)?;
             // Installing is an explicit user action with the network up, so
             // the probe runs right away: it writes the probe cache (later
@@ -334,6 +335,46 @@ impl SourceManager {
             target_path.to_string_lossy().to_string(),
         );
 
+        Ok(())
+    }
+
+    /// The installed LNReader sources without a language, each with the
+    /// source list it was installed from.
+    pub fn lnreader_sources_without_language(&self) -> HashMap<String, String> {
+        self.sources_by_id
+            .iter()
+            .filter_map(|(id, source)| {
+                let manifest = source.manifest();
+                if manifest.info.languages.is_some() || manifest.info.lang.is_some() {
+                    return None;
+                }
+                let from = manifest.source_of_source?;
+                self.lnreader_source_path(id)
+                    .exists()
+                    .then(|| (id.value().clone(), from))
+            })
+            .collect()
+    }
+
+    /// Stores the languages of an installed LNReader source and loads it
+    /// again. A source removed in the meantime is left alone.
+    pub fn set_lnreader_languages(
+        &mut self,
+        id: &SourceId,
+        languages: Vec<String>,
+        arc_manager: &Arc<TrackedMutex<SourceManager>>,
+    ) -> Result<()> {
+        let path = self.lnreader_source_path(id);
+        let from = self
+            .sources_by_id
+            .get(id)
+            .and_then(|source| source.manifest().source_of_source);
+        let Some(from) = from.filter(|_| path.exists()) else {
+            return Ok(());
+        };
+        Source::write_meta_file(&path, from, Some(languages))?;
+        let source = Source::from_lnreader_file(&path, self, arc_manager)?;
+        self.sources_by_id.insert(id.clone(), source);
         Ok(())
     }
 
@@ -931,6 +972,40 @@ mod tests {
             SourceManager::from_folder(directory.to_path_buf(), Settings::default()).unwrap();
         manager.sources_by_id = manager.load_all_sources(&arc).unwrap();
         (manager, arc)
+    }
+
+    /// Sources installed without a language get it written to their meta
+    /// file and show it right away.
+    #[test]
+    fn lnreader_languages_are_completed_and_kept() {
+        let directory = tempfile::tempdir().unwrap();
+        let path = directory.path().join("atsumaru.lnreader.js");
+        std::fs::write(&path, b"module.exports = {};").unwrap();
+        Source::write_meta_file(&path, "owner/repo".to_string(), None).unwrap();
+        let arc = Arc::new(TrackedMutex::new(
+            "source_manager",
+            SourceManager::from_folder(directory.path().to_path_buf(), Settings::default())
+                .unwrap(),
+        ));
+        let mut manager =
+            SourceManager::from_folder(directory.path().to_path_buf(), Settings::default())
+                .unwrap();
+        manager.sources_by_id = manager.load_all_sources(&arc).unwrap();
+        let id = SourceId::new("atsumaru".to_string());
+        assert_eq!(
+            manager.lnreader_sources_without_language(),
+            HashMap::from([("atsumaru".to_string(), "owner/repo".to_string())])
+        );
+
+        manager
+            .set_lnreader_languages(&id, vec!["en".to_string()], &arc)
+            .unwrap();
+
+        assert!(manager.lnreader_sources_without_language().is_empty());
+        let reloaded = manager.load_all_sources(&arc).unwrap();
+        let manifest = reloaded[&id].manifest();
+        assert_eq!(manifest.info.languages, Some(vec!["en".to_string()]));
+        assert_eq!(manifest.source_of_source.as_deref(), Some("owner/repo"));
     }
 
     /// A preview is reachable by id but not installed; discarding it

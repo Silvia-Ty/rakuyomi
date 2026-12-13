@@ -397,7 +397,13 @@ async fn install(
     manager
         .lock()
         .await
-        .install_lnreader_source(&source_id, code.as_bytes(), "LNReader".to_string(), manager)
+        .install_lnreader_source(
+            &source_id,
+            code.as_bytes(),
+            "LNReader".to_string(),
+            None,
+            manager,
+        )
         .unwrap();
     source_id
 }
@@ -702,6 +708,7 @@ async fn runner_rejects_invalid_plugins() {
             &source_id,
             b"this is not js !!!",
             "LNReader".to_string(),
+            None,
             &manager,
         )
         .is_err());
@@ -715,6 +722,7 @@ async fn runner_rejects_invalid_plugins() {
             &source_id,
             b"module.exports = { some: 'thing' };",
             "LNReader".to_string(),
+            None,
             &manager,
         )
         .is_err());
@@ -756,6 +764,7 @@ async fn runner_plugin_modules_and_failed_update() {
             &source_id,
             missing_module.as_bytes(),
             "LNReader".to_string(),
+            None,
             &manager,
         )
         .expect_err("a plugin needing a missing module must fail");

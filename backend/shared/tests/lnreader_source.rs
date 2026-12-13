@@ -48,7 +48,7 @@ async fn run_plugin_smoke(
     manager
         .lock()
         .await
-        .install_lnreader_source(&id, contents, "LNReader".to_string(), &manager)
+        .install_lnreader_source(&id, contents, "LNReader".to_string(), None, &manager)
         .unwrap();
 
     let source = manager
